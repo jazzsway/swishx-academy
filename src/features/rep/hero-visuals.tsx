@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkle } from "lucide-react";
 import Link from "next/link";
 import { Check, Mic } from "lucide-react";
@@ -202,10 +202,10 @@ function VoiceRibbon({ t, them, you }: { t: number; them: number; you: number })
         <linearGradient id="voice-ribbon" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#FFB59A" /><stop offset=".5" stopColor="#F3D9E4" /><stop offset="1" stopColor="#C9B8FF" />
         </linearGradient>
-        <filter id="voice-glow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
-      {/* A soft glow under the main line, so the voice reads as light. */}
-      <path d={path(lines[0])} fill="none" stroke="url(#voice-ribbon)" strokeWidth={9} strokeLinecap="round" opacity={0.35 + 0.4 * Math.max(them, you)} filter="url(#voice-glow)" />
+      {/* A soft glow under the main line, so the voice reads as light: wide faint strokes, no blur filter (cheap on phones). */}
+      <path d={path(lines[0])} fill="none" stroke="url(#voice-ribbon)" strokeWidth={12} strokeLinecap="round" opacity={0.08 + 0.1 * Math.max(them, you)} vectorEffect="non-scaling-stroke" />
+      <path d={path(lines[0])} fill="none" stroke="url(#voice-ribbon)" strokeWidth={6} strokeLinecap="round" opacity={0.14 + 0.16 * Math.max(them, you)} vectorEffect="non-scaling-stroke" />
       {lines.map((l, i) => <path key={i} d={path(l)} fill="none" stroke="url(#voice-ribbon)" strokeWidth={l.w} strokeLinecap="round" strokeLinejoin="round" opacity={l.o} vectorEffect="non-scaling-stroke" />)}
     </svg>
   );
@@ -225,36 +225,47 @@ function Face({ level, tint, children }: { level: number; tint: "them" | "you"; 
 /**
  * A practice call playing out (Practice's start card, onboarding's practice screen). The person you're on with and you, joined by one voice
  * ribbon that swells at whoever speaks; their words light up as they're said; after your answer the coach
- * notes what worked; then the next person. Reduced motion shows one finished exchange, still.
+ * notes what worked; then the next person. With Reduce Motion on, the exchange still plays but nothing moves.
  */
 export function LiveCall({ initials }: { initials: string }) {
   const [t, setT] = useState(0);
-  const [still, setStill] = useState(false);
+  /* Reduce Motion (a phone setting many people have on): the call still plays, but the ribbon holds still. */
+  const [calm, setCalm] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setStill(true); return; }
-    let raf = 0, last = 0;
-    const start = performance.now();
-    const loop = (now: number) => {
-      if (now - last > 33) { last = now; setT(Math.max(0, now - start)); } // a frame can stamp just before the start
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setCalm(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    /* The call's own clock: it reads the page clock each frame (a frame's timestamp isn't reliable across mobile
+       browsers), advances only while the card is on screen, and never jumps more than a frame after a pause. */
+    let raf = 0, prev = performance.now(), last = 0, elapsed = 0, onScreen = true;
+    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { threshold: 0.05 });
+    if (box.current) io.observe(box.current);
+    const loop = () => {
+      const now = performance.now();
+      if (onScreen) elapsed += Math.min(1000, Math.max(0, now - prev));
+      prev = now;
+      if (now - last > 30) { last = now; setT(elapsed); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); mq.removeEventListener?.("change", sync); };
   }, []);
 
   const clock = Math.max(0, t);
-  const n = still ? 0 : Math.floor(clock / SCENE_MS) % SCENES.length;
+  const n = Math.floor(clock / SCENE_MS) % SCENES.length;
   const sc = SCENES[n] ?? SCENES[0];
-  const local = still ? COACH_END - 400 : clock % SCENE_MS;
-  const them = still ? 0 : env(local, 0, THEM_END);
-  const you = still ? 0 : env(local, THEM_END, YOU_END);
+  const local = clock % SCENE_MS;
+  const them = env(local, 0, THEM_END);
+  const you = env(local, THEM_END, YOU_END);
   const youSpeaking = local >= THEM_END;
   const line = youSpeaking ? sc.rep : sc.hcp;
   const words = line.split(" ");
   /* Words light up as they're said, finishing a beat before the turn ends. */
   const said = youSpeaking ? (local - THEM_END) / (YOU_END - THEM_END - 500) : local / (THEM_END - 500);
   const lit = Math.ceil(clamp01(said) * words.length);
-  const coach = local >= YOU_END && local < COACH_END + (still ? 1 : 0);
+  const coach = local >= YOU_END && local < COACH_END;
   const fading = local >= COACH_END;
   const secs = 11 + Math.floor(local / 1000) + n * 7;
   const first = sc.name.split(" ").slice(0, 2).join(" ");
@@ -262,10 +273,11 @@ export function LiveCall({ initials }: { initials: string }) {
   return (
     <>
       {/* The light follows the voice: warm on their side while they talk, lilac on yours. The parent clips it. */}
-      <span className="pointer-events-none absolute -left-16 -top-10 -z-10 size-64 rounded-full bg-[#FF8A5C] blur-[70px] transition-opacity duration-500" style={{ opacity: 0.18 + them * 0.32 }} />
-      <span className="pointer-events-none absolute -right-16 top-8 -z-10 size-64 rounded-full bg-[#A694F5] blur-[70px] transition-opacity duration-500" style={{ opacity: 0.14 + you * 0.32 }} />
+      {/* Radial gradients, not blur filters: a blur repainted every frame is what phones choke on. */}
+      <span className="pointer-events-none absolute -left-28 -top-24 -z-10 size-[26rem] rounded-full bg-[radial-gradient(closest-side,#FF8A5C,rgba(255,138,92,0))] [will-change:opacity]" style={{ opacity: 0.22 + them * 0.4 }} />
+      <span className="pointer-events-none absolute -right-28 -top-10 -z-10 size-[26rem] rounded-full bg-[radial-gradient(closest-side,#A694F5,rgba(166,148,245,0))] [will-change:opacity]" style={{ opacity: 0.18 + you * 0.4 }} />
 
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <div ref={box} className="flex flex-col gap-4" aria-hidden="true">
           {/* The call's bar: it's live, how long, and which of the four people you're on with. */}
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2 text-caption font-bold text-white/85">
@@ -275,7 +287,7 @@ export function LiveCall({ initials }: { initials: string }) {
             <span className="flex flex-1 gap-1">
               {SCENES.map((x, i) => (
                 <span key={x.name} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/15">
-                  <span className="block h-full rounded-full bg-white/80" style={{ width: `${still ? (i === 0 ? 100 : 0) : i < n ? 100 : i === n ? (local / SCENE_MS) * 100 : 0}%` }} />
+                  <span className="block h-full rounded-full bg-white/80" style={{ width: `${i < n ? 100 : i === n ? (local / SCENE_MS) * 100 : 0}%` }} />
                 </span>
               ))}
             </span>
@@ -285,7 +297,7 @@ export function LiveCall({ initials }: { initials: string }) {
           {/* The two of you, and the voice between. */}
           <div key={sc.name} className={cn("bubble-in flex flex-col gap-2.5 transition-opacity duration-300", fading && "opacity-0")}>
             <div className="relative flex items-center justify-between">
-              <VoiceRibbon t={t} them={them} you={you} />
+              <VoiceRibbon t={calm ? 0 : clock} them={calm ? 0.5 : them} you={calm ? 0.5 : you} />
               <Face level={them} tint="them">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={sc.photo} alt="" className="size-full object-cover" />
