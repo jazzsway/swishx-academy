@@ -3,6 +3,7 @@
 import { Check, Lock, Mic, Phone, Trophy, Volume2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ScoreView } from "@/lib/scoring";
+import { LiveCall } from "./hero-visuals";
 
 /*
  * Onboarding shows, rather than tells: each screen leads with a live preview of the real thing
@@ -73,8 +74,22 @@ export function PathPreview() {
   );
 }
 
-/** 2 · A practice call: the person rings while they talk, then you do; captions in turn; the coach notices. */
-export function CallPreview() {
+/** 2 · A practice call, the same one Practice's start card plays, with the call's controls under it. */
+export function CallPreview({ initials }: { initials: string }) {
+  return (
+    <div className="relative isolate flex w-full flex-col gap-5 overflow-hidden rounded-[36px] bg-ink p-5 text-white shadow-[0_30px_60px_-30px_rgba(42,26,17,.9)]" aria-hidden="true">
+      <LiveCall initials={initials} />
+      <div className="mt-5 flex justify-center gap-4">
+        <span className="grid size-[50px] place-items-center rounded-full bg-white/12"><Mic className="size-5" /></span>
+        <span className="grid size-[50px] place-items-center rounded-full bg-danger shadow-[0_10px_22px_-10px_rgba(229,72,77,.9)]"><Phone className="size-5 rotate-[135deg]" /></span>
+        <span className="grid size-[50px] place-items-center rounded-full bg-white/12"><Volume2 className="size-5" /></span>
+      </div>
+    </div>
+  );
+}
+
+/** v1-hidden: the first practice-call preview, two avatars trading turns. */
+export function CallPreviewClassic() {
   const wave = [0, 0.25, 0.1, 0.4, 0.18, 0.32, 0.06];
   return (
     <div className={cn(STAGE, "bg-gradient-to-b from-[#4A2F20] to-[#2A1A11] text-white shadow-[0_30px_60px_-30px_rgba(42,26,17,.9)]")} aria-hidden="true">
