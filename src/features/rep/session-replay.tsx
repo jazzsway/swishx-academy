@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, ShieldAlert, Check } from "lucide-react";
+import { useRepView } from "@/components/patterns/score";
 import { cn } from "@/lib/cn";
 import type { PracticeSession, RoleplayResult } from "@/data/types";
 import { photoFor } from "./hero-visuals";
@@ -78,6 +79,7 @@ export function SessionReplay({ r, who }: { r: RoleplayResult; who: string }) {
  * with who the call was with.
  */
 export function PracticeCallTabs({ x }: { x: PracticeSession }) {
+  const view = useRepView();
   const [tab, setTab] = useState<"score" | "transcript" | "setup">("score");
   const courses = useApp((s) => s.courses);
   const r = x.result!;
@@ -101,7 +103,7 @@ export function PracticeCallTabs({ x }: { x: PracticeSession }) {
         ))}
       </Segmented>
 
-      {tab === "score" && <Scorecard result={r} mode="practice" noTranscript />}
+      {tab === "score" && <Scorecard result={r} mode="practice" noTranscript view={view} />}
 
       {tab === "transcript" && (r.transcript.length ? <SessionReplay r={r} who={who} /> : <span className="text-body text-ink-3">Nothing was said on this call.</span>)}
 

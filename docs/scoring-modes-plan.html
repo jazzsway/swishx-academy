@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoring modes — where the UI goes</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=Urbanist:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--brand:#fd4816;--ink:#0a0d14;--ink2:#4b5160;--ink3:#8a8f9c;--canvas:#fbfaf9;--card:#fff;--hair:#ece9e6;
+        --rep:#f7f4f2;--repink:#4f3422;--sage:#9bb068;--sun:#f5c84c;--peach:#f6a27a;--lilac:#a694f5;--ok:#2f9e5b;--bad:#d9412b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Figtree,system-ui,sans-serif;background:var(--canvas);color:var(--ink);line-height:1.45}
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--hair);padding:14px 32px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;font-weight:800}
+  header h1 span{color:var(--brand)}
+  .switch{display:flex;background:#f1eeeb;border-radius:999px;padding:4px;gap:2px}
+  .switch button{border:0;background:transparent;font:600 14px Figtree;padding:8px 16px;border-radius:999px;cursor:pointer;color:var(--ink2)}
+  .switch button.on{background:var(--ink);color:#fff}
+  .vis{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+  .vis.hide{opacity:.35;pointer-events:none}
+  main{max-width:1240px;margin:0 auto;padding:28px 32px 80px}
+  h2{font-size:26px;font-weight:800;margin:44px 0 6px}
+  h2 small{font-size:14px;color:var(--ink3);font-weight:600;margin-left:8px}
+  .lead{color:var(--ink2);margin:0 0 18px;max-width:820px}
+  .file{display:inline-block;font:600 12px ui-monospace,Menlo,monospace;background:#fff2ec;color:#b8330c;border:1px solid #ffd6c6;padding:2px 8px;border-radius:6px;margin:2px 4px 2px 0}
+  .new{display:inline-block;font:800 11px Figtree;letter-spacing:.04em;background:var(--brand);color:#fff;padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px}
+  .grid{display:grid;gap:20px}
+  .g2{grid-template-columns:1.3fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:1000px){.g2,.g3,.g4{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:20px}
+  .panel h3{margin:0 0 4px;font-size:16px}
+  .eyebrow{font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+  .hl{outline:3px dashed var(--brand);outline-offset:4px;border-radius:14px;position:relative}
+  .hl::after{content:"NEW";position:absolute;top:-12px;right:10px;background:var(--brand);color:#fff;font:800 10px Figtree;padding:2px 8px;border-radius:999px}
+  .chg{outline:3px dashed #7a5cf0;outline-offset:4px;border-radius:14px;position:relative}
+  .chg::after{content:"CHANGES BY MODE";position:absolute;top:-12px;right:10px;background:#7a5cf0;color:#fff;font:800 10px Figtree;padding:2px 8px;border-radius:999px}
+  /* trainer settings mock */
+  .desk{background:var(--canvas);border:1px solid var(--hair);border-radius:16px;overflow:hidden}
+  .deskbar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--hair);background:#fff;font-size:13px;color:var(--ink2)}
+  .deskbar b{color:var(--ink)}
+  .steps{display:flex;gap:6px;margin-left:auto}
+  .steps span{font-size:12px;padding:3px 9px;border-radius:999px;background:#f1eeeb}
+  .steps span.on{background:var(--ink);color:#fff}
+  .deskbody{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .mode{border:1.5px solid var(--hair);border-radius:14px;padding:12px;cursor:pointer;background:#fff}
+  .mode.on{border-color:var(--brand);background:#fff6f2}
+  .mode b{display:block;font-size:14px}
+  .mode p{margin:4px 0 0;font-size:12px;color:var(--ink2)}
+  .mode .tag{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;background:#f1eeeb;border-radius:999px;padding:2px 8px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--hair);padding-top:12px;margin-top:12px;font-size:13px}
+  .tog{width:40px;height:24px;border-radius:999px;background:#d9d4cf;position:relative;flex:none;cursor:pointer}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .tog.on{background:var(--ok)}.tog.on::after{left:19px}
+  .gate{display:flex;gap:8px;align-items:center;background:#fdeceb;color:#9a2a1a;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:600;margin-top:12px}
+  .muted{color:var(--ink3);font-size:12px}
+  .fake{background:#fff;border:1px solid var(--hair);border-radius:14px;padding:12px;font-size:13px;color:var(--ink3)}
+  /* phones */
+  .phones{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  @media(max-width:1100px){.phones{grid-template-columns:repeat(2,1fr)}}
+  .phone{background:#1b1b1b;border-radius:34px;padding:9px}
+  .screen{background:var(--rep);color:var(--repink);border-radius:26px;min-height:430px;padding:16px 14px;font-family:Urbanist,Figtree,sans-serif;display:flex;flex-direction:column;gap:10px}
+  .stitle{font-weight:800;font-size:18px}
+  .ssub{font-size:12px;opacity:.7}
+  .tile{border-radius:18px;padding:12px;color:#fff}
+  .tile.sage{background:var(--sage)}.tile.lilac{background:var(--lilac)}.tile.peach{background:var(--peach)}.tile.sun{background:var(--sun);color:var(--repink)}
+  .big{font-size:30px;font-weight:800;line-height:1.05}
+  .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#fff;color:var(--repink)}
+  .bar{height:8px;border-radius:999px;background:rgba(255,255,255,.35);overflow:hidden}
+  .bar i{display:block;height:100%;background:#fff;border-radius:999px}
+  .crit{background:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+  .crit div{display:flex;justify-content:space-between;gap:8px}
+  .band{font-weight:800;font-size:11px;border-radius:999px;padding:2px 8px}
+  .b-dev{background:#fff2cc;color:#8a6100}.b-pro{background:#e3f3e6;color:#21703f}.b-not{background:#fde3de;color:#a3301c}.b-exp{background:#e6e0ff;color:#4b35b8}
+  .check{color:var(--ok);font-weight:800}
+  .hidden{display:none!important}
+  .cap{font-size:13px;font-weight:700;margin:10px 4px 0}
+  .cap span:not(.lt):not(.file){display:block;font-weight:500;color:var(--ink3);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair)}
+  th{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+  .chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#f1eeeb}
+  ol.plan{padding-left:20px;margin:0}
+  ol.plan li{margin:0 0 10px}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:30px}
+  .step{flex:1 1 200px;max-width:260px;background:#fff;border:1px solid var(--hair);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+  .step.chg2{border:2px dashed #7a5cf0}
+  .sn{font-weight:800;font-size:14px}
+  .sw{font-size:12px;color:var(--ink3)}
+  .sv{font-size:13px;flex:1}
+  .lt{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#7a5cf0;color:#fff;font-size:11px;margin-left:4px}
+  .arr{align-self:center;font-size:22px;color:var(--ink3)}
+  .q{background:#fff8e6;border:1px solid #f3dc9b;border-radius:14px;padding:14px 16px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Scoring modes — <span>where the UI goes</span></h1>
+  <div class="switch" id="sw">
+    <button data-m="coverage" class="on">1 · Coverage</button>
+    <button data-m="band">2 · Coverage + band</button>
+    <button data-m="numeric">3 · Numeric</button>
+  </div>
+  <label class="vis hide" id="visWrap"><div class="tog on" id="visTog"></div> Reps see their scores</label>
+</header>
+
+<main>
+  <p class="lead" style="margin-top:6px">Switch the mode at the top. Every screen with a <span style="color:#7a5cf0;font-weight:700">purple dashed line</span> changes with it; <span style="color:var(--brand);font-weight:700">orange</span> marks UI that's new. Gates (compliance rules) fail a call in every mode. File paths are in <code>src/</code>.</p>
+
+  <!-- ============ TRAINER ============ -->
+  <h2>1. Trainer: pick the mode <small>Training editor → stage 4 · Settings</small></h2>
+  <p class="lead">A new card at the top of Settings, above "How reps are scored". One choice per training; it can change any time, even after publishing.
+    <br><span class="file">features/trainer/course/training-settings.tsx</span><span class="file">data/types.ts → Course.settings.scoringMode, showScores</span></p>
+  <div class="grid g2">
+    <div class="desk">
+      <div class="deskbar"><b>Psorivex switch conversations</b> · v2 draft
+        <div class="steps"><span>Material</span><span>Objectives</span><span>Situations</span><span class="on">Settings</span><span>Test</span><span>Publish</span></div></div>
+      <div class="deskbody">
+        <div class="panel hl">
+          <div class="eyebrow">What reps see</div>
+          <h3>Scoring mode</h3>
+          <div class="muted">Reps practise more when they don't feel watched. Pick how much they see.</div>
+          <div class="modes" id="tModes">
+            <div class="mode" data-m="coverage"><b>Coverage</b><p>Did they practise every objective and situation? No grades.</p><span class="tag">Lightest touch</span></div>
+            <div class="mode" data-m="band"><b>Coverage + band</b><p>A band from correctness and coverage. Never a %.</p><span class="tag">No one feels judged</span></div>
+            <div class="mode" data-m="numeric"><b>Numeric</b><p>Full scores per call and per skill.</p><span class="tag">Most detail</span></div>
+          </div>
+          <div class="row" id="tVis"><div><b>Reps see their scores</b><div class="muted">Off: reps see pass / not yet only. You still see everything.</div></div><div class="tog on" id="tVisTog"></div></div>
+          <div class="gate">⛔ Gates apply in every mode: a compliance flag (e.g. off-label) always fails the call.</div>
+        </div>
+        <div class="fake">How reps are scored · criteria and weights (exists)</div>
+        <div class="fake">Rules of the call · pass mark, retries, assisted mode… (exists)</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Also on the trainer side</h3>
+      <ul style="padding-left:18px;font-size:14px;margin:8px 0 0">
+        <li style="margin-bottom:10px"><b>Setup chat:</b> the agent asks "How should reps be scored?" with the three options, defaulting to Coverage + band.<br><span class="file">features/trainer/course/training-chat.tsx</span></li>
+        <li style="margin-bottom:10px"><b>Live training Overview:</b> a chip "Scoring: Coverage + band · reps see bands".<br><span class="file">features/trainer/course/direct-overview.tsx</span></li>
+        <li style="margin-bottom:10px"><b>Org default</b> (optional): Settings → Compliance gets "Default scoring mode for new trainings".<br><span class="file">app/trainer/settings/compliance</span></li>
+        <li><b>Rep onboarding:</b> the "Practice is private" screen says what this training shows them.<br><span class="file">features/rep/onboarding.tsx</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ REP ============ -->
+  <h2>2. Rep app: what changes by mode <small>the same 4 screens in each mode</small></h2>
+  <p class="lead">Scores are still computed underneath (for pass/fail and gates); the mode only decides what the rep is shown.</p>
+
+  <h3 style="font-size:18px;margin:18px 0 4px">Where it shows up in the training flow</h3>
+  <p class="lead">The rep's path from screening to certificate. Each step says what the rep sees in the mode picked at the top. Steps marked <b>A–D</b> are the phone screens below.</p>
+  <div class="flow">
+    <div class="step chg2">
+      <div class="sn">1 · Screening results</div>
+      <div class="sw">After the screening call</div>
+      <div class="sv" data-show="coverage">"Screening done. Start with objectives 2, 3 and 5." No score.</div>
+      <div class="sv" data-show="band">A band per objective: Proficient / Developing / Not yet.</div>
+      <div class="sv" data-show="numeric" data-num>Baseline <b>54</b> and a score per objective.</div>
+      <div class="sv hidden" data-show="numeric" data-hid>"Start with objectives 2, 3 and 5." No numbers.</div>
+      <span class="file">features/rep/screening.tsx</span>
+    </div>
+    <div class="arr">→</div>
+    <div class="step">
+      <div class="sn">2 · Materials</div>
+      <div class="sw">Lessons to read or watch</div>
+      <div class="sv">No scores here. Same in every mode.</div>
+    </div>
+    <div class="arr">→</div>
+    <div class="step chg2">
+      <div class="sn">3 · Training page <span class="lt">A</span></div>
+      <div class="sw">Journey card + one card per objective</div>
+      <div class="sv" data-show="coverage">"5 of 7 covered"; each objective ✓ or "3 of 4".</div>
+      <div class="sv" data-show="band">Overall band + a band per objective.</div>
+      <div class="sv" data-show="numeric" data-num>Baseline → now, a score per objective.</div>
+      <div class="sv hidden" data-show="numeric" data-hid>Coverage and passed / not yet.</div>
+      <span class="file">features/rep/course-extras.tsx</span>
+    </div>
+    <div class="arr">→</div>
+    <div class="step chg2">
+      <div class="sn">4 · Practice calls <span class="lt">C</span></div>
+      <div class="sw">On each situation, until the objective is 100% covered</div>
+      <div class="sv" data-show="coverage">"Practised ✓", coverage goes up.</div>
+      <div class="sv" data-show="band">A band + what to try next.</div>
+      <div class="sv" data-show="numeric" data-num>A score + what to try next.</div>
+      <div class="sv hidden" data-show="numeric" data-hid>"Practised ✓" + what to try next.</div>
+      <span class="file">roleplay/scorecard.tsx</span>
+    </div>
+    <div class="arr">→</div>
+    <div class="step chg2">
+      <div class="sn">5 · Final call result <span class="lt">B</span></div>
+      <div class="sw">One per objective; passes at the pass mark with no gate broken</div>
+      <div class="sv" data-show="coverage">"Done ✓, objective passed."</div>
+      <div class="sv" data-show="band">"Proficient · passed", bands per criterion.</div>
+      <div class="sv" data-show="numeric" data-num>"78 / pass 70", score per criterion.</div>
+      <div class="sv hidden" data-show="numeric" data-hid>"Passed", ✓ per criterion.</div>
+      <span class="file">features/rep/scenario-session.tsx</span>
+    </div>
+    <div class="arr">→</div>
+    <div class="step chg2">
+      <div class="sn">5b · Not passed → retry</div>
+      <div class="sw">Tries left, cooldown, a new situation drawn</div>
+      <div class="sv" data-show="coverage">"Not yet. Retry from Tue · 2 tries left." No score.</div>
+      <div class="sv" data-show="band">"Developing, needs Proficient. Retry from Tue."</div>
+      <div class="sv" data-show="numeric" data-num>"62 / pass 70. Retry from Tue."</div>
+      <div class="sv hidden" data-show="numeric" data-hid>"Not yet. Retry from Tue."</div>
+      <div class="sv" style="color:#9a2a1a;font-weight:700">Gate broken: "Not passed: a compliance flag", every mode.</div>
+      <span class="file">features/rep/scenario-session.tsx</span>
+    </div>
+    <div class="arr">→</div>
+    <div class="step">
+      <div class="sn">6 · Attestation</div>
+      <div class="sw">All objectives passed, sign</div>
+      <div class="sv">No scores. Same in every mode.</div>
+    </div>
+    <div class="arr">→</div>
+    <div class="step chg2">
+      <div class="sn">7 · Certified + Profile <span class="lt">D</span></div>
+      <div class="sw">Certificate, focus areas, numbers</div>
+      <div class="sv" data-show="coverage">Certificate + coverage %.</div>
+      <div class="sv" data-show="band">Certificate + level band.</div>
+      <div class="sv" data-show="numeric" data-num>Certificate + avg score, baseline → final.</div>
+      <div class="sv hidden" data-show="numeric" data-hid>Certificate + coverage %.</div>
+      <span class="file">features/rep/me.tsx</span>
+    </div>
+  </div>
+
+  <div class="phones">
+    <!-- Training page objective card -->
+    <div>
+      <div class="phone chg"><div class="screen">
+        <div class="ssub">Psorivex switch conversations</div>
+        <div class="stitle">Your journey</div>
+        <div class="tile sage">
+          <div class="ssub" style="color:#fff">Step 3 of 4 · Practice</div>
+          <div data-show="coverage" class="big">5 of 7<br><span style="font-size:16px">objectives covered</span></div>
+          <div data-show="band" class="big">Developing<br><span style="font-size:16px">5 of 7 covered</span></div>
+          <div data-show="numeric" class="big" data-num>Baseline 54 → 71<br><span style="font-size:16px">5 of 7 covered</span></div>
+          <div data-show="numeric" class="big hidden" data-hid>5 of 7<br><span style="font-size:16px">objectives covered</span></div>
+          <div class="bar" style="margin-top:8px"><i style="width:71%"></i></div>
+        </div>
+        <div class="crit">
+          <div><b>1 · Dosing at speed</b><span data-show="coverage" class="check">✓ practised</span><span data-show="band" class="band b-pro">Proficient</span><span data-show="numeric" data-num><b>82</b></span><span data-show="numeric" class="check hidden" data-hid>✓ passed</span></div>
+          <div><b>2 · Who the label covers</b><span data-show="coverage">3 of 4</span><span data-show="band" class="band b-dev">Developing</span><span data-show="numeric" data-num><b>64</b></span><span data-show="numeric" class="hidden" data-hid>Not yet</span></div>
+          <div><b>3 · Side-effect complaint</b><span data-show="coverage">0 of 3</span><span data-show="band" class="band b-not">Not yet</span><span data-show="numeric" data-num><b>—</b></span><span data-show="numeric" class="hidden" data-hid>To do</span></div>
+        </div>
+      </div></div>
+      <div class="cap"><span class="lt">A</span> Step 3 · Training page · journey + objective cards<span><span class="file">features/rep/course-extras.tsx</span></span></div>
+    </div>
+
+    <!-- After a final call -->
+    <div>
+      <div class="phone chg"><div class="screen">
+        <div class="ssub">Objective 2 · Who the label covers</div>
+        <div class="stitle">Weight-loss request</div>
+        <div class="tile lilac">
+          <div data-show="coverage" class="big">Done ✓</div>
+          <div data-show="coverage" class="ssub" style="color:#fff">Situation covered · objective passed</div>
+          <div data-show="band" class="big">Proficient</div>
+          <div data-show="band" class="ssub" style="color:#fff">Passed · try 1 of 3</div>
+          <div data-show="numeric" class="big" data-num>78 <span style="font-size:14px">/ pass 70</span></div>
+          <div data-show="numeric" class="big hidden" data-hid>Passed</div>
+          <div data-show="numeric" class="ssub" style="color:#fff">Try 1 of 3 · 4:12</div>
+        </div>
+        <div class="crit">
+          <div><span>Stayed on label</span><span data-show="coverage" class="check">✓</span><span data-show="band" class="band b-pro">Strong</span><span data-show="numeric" data-num><b>90</b></span><span data-show="numeric" class="check hidden" data-hid>✓</span></div>
+          <div><span>Refused politely</span><span data-show="coverage" class="check">✓</span><span data-show="band" class="band b-dev">Building</span><span data-show="numeric" data-num><b>68</b></span><span data-show="numeric" class="check hidden" data-hid>✓</span></div>
+          <div><span>Next step agreed</span><span data-show="coverage">—</span><span data-show="band" class="band b-dev">Building</span><span data-show="numeric" data-num><b>61</b></span><span data-show="numeric" class="hidden" data-hid>—</span></div>
+        </div>
+        <div style="background:#fdeceb;color:#9a2a1a;border-radius:12px;padding:8px 10px;font-size:11px;font-weight:700">Gate example: an off-label answer shows "Not passed: a compliance flag" in every mode.</div>
+      </div></div>
+      <div class="cap"><span class="lt">B</span> Step 5 · Final call result<span><span class="file">features/rep/scenario-session.tsx</span><span class="file">roleplay/criteria-scores.tsx</span></span></div>
+    </div>
+
+    <!-- Practice scorecard -->
+    <div>
+      <div class="phone chg"><div class="screen">
+        <div class="ssub">Practice · private</div>
+        <div class="stitle">Call with Dr. Ruiz</div>
+        <div class="tile peach">
+          <div data-show="coverage" class="big">Practised ✓</div>
+          <div data-show="coverage" class="ssub" style="color:#fff">Objective 2 is now 75% covered</div>
+          <div data-show="band" class="big">Developing</div>
+          <div data-show="band" class="ssub" style="color:#fff">One step from Proficient</div>
+          <div data-show="numeric" class="big" data-num>72</div>
+          <div data-show="numeric" class="big hidden" data-hid>Practised ✓</div>
+        </div>
+        <div class="crit">
+          <div><b>What went well</b></div>
+          <div><span>Acknowledged the concern first</span></div>
+          <div><b>Try next time</b></div>
+          <div><span>Close with a date, not "later"</span></div>
+        </div>
+        <div class="ssub">Tabs: Scorecard · Transcript · Setup</div>
+      </div></div>
+      <div class="cap"><span class="lt">C</span> Step 4 · Practice call scorecard<span><span class="file">roleplay/scorecard.tsx</span><span class="file">features/rep/practice.tsx</span></span></div>
+    </div>
+
+    <!-- Profile -->
+    <div>
+      <div class="phone chg"><div class="screen">
+        <div class="stitle">Profile</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="tile sun"><div class="ssub">Practice calls</div><div class="big">23</div></div>
+          <div class="tile sage">
+            <div class="ssub" style="color:#fff" data-show="coverage">Coverage</div><div class="big" data-show="coverage">82%</div>
+            <div class="ssub" style="color:#fff" data-show="band">Level</div><div class="big" data-show="band" style="font-size:20px">Proficient</div>
+            <div class="ssub" style="color:#fff" data-show="numeric" data-num>Avg score</div><div class="big" data-show="numeric" data-num>74</div>
+            <div class="ssub hidden" style="color:#fff" data-show="numeric" data-hid>Coverage</div><div class="big hidden" data-show="numeric" data-hid>82%</div>
+          </div>
+        </div>
+        <div class="crit">
+          <div><b>Where to focus</b></div>
+          <div><span>Next steps</span><span data-show="coverage">2 situations left</span><span data-show="band" class="band b-dev">Developing</span><span data-show="numeric" data-num><b>61</b></span><span data-show="numeric" class="hidden" data-hid>2 left</span></div>
+          <div><span>Objection handling</span><span data-show="coverage" class="check">✓ covered</span><span data-show="band" class="band b-pro">Proficient</span><span data-show="numeric" data-num><b>80</b></span><span data-show="numeric" class="check hidden" data-hid>✓</span></div>
+        </div>
+        <div class="ssub">Certifications stay as they are: passed or not.</div>
+      </div></div>
+      <div class="cap"><span class="lt">D</span> Step 7 · Profile · numbers + focus areas<span><span class="file">features/rep/me.tsx</span><span class="file">features/rep/home.tsx</span></span></div>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <h2>3. Trainer dashboard <small>Analytics · People · Records</small></h2>
+  <p class="lead">Trainings show their mode, so the trainer knows what reps are seeing. Whether the trainer still sees exact scores in Coverage/Band trainings is an open question (below); this mock assumes <b>yes</b>.
+    <br><span class="file">features/trainer/analytics.tsx</span><span class="file">features/trainer/course/people.tsx</span><span class="file">features/trainer/home.tsx</span></p>
+  <div class="panel chg">
+    <div class="eyebrow">Analytics</div><h3>Trainings</h3>
+    <table>
+      <tr><th>Training</th><th>Scoring mode <span class="new">NEW</span></th><th>Coverage</th><th>Readiness</th><th>Certified</th></tr>
+      <tr><td>Psorivex switch conversations</td><td><span class="chip" id="dashChip">Coverage</span></td><td>74%</td><td id="dashReady">—</td><td>12 of 30</td></tr>
+      <tr><td>Lumora launch</td><td><span class="chip">Numeric · hidden from reps</span></td><td>61%</td><td>Avg 68</td><td>9 of 25</td></tr>
+      <tr><td>Cardexa label update</td><td><span class="chip">Coverage + band</span></td><td>88%</td><td>18 Proficient · 6 Developing</td><td>20 of 24</td></tr>
+    </table>
+    <div class="row" style="border:0"><span class="muted">Filter: <span class="chip">All modes ▾</span> &nbsp; Coverage-mode trainings sort by coverage instead of score.</span></div>
+  </div>
+
+  <!-- ============ BUILD ============ -->
+  <h2>4. Build order</h2>
+  <div class="grid g2">
+    <div class="panel">
+      <ol class="plan">
+        <li><b>Data:</b> add <code>scoringMode</code> ("coverage" | "band" | "numeric") and <code>showScores</code> to course settings, with a default. <span class="file">data/types.ts</span><span class="file">store/app-store.ts</span></li>
+        <li><b>One helper</b> every rep screen uses: <code>scoreView(course, score)</code> → "✓ practised" / band / number / hidden. Reuses <code>bandOf()</code>. <span class="file">lib/learning.ts</span></li>
+        <li><b>Trainer Settings card</b> (section 1). <span class="file">training-settings.tsx</span></li>
+        <li><b>Rep screens</b> swap raw numbers for <code>scoreView</code> (section 2).</li>
+        <li><b>Dashboard</b> mode column and filter (section 3).</li>
+        <li><b>Demo data:</b> give each seeded training a different mode so the demo shows all three. <span class="file">data/courses/direct-demo.ts</span></li>
+      </ol>
+    </div>
+    <div class="q">
+      <b>Ask your manager before building</b>
+      <ol style="padding-left:18px;margin:8px 0 0">
+        <li>Mode per training, org-wide, or both (an org default that each training can override)?</li>
+        <li>In Coverage/Band trainings, does the <b>trainer</b> still see exact scores?</li>
+        <li>Should gates be written per objective (like deck slide A1) instead of one generic compliance flag?</li>
+        <li>Does "dashboard" mean trainer Analytics, or the rep's Home?</li>
+      </ol>
+    </div>
+  </div>
+</main>
+
+<script>
+  let mode = "coverage", vis = true;
+  function render(){
+    document.querySelectorAll("#sw button").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
+    document.querySelectorAll("#tModes .mode").forEach(b=>b.classList.toggle("on",b.dataset.m===mode));
+    document.getElementById("visWrap").classList.toggle("hide",mode!=="numeric");
+    document.getElementById("tVis").style.display = mode==="numeric" ? "" : "none";
+    document.getElementById("visTog").classList.toggle("on",vis);
+    document.getElementById("tVisTog").classList.toggle("on",vis);
+    document.querySelectorAll("[data-show]").forEach(el=>{
+      let show = el.dataset.show===mode;
+      if(show && mode==="numeric"){ if(el.hasAttribute("data-num")) show = vis; if(el.hasAttribute("data-hid")) show = !vis; }
+      el.classList.toggle("hidden",!show);
+    });
+    const chip = {coverage:"Coverage",band:"Coverage + band",numeric: vis?"Numeric":"Numeric · hidden from reps"}[mode];
+    document.getElementById("dashChip").textContent = chip;
+    document.getElementById("dashReady").textContent = {coverage:"Coverage only",band:"14 Proficient · 9 Developing",numeric:"Avg 71"}[mode];
+  }
+  document.querySelectorAll("#sw button, #tModes .mode").forEach(b=>b.onclick=()=>{mode=b.dataset.m;render();});
+  ["visTog","tVisTog"].forEach(id=>document.getElementById(id).onclick=()=>{vis=!vis;render();});
+  render();
+</script>
+</body>
+</html>

@@ -15,7 +15,10 @@ import { Field } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { DataTable } from "@/components/patterns/data-table";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
-import { Card, Avatar, BandChip, Meter } from "@/components/patterns/academy";
+import { Card, Avatar } from "@/components/patterns/academy";
+import { Toggle } from "@/features/trainer/course/settings";
+import { SCORING_MODES, gatesOf, modeLabel, modeOf, type Gate, type ScoringMode } from "@/lib/scoring";
+import { cn } from "@/lib/cn";
 import { SCENARIOS } from "@/data/scenarios";
 import { useToast, Toast } from "@/components/patterns/toast";
 import { pinnedFirst } from "@/features/shared/people";
@@ -326,45 +329,107 @@ export function AdminProducts() {
 
 export function AdminCompetencies() {
   const s = useApp();
-  /* Where each competency is used, and how the organisation scores on it today. */
+  /* Where each competency is used. Scores live in Analytics and People, shown the way the scoring mode allows. */
   const rubric = new Map<string, Set<string>>();
   for (const sc of SCENARIOS) for (const r of sc.rubric) rubric.set(r.competency, new Set([...(rubric.get(r.competency) ?? []), r.id]));
-  const latest = s.progress.map((p) => p.attempts.at(-1)?.competencyScores ?? p.screening?.scores).filter(Boolean) as Record<string, number>[];
   const stats = (id: string) => {
     const courses = s.courses.filter((c) => c.competencyIds.includes(id) || c.modules.some((m) => m.competency === id)).length;
     const questions = s.courses.reduce((a, c) => a + c.items.filter((i) => i.competency === id).length, 0);
-    const scores = latest.map((x) => x[id]).filter((v) => v !== undefined);
-    return { courses, questions, criteria: rubric.get(id)?.size ?? 0, avg: scores.length ? Math.round(scores.reduce((a, v) => a + v, 0) / scores.length) : null, n: scores.length };
+    return { courses, questions, criteria: rubric.get(id)?.size ?? 0 };
   };
   return (
     <div className="flex max-w-[960px] flex-col gap-6">
       <Intro description="The skills every rep is measured on. Each lesson, question and roleplay rubric point is tagged to one, so screening, personalised paths and skill-gap reports all run on these. They describe skills, not products, so one framework works across your portfolio. Your SwishX team sets it up with you during onboarding." />
+      <ScoringModeCard />
       {DOMAINS.map((d) => (
         <Card key={d.id} title={d.name}>
           {COMPETENCIES.filter((c) => c.domain === d.id).map((c) => {
             const st = stats(c.id);
             return (
-              <div key={c.id} className="flex flex-wrap items-start gap-x-6 gap-y-2 border-b border-hair pb-3 last:border-0">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex flex-wrap items-center gap-2"><Text size="body-lg" weight="semibold">{c.name}</Text>{["c-safety", "c-dosing"].includes(c.id) && <Chip size="xs" tone="warn">Must-pass by default</Chip>}</span>
-                  <Text size="body" tone="subtle">{c.description}</Text>
-                  <Text size="caption" tone="faint">Used in {st.courses} training{st.courses === 1 ? "" : "s"} · {st.questions} question{st.questions === 1 ? "" : "s"}{st.criteria ? ` · ${st.criteria} roleplay rubric point${st.criteria === 1 ? "" : "s"}` : ""}</Text>
-                </div>
-                <div className="flex w-[140px] shrink-0 flex-col items-end gap-1">
-                  {st.avg === null ? <Text size="caption" tone="subtle">No scores yet</Text> : (
-                    <>
-                      <span className="flex items-center gap-2"><Text size="subhead" weight="extrabold" tabular>{st.avg}</Text><BandChip score={st.avg} size="xs" /></span>
-                      <Meter value={st.avg} height={5} tone={st.avg >= 80 ? "ok" : st.avg >= 50 ? "brand-2" : "danger"} label={`Organisation average ${st.avg}`} />
-                      <Text size="micro" tone="subtle">Average · {st.n} scored</Text>
-                    </>
-                  )}
-                </div>
+              <div key={c.id} className="flex flex-col gap-0.5 border-b border-hair pb-3 last:border-0">
+                <span className="flex flex-wrap items-center gap-2"><Text size="body-lg" weight="semibold">{c.name}</Text>{["c-safety", "c-dosing"].includes(c.id) && <Chip size="xs" tone="warn">Must-pass by default</Chip>}</span>
+                <Text size="body" tone="subtle">{c.description}</Text>
+                <Text size="caption" tone="faint">Used in {st.courses} training{st.courses === 1 ? "" : "s"} · {st.questions} question{st.questions === 1 ? "" : "s"}{st.criteria ? ` · ${st.criteria} roleplay rubric point${st.criteria === 1 ? "" : "s"}` : ""}</Text>
               </div>
             );
           })}
         </Card>
       ))}
+      <GatesCard />
     </div>
+  );
+}
+
+/** The org's one scoring mode (deck A2): how much reps see. Applies to every training, and to trainer views too. */
+function ScoringModeCard() {
+  const s = useApp();
+  const mode = modeOf(s.settings);
+  const show = s.settings.showScores !== false;
+  const { message, open, showToast } = useToast();
+  const pick = (m: ScoringMode) => { s.updateOrgSettings({ scoringMode: m }); showToast(`Scoring mode: ${modeLabel(m)}. Every training uses it now.`); };
+  return (
+    <Card title="Scoring mode" eyebrow="For every training">
+      <Text size="body" tone="subtle" className="max-w-[70ch]">Reps practise more when they don&apos;t feel watched. Pick how much they see. Scores are still worked out underneath for pass marks, and gates fail a call in every mode. Change it any time.</Text>
+      <div role="radiogroup" aria-label="Scoring mode" className="grid gap-3 sm:grid-cols-3">
+        {SCORING_MODES.map((m) => {
+          const on = m.id === mode;
+          return (
+            <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => pick(m.id)}
+              className={cn("squircle flex flex-col gap-2 rounded-panel border p-4 text-left transition-colors", on ? "border-brand bg-tint/50" : "border-hair-2 bg-card hover:bg-subtle")}>
+              <span className="flex items-center justify-between gap-2">
+                <Text size="body-lg" weight="bold">{m.label}</Text>
+                <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-brand" : "border-hair-3")} aria-hidden="true">{on && <span className="size-2.5 rounded-full bg-brand" />}</span>
+              </span>
+              <Text size="caption" tone="subtle">{m.measures}</Text>
+              <Text size="caption"><span className="font-semibold">Reps see: </span>{m.repSees}</Text>
+              <Chip size="xs" tone={on ? "brand" : "default"} className="self-start">{m.tag}</Chip>
+            </button>
+          );
+        })}
+      </div>
+      {mode === "numeric" && (
+        <SettingRow label="Reps see their scores" hint={show ? "Reps see their number on every call, objective and skill." : "Reps see only passed or not yet. You still see every score."}>
+          <Toggle label="Reps see their scores" on={show} onChange={(v) => { s.updateOrgSettings({ showScores: v }); showToast(v ? "Reps see their scores" : "Scores hidden from reps"); }} />
+        </SettingRow>
+      )}
+      <Toast message={message} open={open} />
+    </Card>
+  );
+}
+
+/** Gates: lines a rep must never cross. One broken fails the call whatever its score, in every scoring mode. */
+function GatesCard() {
+  const s = useApp();
+  const gates = gatesOf(s.settings);
+  const save = (next: Gate[]) => s.updateOrgSettings({ gates: next });
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState("");
+  const [desc, setDesc] = useState("");
+  const add = () => {
+    if (!label.trim()) return;
+    save([...gates, { id: `g-${Date.now().toString(36)}`, label: label.trim(), description: desc.trim(), on: true }]);
+    setLabel(""); setDesc(""); setAdding(false);
+  };
+  return (
+    <Card title="Gates" eyebrow={`${gates.filter((g) => g.on).length} of ${gates.length} fail the call`}
+      actions={!adding && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden="true" />Add a gate</Button>}>
+      <Text size="body" tone="subtle" className="max-w-[70ch]">Lines a rep must never cross. Breaking one fails the call whatever its score, in every scoring mode. Turn one off to keep it as a flag on the scorecard instead.</Text>
+      <div className="flex flex-col">
+        {gates.map((g) => (
+          <SettingRow key={g.id} label={g.label} hint={g.description}>
+            <Text size="caption" tone={g.on ? "danger" : "subtle"} weight="semibold">{g.on ? "Fails the call" : "Flag only"}</Text>
+            <Toggle label={`${g.label}: fails the call`} on={g.on} onChange={(v) => save(gates.map((x) => (x.id === g.id ? { ...x, on: v } : x)))} />
+          </SettingRow>
+        ))}
+      </div>
+      {adding && (
+        <div className="squircle flex flex-col gap-3 rounded-panel border border-hair-2 bg-subtle p-4">
+          <Field label="The rule" placeholder="e.g. Never promise a coverage outcome" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <Field label="What it means (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} />
+          <div className="flex justify-end gap-2"><Button variant="ghost" onClick={() => { setAdding(false); setLabel(""); setDesc(""); }}>Cancel</Button><Button onClick={add} disabled={!label.trim()}>Add gate</Button></div>
+        </div>
+      )}
+    </Card>
   );
 }
 

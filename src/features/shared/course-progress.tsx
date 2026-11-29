@@ -11,6 +11,9 @@ import { Card } from "@/components/patterns/academy";
 import { BLOCK_META } from "./block-view";
 import { nextStepFor, pathProgress } from "@/features/rep/use-rep";
 import { unmetPrereqs } from "@/features/library/library-data";
+import { useTrainerMode } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning";
+import type { ScoringMode } from "@/lib/scoring";
 
 type StepState = "done" | "current" | "todo" | "locked" | "attention";
 interface Step { label: string; state: StepState; detail?: string }
@@ -20,7 +23,10 @@ const DOT: Record<StepState, string> = {
 };
 
 /** The course journey for one person, step by step, with dates and what's blocking them. */
-function journey(p: Progress, c: Course, blockedBy: Course[]): Step[] {
+/** A score in the journey line, as the scoring mode shows it. */
+const shown = (mode: ScoringMode, n: number) => (mode === "numeric" ? ` · ${n}%` : mode === "band" ? ` · ${BAND_LABEL[bandOf(n)]}` : "");
+
+function journey(p: Progress, c: Course, blockedBy: Course[], mode: ScoringMode): Step[] {
   const pr = pathProgress(p, c);
   const passed = p.attempts.find((a) => a.passed);
   const fails = p.attempts.filter((a) => !a.passed).length;
@@ -30,14 +36,14 @@ function journey(p: Progress, c: Course, blockedBy: Course[]): Step[] {
   if (c.type === "personalised") {
     if (c.settings.screening) {
       steps.push(p.screening
-        ? { label: "Screening", state: "done", detail: `${fmtDate(p.screening.at, true)} · ${p.screening.overall}%` }
+        ? { label: "Screening", state: "done", detail: `${fmtDate(p.screening.at, true)}${shown(mode, p.screening.overall)}` }
         : blockedBy.length ? { label: "Screening", state: "locked", detail: `Locked until ${blockedBy.map((b) => b.title).join(", ")} is certified` }
         : { label: "Screening", state: p.state === "screening" || p.state === "not_started" ? "current" : "todo", detail: p.state === "screening" ? "Started, not finished" : "Not taken yet" });
     }
     steps.push({ label: p.path?.kind === "remediation" ? "Retake path" : "Learning path", state: learnDone ? "done" : ["learning", "remediation", "needs_coaching"].includes(p.state) ? "current" : "todo",
       detail: p.path ? `${pr.modulesDone} of ${pr.modules} lessons · ${pr.done} of ${pr.total} blocks` : "Built after screening" });
     steps.push({ label: "Final assessment", state: passed ? "done" : fails ? "attention" : p.state === "assessment" ? "current" : "todo",
-      detail: passed ? `${fmtDate(passed.at, true)} · ${passed.overall}%` : fails ? `${fails} attempt${fails > 1 ? "s" : ""} not passed · ${c.settings.attempts - fails} left` : undefined });
+      detail: passed ? `${fmtDate(passed.at, true)}${shown(mode, passed.overall)}` : fails ? `${fails} attempt${fails > 1 ? "s" : ""} not passed · ${c.settings.attempts - fails} left` : undefined });
     if (c.settings.verify === "manager") {
       steps.push({ label: "Manager sign-off", state: p.verify?.status === "approved" ? "done" : p.state === "needs_coaching" ? "attention" : p.state === "awaiting_verify" ? "current" : "todo",
         detail: p.verify?.status === "approved" ? fmtDate(p.verify.at, true) : p.state === "needs_coaching" ? "Sent back for coaching" : p.state === "awaiting_verify" ? `Waiting since ${fmtDate(p.verify?.requestedAt)}` : undefined });
@@ -65,10 +71,11 @@ function moduleStatus(m: Module, p: Progress, explored: string[]) {
 }
 
 export function CourseProgress({ p, course, mods, user }: { p: Progress; course: Course; mods: Module[]; user: User }) {
+  const mode = useTrainerMode();
   const s = useApp();
   const explored = s.explored[user.id] ?? [];
   const blockedBy = p.screening ? [] : unmetPrereqs(s, user.id, course);
-  const steps = journey(p, course, blockedBy);
+  const steps = journey(p, course, blockedBy, mode);
   const next = nextStepFor(p, course);
 
   return (

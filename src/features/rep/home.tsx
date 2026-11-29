@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRepView } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mic, Phone, ChevronRight, CheckCircle2, ArrowRight, Sparkle, ScanSearch, BookOpen, ClipboardCheck, Award, Library, Stethoscope, Syringe, Pill, Briefcase, UserRound, type LucideIcon } from "lucide-react"; // v1-hidden: ListChecks, Library as LibraryIcon, Lock, Headphones, Flame
+import { Mic, Phone, ChevronRight, ArrowRight, Sparkle, ScanSearch, BookOpen, ClipboardCheck, Award, Library, Stethoscope, Syringe, Pill, Briefcase, UserRound, type LucideIcon } from "lucide-react"; // v1-hidden: ListChecks, Library as LibraryIcon, Lock, Headphones, Flame
 // v1-hidden (ask bar): import { AgentIcon } from "@/components/ui/logo-mark";
 import { cn } from "@/lib/cn";
 import { fmtDate, isOverdue, opensLater, daysFromToday } from "@/store/selectors";
@@ -13,83 +15,62 @@ import { CHARACTERS } from "@/lib/scenario-set";
 import { allScenarios } from "@/data/scenarios";
 import { callPlan } from "./situations";
 import { JourneySteps, ProgressRing, VoiceWave, photoFor, type JourneyStep } from "./hero-visuals";
-import { RankTile } from "./leaderboard";
-import { FocusSection, PracticeCallsSection } from "./me";
 import { libraryCourses } from "@/features/library/library-data";
 // v1-hidden: import { allScenarios } from "@/data/scenarios";
 import { Text } from "@/components/ui/text";
 import { FictionalNote } from "@/components/patterns/academy";
 import { materialOptional } from "@/lib/direct-material";
 // v1-hidden (ask bar): import { useCopilot } from "@/features/copilot/copilot-store";
-import { useRep, pathProgress, isAssigned, isStarted, modulesOf, moduleMinutes, type NextStep } from "./use-rep"; // v1-hidden: pathModules
+import { useRep, pathProgress, isAssigned, isStarted, modulesOf, moduleMinutes, nextStepFor, type NextStep } from "./use-rep";
+import { DoneHome, EmptyHome, PathRail, TrainingStrip, scrollToTraining, type TrainingItem } from "./home-path"; // v1-hidden: pathModules
 // v1-hidden: import { QuickWatchRail } from "./watch";
-
-const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
 
 export function RepHome() {
   const router = useRouter();
-  const { me, s, mine, active, next, suggested, courseOf } = useRep();
+  const { me, s, mine, active, courseOf } = useRep();
   const onboarded = s.onboarded[me.id];
+  /* The training in view on the road: the strip and the docked bar follow it. A tap on the strip scrolls there,
+     and holds the pick while the scroll passes the trainings in between. */
+  const [inView, setInView] = useState<string | null>(null);
+  const hold = useRef(0);
+  const jump = (id: string) => { setInView(id); hold.current = Date.now() + 900; scrollToTraining(id); };
+  const follow = (id: string) => { if (Date.now() > hold.current) setInView(id); };
   /* Only a rep is sent to onboarding: while switching persona to the trainer, this must not race the navigation away. */
   const isRep = me.roles.includes("rep");
   useEffect(() => { if (!onboarded && isRep) router.replace("/rep/onboarding"); }, [onboarded, isRep, router]);
   if (!onboarded) return null;
 
-  /* Home is My learning too: what's on your list, what to do next, and a window on the Library. */
+  /* Home is one road through every assigned training: the most pressing first (overdue, then soonest due). */
   const assigned = active.filter((p) => !opensLater(p) || isAssigned(p));
-  const overdue = assigned.filter(isOverdue).length;
-  const nextDue = assigned.filter((p) => p.dueAt && !isOverdue(p)).sort((a, b) => a.dueAt!.localeCompare(b.dueAt!))[0];
+  const due = (p: Progress) => (p.dueAt ? new Date(p.dueAt).getTime() : Infinity);
+  const items: TrainingItem[] = assigned.map((p) => ({ p, c: courseOf(p), pct: pathProgress(p, courseOf(p)).overall }))
+    .sort((a, b) => Number(isOverdue(b.p)) - Number(isOverdue(a.p)) || due(a.p) - due(b.p));
+  const shown = items.find((x) => x.p.id === inView) ?? items[0];
+  const certs = mine.filter((p) => p.state === "certified").sort((a, b) => (b.certifiedAt ?? "").localeCompare(a.certifiedAt ?? ""));
   const onList = new Set(mine.map((p) => p.courseId));
-  const library = libraryCourses(s, me).filter((c) => !onList.has(c.id) && c.id !== suggested?.id).slice(0, 8);
-  /* The last call that counts: one where the rep actually spoke. */
-  const lastCall = s.practice.filter((x) => x.userId === me.id && x.kind === "roleplay" && x.result?.transcript.some((t) => t.speaker === "rep")).at(0);
-  const others = assigned.filter((p) => p.courseId !== next?.course.id);
+  const library = libraryCourses(s, me).filter((c) => !onList.has(c.id)).slice(0, 8);
+  const streak = s.streaks[me.id]?.days ?? 0;
 
-  return (
-    <div className="flex flex-col gap-7 px-4 pb-4 pt-3">
-      {/* v1-hidden: the date line above the greeting, and the "Ask SwishX" bar (the raised SwishX tab does the same). */}
-      <header className="flex flex-col gap-1">
-        <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">{greeting()}, {me.first}</Text>
-        <Text size="body" tone={overdue ? "danger" : "subtle"} weight={overdue ? "semibold" : undefined}>
-          {assigned.length ? `${assigned.length} to finish${overdue ? ` · ${overdue} overdue` : nextDue ? ` · next due ${fmtDate(nextDue.dueAt)}` : ""}` : "Nothing on your list right now."}
-        </Text>
-      </header>
-
-      {/* Up next: the one course to work on now, and where you are in it. */}
-      {next ? <UpNext next={next} /> : suggested ? (
-        <UpNextCard tag={{ icon: Library, label: "From the library" }} course={suggested.title} stage={{ icon: BookOpen, label: "Not started" }}
-          title={suggested.objective || `${modulesOf(suggested).length} lessons`} why="Nothing is assigned to you right now. This is the one most of your team is taking."
-          cta="Have a look" href={`/rep/course/${suggested.id}`} minutes={modulesOf(suggested).reduce((x, m) => x + moduleMinutes(suggested, m), 0)}
-          pct={0} steps={[{ label: "Start", state: "now" }, { label: "Certified", state: "todo" }]} visual={{ kind: "lesson", who: `${modulesOf(suggested).length} lessons`, sub: "Open to everyone on your team" }} />
-      ) : (
-        <section className="flex items-center gap-3 rounded-card bg-ink p-5 text-white">
-          <CheckCircle2 className="size-7 shrink-0 text-ok-on-dark" aria-hidden="true" />
-          <Text size="body-lg" tone="inverse">You&apos;re all caught up. Rehearse your next meeting?</Text>
-        </section>
-      )}
-
-      {/* The rest of the list: everything but the course already in Up next. */}
-      {others.length > 0 && (
-        <Rail title="Also on your list" href="/rep/learn" all="See all">
-          {others.map((p) => <TrainingCard key={p.id} p={p} c={courseOf(p)} />)}
-        </Rail>
-      )}
-
-      {/* Where you stand on the team, and a way into practice, side by side. */}
-      <div className="grid grid-cols-2 gap-3">
-        <RankTile />
-        <PractiseCard last={lastCall?.result ? { id: lastCall.id, score: lastCall.result.score, title: lastCall.title } : undefined} />
+  /* Nothing on the list: no empty road. A day for rehearsing, asking and the Library; or, all done, the road behind you. */
+  if (!shown)
+    return (
+      <div className="flex flex-col gap-7 px-4 pb-4 pt-3">
+        {certs.length ? <DoneHome first={me.first} last={{ p: certs[0], c: courseOf(certs[0]) }} /> : <EmptyHome first={me.first} streak={streak} library={library} />}
+        <FictionalNote className="pb-2" />
       </div>
+    );
 
-      <PracticeCallsSection />
-      <FocusSection />
-
-      {library.length > 0 && (
-        <Rail title="From the library" href="/rep/learn#library" all="Browse all">
-          {library.map((c, i) => <LibraryCard key={c.id} c={c} i={i} />)}
-        </Rail>
+  /* v1-hidden: below the road, Home used to carry RankTile + PractiseCard, PracticeCallsSection, FocusSection and a library rail. */
+  return (
+    <div className="flex flex-col gap-4 px-4 pb-24 pt-1">
+      {items.length > 1 && (
+        <div className="sticky top-16 z-20 -mx-4 bg-canvas/90 px-4 backdrop-blur desk:top-0">
+          <TrainingStrip items={items} selected={shown.p.id} onSelect={jump} />
+        </div>
       )}
-
+      <div className={cn(items.length <= 1 && "pt-3")}>
+        <PathRail items={items} active={shown.p.id} onActive={follow} />
+      </div>
       <FictionalNote className="pb-2" />
     </div>
   );
@@ -134,7 +115,8 @@ const TAG: Record<Progress["assignType"], { label: string; cls: string }> = {
   self: { label: "You picked", cls: "bg-sage-bg text-ok" },
 };
 
-function TrainingCard({ p, c }: { p: Progress; c: Course }) {
+/** v1-hidden: the 'Also on your list' cards; the training strip above the path does this now. */
+export function TrainingCard({ p, c }: { p: Progress; c: Course }) {
   const pr = pathProgress(p, c);
   const pct = c.origin === "direct" ? pr.overall : p.path || !c.settings.screening ? pr.pct : 0;
   const tag = TAG[p.assignType];
@@ -174,12 +156,13 @@ function LibraryCard({ c, i }: { c: Course; i: number }) {
 
 /** A way into practice, as a tile beside the team rank: the voice moving, and the last call's score. */
 function PractiseCard({ last }: { last?: { id: string; score: number; title: string } }) {
+  const view = useRepView();
   return (
     <Link href="/rep/practice" className="focus-ring relative flex min-h-[176px] flex-col justify-between overflow-hidden rounded-card bg-lilac p-4 text-white shadow-soft transition-transform active:scale-[0.98]">
       <span className="flex items-center gap-1.5 text-body font-bold"><Mic className="size-4" aria-hidden="true" />Practice</span>
       <VoiceWave bars={14} className="h-12 justify-start" barClass="bg-white/80" />
       <span className="flex flex-col">
-        <span className="text-display-lg font-extrabold leading-none">{last ? last.score : "Start"}</span>
+        <span className={cn("font-extrabold leading-none", last && view === "band" ? "text-title" : "text-display-lg")}>{!last ? "Start" : view === "numeric" ? last.score : view === "band" ? BAND_LABEL[bandOf(last.score)] : "Done ✓"}</span>
         <span className="mt-1 text-caption font-semibold text-white/90">{last ? "Last call · private" : "With an AI doctor"}</span>
       </span>
     </Link>

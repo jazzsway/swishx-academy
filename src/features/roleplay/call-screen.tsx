@@ -13,6 +13,8 @@ import { source } from "@/data/org";
 import { configOf } from "@/lib/roleplay-draft";
 import { Text } from "@/components/ui/text";
 // (Primary buttons on the dark call screen are white pills, not <Button>.)
+import { useRepView } from "@/components/patterns/score";
+import { scoreWord } from "@/lib/scoring";
 import { startCall, repSays, sampleAnswers, scoreCall, type CallState } from "./engine";
 import { useVoice } from "./use-voice";
 
@@ -50,6 +52,9 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
   /** One scenario of several, back to back: where it sits, and what the end button leads to. */
   run?: { label: string; next: string };
 }) {
+  /* What the end-of-call summary shows: trainers testing see the number; reps see what their scoring mode allows. */
+  const repView = useRepView();
+  const endView = mode === "test" ? "numeric" : repView;
   /* A dark screen: the device mock's status bar and home indicator go light while it's up (see device-frame.tsx). */
   useEffect(() => {
     const root = document.documentElement;
@@ -398,8 +403,12 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
                 <span className="h-9 w-px bg-white/15" aria-hidden="true" />
                 <Stat label="Your turns">{repTurns}</Stat>
                 <span className="h-9 w-px bg-white/15" aria-hidden="true" />
-                {!outcome ? <Stat label="Score">–</Stat> : (
+                {!outcome ? <Stat label="Score">–</Stat> : endView === "numeric" ? (
                   <Stat label="Score"><span className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", critical ? "bg-danger" : outcome.score >= 70 ? "bg-ok" : "bg-warn")} aria-hidden="true" />{outcome.score}/100</span></Stat>
+                ) : endView === "band" ? (
+                  <Stat label="Band"><span className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", critical ? "bg-danger" : outcome.score >= 70 ? "bg-ok" : "bg-warn")} aria-hidden="true" />{scoreWord("band", outcome.score)}</span></Stat>
+                ) : (
+                  <Stat label="Criteria">{outcome.criteria.filter((x) => x.met).length} of {outcome.criteria.length}</Stat>
                 )}
               </div>
               {critical && <Text size="caption" className="-mt-2 text-[#ffb3b0]">A critical compliance flag came up. Your scorecard shows where.</Text>}

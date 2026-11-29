@@ -3,7 +3,9 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Award, Flame, ChevronRight, LogOut, Mail, MapPin, Mic, Camera, Trash2, Bell, Target, BadgeCheck, Download, Share } from "lucide-react"; // v1-hidden: Lock (badges)
+import { Award, Flame, ChevronRight, LogOut, Mail, MapPin, Mic, Camera, Trash2, Bell, Target, BadgeCheck, Download, Share, Check } from "lucide-react";
+import { useRepView } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning"; // v1-hidden: Lock (badges)
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
 import { useMe, xpFor, fmtDate, LEVELS } from "@/store/selectors";
@@ -290,6 +292,7 @@ export function RepProfile() {
 
 /** The rep's practice calls: this week, how many, the best, and the last two. Private to them. On Home. */
 export function PracticeCallsSection() {
+  const view = useRepView();
   const { me, s } = useRep();
   /* Calls where nothing was said don't count. */
   const calls = s.practice.filter((x) => x.userId === me.id && x.kind === "roleplay" && x.result?.transcript.some((t) => t.speaker === "rep"));
@@ -303,16 +306,20 @@ export function PracticeCallsSection() {
           <Link href="/rep/practice" className="flex items-center gap-0.5 text-body font-bold text-brand-deep">{calls.length ? `See all ${calls.length}` : "Open"}<ChevronRight className="size-4" aria-hidden="true" /></Link>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
-          {[{ label: "This week", value: week, tile: "bg-lilac" }, { label: "Calls", value: calls.length, tile: "bg-sage" }, { label: "Best", value: best ?? "–", tile: "bg-peach" }].map((t) => (
+          {[{ label: "This week", value: week, tile: "bg-lilac" }, { label: "Calls", value: calls.length, tile: "bg-sage" }, view === "numeric" ? { label: "Best", value: best ?? "–", tile: "bg-peach" }
+            : view === "band" ? { label: "Best", value: best === undefined ? "–" : BAND_LABEL[bandOf(best)], tile: "bg-peach" }
+            : { label: "Minutes", value: Math.round(calls.reduce((a, x) => a + (x.result?.durationSec ?? 0), 0) / 60), tile: "bg-peach" }].map((t) => (
             <div key={t.label} className={cn("flex flex-col gap-1 rounded-panel px-3.5 py-3 text-white shadow-soft", t.tile)}>
               <span className="text-caption font-bold text-white/90">{t.label}</span>
-              <span className="text-display font-extrabold leading-none tabular-nums">{t.value}</span>
+              <span className={cn("font-extrabold leading-none tabular-nums", typeof t.value === "string" && t.value.length > 3 ? "text-title" : "text-display")}>{t.value}</span>
             </div>
           ))}
         </div>
         {calls.slice(0, 2).map((x) => (
           <Link key={x.id} href={`/rep/practice/session/${x.id}`} className="flex items-center gap-3 rounded-panel bg-card px-4 py-3 shadow-hair">
-            <Ring value={x.result!.score} size={40} stroke={4} label={`${x.result!.score}%`}><Text size="micro" weight="bold">{x.result!.score}</Text></Ring>
+            {view === "numeric" ? <Ring value={x.result!.score} size={40} stroke={4} label={`${x.result!.score}%`}><Text size="micro" weight="bold">{x.result!.score}</Text></Ring>
+              : view === "band" ? <span className="shrink-0 rounded-full bg-sage-bg px-2.5 py-1 text-micro font-extrabold text-ok">{BAND_LABEL[bandOf(x.result!.score)]}</span>
+              : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Practised" /></span>}
             <span className="flex min-w-0 flex-1 flex-col"><Text size="body-lg" weight="bold" truncate>{x.title}</Text><Text size="caption" tone="subtle">{fmtDate(x.at)} · only you can see it</Text></span>
             <ChevronRight className="size-4 text-ink-4" aria-hidden="true" />
           </Link>
@@ -325,6 +332,7 @@ export function PracticeCallsSection() {
 
 /** Where to focus: the rep's weakest skills from their last scores on their main training. On Home. */
 export function FocusSection() {
+  const view = useRepView();
   const { active } = useRep();
   const scored = active.find((p) => p.screening);
   const latest = scored ? (scored.attempts.at(-1)?.competencyScores ?? scored.screening!.scores) : undefined;
@@ -341,11 +349,13 @@ export function FocusSection() {
             const tone = v >= 80 ? { bg: "bg-sage-bg", fg: "text-ok", bar: "bg-sage" } : v >= 50 ? { bg: "bg-sun-bg", fg: "text-warn", bar: "bg-sun" } : { bg: "bg-peach-bg", fg: "text-brand-deep", bar: "bg-peach" };
             return (
               <div key={k} className="flex items-center gap-3 rounded-panel bg-card p-3 pr-4 shadow-hair">
-                <span className={cn("grid size-12 shrink-0 place-items-center rounded-full text-body-lg font-extrabold tabular-nums", tone.bg, tone.fg)}>{v}</span>
+                {view === "numeric" && <span className={cn("grid size-12 shrink-0 place-items-center rounded-full text-body-lg font-extrabold tabular-nums", tone.bg, tone.fg)}>{v}</span>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="truncate text-body-lg font-bold text-ink">{competency(k)?.name}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-subtle"><div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${v}%` }} /></div>
+                  {view === "numeric" && <div className="h-2 overflow-hidden rounded-full bg-subtle"><div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${v}%` }} /></div>}
+                  {view !== "numeric" && <span className="text-caption text-ink-3">{v >= 80 ? "Keep it sharp" : "Practise this next"}</span>}
                 </div>
+                {view === "band" && <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", tone.bg, tone.fg)}>{BAND_LABEL[bandOf(v)]}</span>}
               </div>
             );
           })}

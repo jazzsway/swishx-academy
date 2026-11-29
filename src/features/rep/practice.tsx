@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound } from "lucide-react"; // v1-hidden: ListChecks, Layers, Share2
+import { Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound, Check } from "lucide-react";
+import { useRepView } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning"; // v1-hidden: ListChecks, Layers, Share2
 import { cn } from "@/lib/cn";
 import { nowIso, useApp } from "@/store/app-store";
 import { useMe, daysFromToday } from "@/store/selectors";
@@ -71,6 +73,7 @@ const EXTRAS = false;
  * is kept privately, with its scorecard and full transcript, to look back on and try again.
  */
 export function PracticeHub() {
+  const view = useRepView();
   const me = useMe();
   const s = useApp();
   const [show, setShow] = useState<"all" | "rehearsal" | "training">("all");
@@ -140,8 +143,16 @@ export function PracticeHub() {
       {EXTRAS && <section aria-label="Your practice" className="grid grid-cols-3 gap-2.5">
         {[
           { label: "This week", value: thisWeek, sub: thisWeek === 1 ? "call" : "calls", tile: "bg-lilac" },
-          { label: "Average", value: avg ?? "–", sub: avg !== undefined ? "score" : "no calls yet", tile: "bg-sage" },
-          { label: "Best", value: best ?? "–", sub: best !== undefined ? "score" : "no calls yet", tile: "bg-peach" },
+          ...(view === "numeric" ? [
+            { label: "Average", value: avg ?? "–", sub: avg !== undefined ? "score" : "no calls yet", tile: "bg-sage" },
+            { label: "Best", value: best ?? "–", sub: best !== undefined ? "score" : "no calls yet", tile: "bg-peach" },
+          ] : view === "band" ? [
+            { label: "Usually", value: avg === undefined ? "–" : BAND_LABEL[bandOf(avg)], sub: avg !== undefined ? "band" : "no calls yet", tile: "bg-sage" },
+            { label: "Best", value: best === undefined ? "–" : BAND_LABEL[bandOf(best)], sub: best !== undefined ? "band" : "no calls yet", tile: "bg-peach" },
+          ] : [
+            { label: "Calls", value: calls.length, sub: "in total", tile: "bg-sage" },
+            { label: "Minutes", value: Math.round(scored.reduce((a, x) => a + x.result!.durationSec, 0) / 60), sub: "practised", tile: "bg-peach" },
+          ]),
         ].map((t) => (
           <div key={t.label} className={cn("flex flex-col gap-1 rounded-panel px-3.5 py-3.5 text-white shadow-soft", t.tile)}>
             <span className="text-caption font-bold text-white/90">{t.label}</span>
@@ -201,7 +212,9 @@ export function PracticeHub() {
                     </Text>
                   </div>
                   {x.result
-                    ? <Ring value={score} size={42} stroke={4} tone={score >= 75 ? "ok" : "brand"} label={`${score}%`}><Text size="caption" weight="bold" tabular>{score}</Text></Ring>
+                    ? view === "numeric" ? <Ring value={score} size={42} stroke={4} tone={score >= 75 ? "ok" : "brand"} label={`${score}%`}><Text size="caption" weight="bold" tabular>{score}</Text></Ring>
+                      : view === "band" ? <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", score >= 75 ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep")}>{BAND_LABEL[bandOf(score)]}</span>
+                      : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Practised" /></span>
                     : <span className="text-caption text-ink-4">Not finished</span>}
                 </Link>
               );
@@ -339,6 +352,7 @@ export function LibraryCall() {
  * was said, when, what counted and what was flagged) and the setup it ran on. Try it again, or harder.
  */
 export function PracticeSessionView() {
+  const view = useRepView();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const me = useMe();
@@ -350,7 +364,7 @@ export function PracticeSessionView() {
   const st = x.setup;
   const who = st?.persona ?? x.title.split(" · ")[0];
   const course = st?.courseId ? s.courses.find((c) => c.id === st.courseId) : undefined;
-  const verdict = r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : "Keep practising";
+  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : "Keep practising") : "Practised";
   /* From a training's objective: where it stands now, and the next situation to practise. */
   const back = search.get("back");
   const obj = course?.objectives?.find((o) => o.id === (allScenarios().find((y) => y.id === st?.scenarioId)?.objectiveId ?? st?.scenarioId?.replace(`sc-ob-${course?.id}-`, "")));
@@ -368,7 +382,7 @@ export function PracticeSessionView() {
           <span className="flex items-center gap-1.5 text-caption font-semibold text-ink-3"><Lock className="size-3" aria-hidden="true" />Private · deletes in {Math.max(0, daysFromToday(x.deletesAt))} days</span>
           <Text as="h1" size="display" weight="extrabold" tracking="tight" className="leading-tight">{x.title}</Text>
           <Text size="caption" tone="subtle">{dayLabel(x.at)}, {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · {st?.assisted ? "assisted" : "unassisted"}{course ? ` · from ${course.title}` : ""}</Text>
-          <Text size="caption" weight="bold" className={r.score >= 75 ? "text-ok" : r.score >= 60 ? "text-warn" : "text-danger"}>{verdict}</Text>
+          <Text size="caption" weight="bold" className={view === "coverage" || view === "hidden" ? "text-ok" : r.score >= 75 ? "text-ok" : r.score >= 60 ? "text-warn" : "text-danger"}>{verdict}</Text>
           {cov && obj && <Text size="caption" weight="semibold" tone="brand-deep">{obj.title} · {r.transcript.some((t) => t.speaker === "rep") ? `${cov.pct}% covered${cov.pct >= 100 ? " · final assessment open" : ""}` : "nothing said, so it doesn't count"}</Text>}
         </div>
       </div>

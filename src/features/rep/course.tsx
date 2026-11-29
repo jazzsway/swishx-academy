@@ -1,5 +1,7 @@
 "use client";
 
+import { useRepView } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -124,12 +126,13 @@ function JustDone({ search }: { search: URLSearchParams }) {
   return (
     <div className="squircle rise-in flex items-start gap-3 rounded-panel border border-ok-line bg-ok-bg/60 p-3.5" role="status">
       <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
-      <Text size="body">{took ? (ok === took ? `Call saved. You passed ${took === 1 ? "the objective" : `all ${took} objectives`} it covered.` : `Call saved. ${ok} of ${took} objective${took === 1 ? "" : "s"} passed; the rest show a retry below.`) : paused ? "Screening paused. What you did is saved; resume it any time." : done >= of ? `Saved. You took ${of === 1 ? "the situation" : `all ${of} situations`}; your scores are below.` : `Saved. You took ${done} of ${of}; the rest are waiting for you below.`}</Text>
+      <Text size="body">{took ? (ok === took ? `Call saved. You passed ${took === 1 ? "the objective" : `all ${took} objectives`} it covered.` : `Call saved. ${ok} of ${took} objective${took === 1 ? "" : "s"} passed; the rest show a retry below.`) : paused ? "Screening paused. What you did is saved; resume it any time." : done >= of ? `Saved. You took ${of === 1 ? "the situation" : `all ${of} situations`}; your results are below.` : `Saved. You took ${done} of ${of}; the rest are waiting for you below.`}</Text>
     </div>
   );
 }
 
 export function RepCourse() {
+  const view = useRepView();
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
   const router = useRouter();
@@ -328,7 +331,7 @@ export function RepCourse() {
 
       {p.screening && c.origin !== "direct" && (
         <Link href={`/rep/course/${c.id}/results`} className="squircle flex items-center justify-between rounded-panel border border-hair bg-card px-4 py-3">
-          <div className="flex flex-col"><Text size="body-lg" weight="semibold">My screening results</Text><Text size="caption" tone="subtle">{fmtDate(p.screening.at)} · {p.screening.overall}% overall</Text></div>
+          <div className="flex flex-col"><Text size="body-lg" weight="semibold">My screening results</Text><Text size="caption" tone="subtle">{fmtDate(p.screening.at)}{view === "numeric" ? ` · ${p.screening.overall}% overall` : view === "band" ? ` · ${BAND_LABEL[bandOf(p.screening.overall)]}` : ""}</Text></div>
           <Text size="body" weight="semibold" tone="brand-deep">View</Text>
         </Link>
       )}

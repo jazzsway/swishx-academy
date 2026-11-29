@@ -15,6 +15,8 @@ import { DataTable } from "@/components/patterns/data-table";
 import { Avatar, Card, Meter, Stat } from "@/components/patterns/academy";
 import { pinnedFirst } from "@/features/shared/people";
 import { useCourse } from "./use-course";
+import { ScoringModeNote, TrainerScore, coverageFor, useTrainerMode } from "@/components/patterns/score";
+import { BandChip } from "@/components/patterns/academy";
 
 type Status = "scheduled" | "not_started" | "in_progress" | "overdue" | "certified";
 const STATUS: Record<Status, { label: string; tone: "default" | "brand" | "danger" | "ok" | "warn" }> = {
@@ -41,6 +43,7 @@ export function CoursePeople() {
   const router = useRouter();
   const data = useCourse(id);
   const s = useApp();
+  const mode = useTrainerMode();
   const [status, setStatus] = useState<Status | "all">("all");
   const [q, setQ] = useState("");
   const ps = useMemo(() => s.progress.filter((p) => p.courseId === id), [s.progress, id]);
@@ -88,6 +91,7 @@ export function CoursePeople() {
 
   return (
     <div className="flex flex-col gap-5">
+      <ScoringModeNote />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="From assigned to certified" eyebrow={`${ps.length} people · ${pct(counts.certified, ps.length)}% certified`}>
           <div className="flex flex-col gap-3">
@@ -105,7 +109,10 @@ export function CoursePeople() {
             <Stat label="Not started" value={counts.not_started} tone={counts.not_started ? "warn" : "default"} />
             <Stat label="Overdue" value={counts.overdue} tone={counts.overdue ? "danger" : "default"} />
             <Stat label="Scheduled" value={counts.scheduled} sub={counts.scheduled ? "Opens later" : undefined} />
-            {avg !== undefined && <Stat label={personalised ? "Average final score" : "Average score"} value={`${avg}%`} />}
+            {mode === "coverage" ? (ps.length > 0 && <Stat label="Average coverage" value={`${Math.round(ps.reduce((a, p) => a + coverageFor(p, course), 0) / ps.length)}%`} />)
+              : avg !== undefined && (mode === "band"
+                ? <div className="flex flex-col gap-1"><Text size="caption" tone="subtle">{personalised ? "Typical final" : "Typical score"}</Text><BandChip score={avg} size="md" /></div>
+                : <Stat label={personalised ? "Average final score" : "Average score"} value={`${avg}%`} />)}
           </div>
         </Card>
       </div>
@@ -161,7 +168,7 @@ export function CoursePeople() {
             { key: "status", header: "Status", cell: (p) => { const st = STATUS[statusOf(p)]; return <Chip size="sm" tone={st.tone}>{st.label}</Chip>; } },
             { key: "assigned", header: "Assigned", secondary: true, cell: (p) => fmtDate(p.assignedAt) },
             { key: "due", header: "Due", cell: (p) => <span className={cn(isOverdue(p) && "font-semibold text-danger")}>{opensLater(p) ? `Opens ${fmtDate(p.startsAt)}` : p.dueAt ? fmtDate(p.dueAt) : "—"}</span> },
-            { key: "score", header: "Score", numeric: true, cell: (p) => (score(p) !== undefined ? `${score(p)}%` : "—") },
+            { key: "score", header: mode === "coverage" ? "Coverage" : mode === "band" ? "Band" : "Score", numeric: mode !== "band", cell: (p) => <TrainerScore mode={mode} score={score(p)} coverage={coverageFor(p, course)} /> },
             { key: "cert", header: "Certified", secondary: true, cell: (p) => (p.certifiedAt ? fmtDate(p.certifiedAt) : "—") },
           ]}
         />

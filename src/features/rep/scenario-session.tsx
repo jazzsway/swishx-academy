@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useRepView } from "@/components/patterns/score";
+import { scoreWord } from "@/lib/scoring";
 import { AlertTriangle, ArrowLeft, Check, ChevronDown, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { CallPlayback } from "@/features/roleplay/call-playback";
 import { cn } from "@/lib/cn";
@@ -138,6 +140,7 @@ function Session({ courseId }: { courseId: string }) {
 
 /** How one situation went: the score and the pass mark, each criterion, what was said that counted, and what's next. */
 function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) {
+  const view = useRepView();
   const router = useRouter();
   const presenter = useApp((x) => x.presenter);
   const [open, setOpen] = useState(false);
@@ -169,10 +172,10 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
       </div>
 
       <div className={cn("squircle flex items-center gap-4 rounded-card p-4", run.passed ? "bg-ok-bg" : "bg-danger-bg/70")}>
-        <span className={cn("grid size-16 shrink-0 place-items-center rounded-full text-display font-extrabold tabular-nums text-white", run.passed ? "bg-ok" : "bg-danger")}>{run.score}</span>
+        <span className={cn("grid size-16 shrink-0 place-items-center rounded-full text-display font-extrabold tabular-nums text-white", run.passed ? "bg-ok" : "bg-danger")}>{view === "numeric" ? run.score : run.passed ? <Check className="size-7" aria-label="Passed" /> : <X className="size-7" aria-label="Not passed" />}</span>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <Text size="title" weight="bold">{run.passed ? "Passed" : run.call?.flags.some((f) => f.critical) ? "Not passed: a compliance flag" : "Not passed yet"}</Text>
-          <Text size="caption" tone="muted">Pass mark {st.passRoleplay} · try {run.tries} of {st.attempts}{run.call ? ` · ${mmss(run.call.durationSec)}` : ""}{run.hints ? ` · ${run.hints} hint${run.hints === 1 ? "" : "s"} used` : ""}</Text>
+          <Text size="title" weight="bold">{run.passed ? (view === "band" ? `Passed · ${scoreWord(view, run.score)}` : "Passed") : run.call?.flags.some((f) => f.critical) ? "Not passed: a compliance flag" : view === "band" ? `Not passed yet · ${scoreWord(view, run.score)}` : "Not passed yet"}</Text>
+          <Text size="caption" tone="muted">{view === "numeric" ? `Pass mark ${st.passRoleplay} · ` : ""}Try {run.tries} of {st.attempts}{run.call ? ` · ${mmss(run.call.durationSec)}` : ""}{run.hints ? ` · ${run.hints} hint${run.hints === 1 ? "" : "s"} used` : ""}</Text>
         </div>
       </div>
 
@@ -191,7 +194,7 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
 
       <section className="flex flex-col gap-2">
         <Text as="h2" size="body-lg" weight="bold">By criterion</Text>
-        <CriteriaScores sc={sc} scores={run.scores ?? {}} fallback={run.score} pass={st.passRoleplay} />
+        <CriteriaScores sc={sc} scores={run.scores ?? {}} fallback={run.score} pass={st.passRoleplay} view={view} />
       </section>
 
       {(met.length > 0 || missed.length > 0) && (

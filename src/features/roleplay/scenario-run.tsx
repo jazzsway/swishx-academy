@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Mic, Target, X } from "lucide-react";
+import { useRepView } from "@/components/patterns/score";
+import { scoreWord } from "@/lib/scoring";
 import type { Scenario } from "@/data/types";
 import { CHARACTERS, characterOf } from "@/lib/scenario-set";
 import { Text } from "@/components/ui/text";
@@ -23,6 +25,9 @@ export function ScenarioRun({ scenarios, mode, voiceAllowed, onScenarioDone, onF
   onExit: () => void;
   showSamples?: boolean;
 }) {
+  /* Trainers testing a call see the number; reps see what their scoring mode allows. */
+  const repView = useRepView();
+  const view = mode === "test" ? "numeric" : repView;
   const [i, setI] = useState(0);
   const [between, setBetween] = useState(false);
   const [last, setLast] = useState<{ score: number; passed: boolean } | null>(null);
@@ -47,9 +52,9 @@ export function ScenarioRun({ scenarios, mode, voiceAllowed, onScenarioDone, onF
           {/* How the one just finished went. */}
           {last && (
             <div className={`squircle flex items-center gap-3 rounded-panel p-3 ${last.passed ? "bg-ok/15" : "bg-danger/15"}`}>
-              <span className={`grid size-10 shrink-0 place-items-center rounded-full text-body font-extrabold tabular-nums ${last.passed ? "bg-ok" : "bg-danger"}`}>{last.score}</span>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-full text-body font-extrabold tabular-nums ${last.passed ? "bg-ok" : "bg-danger"}`}>{view === "numeric" ? last.score : last.passed ? <Check className="size-5" aria-label="Passed" /> : <X className="size-5" aria-label="Not passed" />}</span>
               <span className="flex min-w-0 flex-col">
-                <Text size="body" weight="bold" tone="inverse">{sc.persona.name.replace(/,.*$/, "")} · {last.passed ? "passed" : "not passed yet"}</Text>
+                <Text size="body" weight="bold" tone="inverse">{sc.persona.name.replace(/,.*$/, "")} · {last.passed ? "passed" : "not passed yet"}{view === "band" ? ` · ${scoreWord("band", last.score)}` : ""}</Text>
                 <Text size="caption" tone="inverse" className="opacity-60">{last.passed ? "Saved to your training." : "Saved. You can retry it from the training page."}</Text>
               </span>
             </div>

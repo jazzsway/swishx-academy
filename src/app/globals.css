@@ -993,3 +993,39 @@ mark.cite-missing { background: transparent; color: inherit; text-decoration: un
 @keyframes drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-14px, 12px) scale(1.06); } }
 .drift { animation: drift 10s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .voice-wave > span, .ring-draw, .bubble-in, .now-glow, .drift { animation: none; } }
+
+/* ── Home's training path: glossy coins on a soft road ─────────────────────────────────────────── */
+.coin { position: absolute; display: grid; place-items: center; border-radius: 999px; }
+.coin-done { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #B4CF7E, #7FA04B); box-shadow: 0 6px 0 #5F7D33, 0 14px 20px -10px rgba(70,95,30,.7), inset 0 -3px 0 rgba(0,0,0,.08); }
+.coin-now { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #FF9A6A, #E2551F); box-shadow: 0 7px 0 #A93F14, 0 18px 26px -10px rgba(200,70,20,.75), inset 0 -3px 0 rgba(0,0,0,.08); }
+.coin-final { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #C9BCFF, #8C76E6); box-shadow: 0 7px 0 #6551C4, 0 18px 26px -10px rgba(100,80,200,.7), inset 0 -3px 0 rgba(0,0,0,.08); }
+.coin-open { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.95), rgba(255,255,255,0) 42%), linear-gradient(160deg, #FFF5EE, #F2DED0); box-shadow: 0 6px 0 #D8BCA9, 0 12px 18px -10px rgba(140,90,60,.45), inset 0 -3px 0 rgba(0,0,0,.04); color: #B5461A; font-weight: 800; }
+.coin-wait { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #FFD982, #E9A21C); box-shadow: 0 6px 0 #B67C0C, 0 14px 20px -10px rgba(200,140,20,.6); }
+.coin-gold { background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.7), rgba(255,255,255,0) 40%), linear-gradient(160deg, #FFD982, #E9A21C); box-shadow: 0 8px 0 #B67C0C, 0 22px 34px -12px rgba(200,140,20,.8), inset 0 -4px 0 rgba(0,0,0,.08); }
+.coin-out { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.7), rgba(255,255,255,0) 40%), linear-gradient(160deg, #F1ECE8, #DCD2CA); box-shadow: 0 6px 0 #C4B7AD, 0 12px 18px -10px rgba(120,95,80,.45); }
+.path-tag { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,.9); box-shadow: 0 1px 0 rgba(79,52,34,.08), 0 10px 22px -16px rgba(79,52,34,.45); }
+@keyframes path-halo { 0% { transform: scale(.85); opacity: .55; } 100% { transform: scale(1.32); opacity: 0; } }
+.path-halo { position: absolute; inset: 0; border-radius: 999px; animation: path-halo 2s ease-out infinite; }
+@keyframes path-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.path-bob { animation: path-bob 2.2s ease-in-out infinite; }
+@keyframes path-twinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+.path-tw { animation: path-twinkle 2.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+/* Onboarding's call preview: they speak, then you do, on a 6s loop. */
+@keyframes call-a { 0%, 44% { opacity: 1; } 50%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes call-b { 0%, 44% { opacity: 0; } 50%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes call-coach { 0%, 70% { opacity: 0; transform: translateY(8px) scale(.96); } 76%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+@keyframes ripple-out { 0% { transform: scale(.6); opacity: .6; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes float-y { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes band-slide { 0%, 20% { left: 30%; } 50%, 100% { left: 62.5%; } }
+.call-a { animation: call-a 6s ease-in-out infinite; }
+.call-b { animation: call-b 6s ease-in-out infinite; }
+.call-coach { animation: call-coach 6s ease-in-out infinite; }
+.ring-spin { animation: ring-spin 2.4s linear infinite; }
+.ripple-out { animation: ripple-out 2.8s ease-out infinite; }
+.float-y { animation: float-y 5s ease-in-out infinite; }
+.band-slide { animation: band-slide 4s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .path-halo, .path-bob, .path-tw, .call-a, .call-b, .call-coach, .ring-spin, .ripple-out, .float-y, .band-slide { animation: none; }
+  .call-b { opacity: 0; } .call-coach { opacity: 1; } .band-slide { left: 62.5%; }
+}

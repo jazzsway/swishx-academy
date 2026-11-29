@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoringModeNote } from "@/components/patterns/score";
 import { screeningMinutes } from "@/lib/objective-call";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -35,6 +36,8 @@ export function TrainingSettings() {
   return (
     <div className="flex flex-col gap-4">
       <StageHeader n={4} sub="The defaults work. Change only what you need." />
+      {/* Scoring mode and gates are org-wide (Settings → Criteria), not per training: shown here so the trainer knows what reps will see. */}
+      <ScoringModeNote />
       {/* A live version is read only: its rules change in a new version ("Edit as v2"). */}
       <fieldset disabled={!data.editable} className="contents">
         <Rules course={data.course} />

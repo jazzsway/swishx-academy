@@ -1,7 +1,7 @@
 "use client";
 
 import { screeningMinutes, screeningSet } from "@/lib/objective-call";
-import { Children, useEffect, useState } from "react";
+import { Children, Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Award, Briefcase, Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Film, Headphones, History, Image as ImageIcon, Lock, Mic, Pill, Presentation, Phone, Stethoscope, Syringe, TrendingUp, Trophy, Zap, UserRound } from "lucide-react";
@@ -17,8 +17,15 @@ import { CHARACTERS, characterOf } from "@/lib/scenario-set";
 import { callPlan, coverageOf, scenarioStatus, type ObjectivePlanState, type PlannedCall } from "./situations";
 import { PracticeCallTabs } from "./session-replay";
 import { ScreeningBrief } from "./screening";
+import { PathRail, type PathNode } from "./home-path";
 import type { Character, Course, Module, Progress } from "@/data/types";
 import { Text } from "@/components/ui/text";
+import { useRepView } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf } from "@/lib/learning";
+import { scoreWord, type ScoreView } from "@/lib/scoring";
+
+/** The baseline as the scoring mode lets the rep see it: "Baseline 54", "Baseline: Developing", or just that it's set. */
+const baselineWord = (v: ScoreView, n: number) => (v === "numeric" ? `Baseline ${n}` : v === "band" ? `Baseline: ${BAND_LABEL[bandOf(n)]}` : "Baseline set");
 
 const initials = (name: string) => name.replace(/^Dr\.?\s*/, "").split(" ").map((x) => x[0]).join("").slice(0, 2);
 
@@ -52,7 +59,8 @@ export function PracticeCalls({ c, p }: { c: Course; p: Progress }) {
 
 /** Where the rep started, where they are, and the pass mark, on one scale. */
 export function BaselineCard({ c, p }: { c: Course; p: Progress }) {
-  if (!c.settings.baseline || !p.screening) return null;
+  const view = useRepView();
+  if (!c.settings.baseline || !p.screening || view !== "numeric") return null;
   const base = p.screening.overall;
   const best = p.attempts.length ? Math.max(...p.attempts.map((a) => a.overall)) : undefined;
   const pass = c.origin === "direct" ? c.settings.passRoleplay : c.settings.passOverall;
@@ -157,12 +165,22 @@ function Stage({ n, title, status, done, current, locked, last, summary, childre
  * situation says where the rep stands on it (not taken, passed, to retry, waiting, out of tries) and
  * what they can do: start, retry, or open the report.
  */
+/** v1-hidden: the stage list the path replaced. */
+const V1_STAGES = false as boolean;
+
 export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
+  const view = useRepView();
   const presenter = useApp((x) => x.presenter);
   const practice = useApp((x) => x.practice);
   const [screenOpen, setScreenOpen] = useState(false);
+  /* From Home's path (?screening=1): the screening sheet opens straight away. */
+  const wantScreen = useSearchParams().get("screening") === "1";
+  useEffect(() => { if (wantScreen) setScreenOpen(true); }, [wantScreen]);
   /* Back from a practice call on an objective (?ob=…): that objective opens again, with its new coverage. */
   const openOb = useSearchParams().get("ob");
+  /* The objective whose sheet is open: picked on the path, or the one coming back to (?ob=…). */
+  const [obOpen, setObOpen] = useState<string | null>(null);
+  useEffect(() => { if (openOb) setObOpen(openOb); }, [openOb]);
   const mods = modulesOf(c);
   const base = `/rep/course/${c.id}`;
   const practiceOnly = p.mode === "practice";
@@ -200,7 +218,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
   const obCovs = plan.objectives.map((o) => coverageOf(c, p.userId, o.bank, practice));
   const obCov = obCovs.map((x) => x.pct);
   const nodes: Node[] = [
-    ...(screens && screen.length > 0 ? [{ key: "screen", kind: "screen" as const, done: screened, pct: screened ? 100 : 0, label: screened ? `Screening done, baseline ${p.screening!.overall}` : "Screening call" }] : []),
+    ...(screens && screen.length > 0 ? [{ key: "screen", kind: "screen" as const, done: screened, pct: screened ? 100 : 0, label: screened ? `Screening done, ${baselineWord(view, p.screening!.overall).toLowerCase()}` : "Screening call" }] : []),
     ...(!practiceOnly && !optionalMaterial && needed.length > 0 ? [{ key: "files", kind: "files" as const, done: filesDone, pct: needed.length ? Math.round((lessonsDone / needed.length) * 100) : 0, label: `Materials, ${lessonsDone} of ${needed.length}` }] : []),
     ...plan.objectives.map((o, k) => ({ key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, done: o.state === "passed", pct: obCov[k], label: `Objective ${k + 1}: ${o.state === "passed" ? "passed" : `${obCov[k]}% covered`}` })),
     { key: "cert", kind: "cert" as const, done: certified, pct: certified ? 100 : 0, label: certified ? "Certified" : "Certificate" },
@@ -209,15 +227,49 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
   /* Overall: each node counts the same; an objective's practice gets it halfway, its final the rest. */
   const overall = Math.round((nodes.reduce((sum, x) => sum + (x.done ? 1 : x.kind === "ob" ? x.pct / 200 : x.kind === "files" ? x.pct / 100 : 0), 0) / nodes.length) * 100);
 
+  /* The path's coins open this page's sheets rather than leaving it. */
+  const pick = (node: PathNode) => {
+    if (node.kind === "screen" && !screened) { setScreenOpen(true); return true; }
+    if (node.kind === "ob") { setObOpen(node.key); return true; }
+    return false;
+  };
+  const rules = [...(view === "numeric" ? [`Pass ${c.settings.passRoleplay}`] : []), `${c.settings.attempts} ${c.settings.attempts === 1 ? "try" : "tries"} per final`, ...(c.settings.finalNoHints === false ? ["Hints on"] : [])];
+
   return (
-    <section className="flex flex-col gap-3" aria-label="Your journey">
+    <section className="flex flex-col gap-3 pb-24" aria-label="Your journey">
+      {/* The training as a path, like Home's: screening, the objectives in any order, the certificate; optional material as a side quest. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-caption font-bold text-ink-3">{passedObs} of {plan.objectives.length} objectives passed</span>
+        <span className="flex-1" />
+        {rules.map((x) => <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>)}
+      </div>
+      <PathRail items={[{ c, p }]} banners={false} dock="page" onPick={pick} />
+
+      {screens && screen.length > 0 && !screened && (
+        <Sheet open={screenOpen} onClose={() => setScreenOpen(false)} label="Screening call"
+          title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before practice</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
+          footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
+          <div className="flex flex-col gap-5 pb-2">
+            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
+            <ScreeningBrief c={c} p={p} minutes={screeningMinutes(screen.length)} />
+          </div>
+        </Sheet>
+      )}
+      {plan.objectives.map((o, i) => {
+        const key = o.ob?.id ?? `ob${i}`;
+        return <ObjectiveTile key={key} c={c} p={p} o={o} i={i} total={plan.objectives.length} locked={callsLocked}
+          lockNote={optionalMaterial || !needed.length ? "Opens after your screening call" : "Opens after the materials"} ctl={{ open: obOpen === key, onClose: () => setObOpen(null) }} />;
+      })}
+
+      {/* v1-hidden: the stage overview card and the list of stages, before the path. */}
+      {V1_STAGES && <>
       {/* Where you are, compact and for any number of objectives: the steps before practice as icons, one
           segment per objective (filling with practice coverage, solid once its final is passed), then the certificate. */}
       <div className="relative flex flex-col gap-3 overflow-hidden rounded-card bg-sage p-4 text-white shadow-soft">
         <div className="drift pointer-events-none absolute -right-16 -top-20 size-48 rounded-full bg-white/15 blur-3xl" aria-hidden="true" />
         <div className="relative flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-caption font-bold text-white/85">{at < 0 ? "All done" : `Step ${at + 1} of ${stages.length} · ${stages[at].t}`}</span>
-          {screened && <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-micro font-bold">Baseline {p.screening!.overall}</span>}
+          {screened && <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-micro font-bold">{baselineWord(view, p.screening!.overall)}</span>}
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-micro font-extrabold tabular-nums text-sage"><Zap className="size-3 fill-current" aria-hidden="true" />{overall}%</span>
         </div>
         <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're certified" : at === stages.length - 1 && done ? "Get your certificate" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practice" ? "Practise each objective" : "Get certified"}</span>
@@ -239,8 +291,8 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
       </div>
       <ol className="flex flex-col gap-3">
         {screens && screen.length > 0 && (<>
-          <Stage n={++n} title="Screening call" done={screened} current={!screened} summary={screened ? `Baseline ${p.screening!.overall}` : `${screeningMinutes(screen.length)} min · sets your baseline`}
-            status={screened ? <Pill_ tone="ok">Baseline {p.screening!.overall}</Pill_> : part.length ? <Pill_ tone="warn">Paused · {part.length} of {screen.length}</Pill_> : <Pill_ tone="brand">Up next</Pill_>}>
+          <Stage n={++n} title="Screening call" done={screened} current={!screened} summary={screened ? baselineWord(view, p.screening!.overall) : `${screeningMinutes(screen.length)} min · sets your baseline`}
+            status={screened ? <Pill_ tone="ok">{baselineWord(view, p.screening!.overall)}</Pill_> : part.length ? <Pill_ tone="warn">Paused · {part.length} of {screen.length}</Pill_> : <Pill_ tone="brand">Up next</Pill_>}>
             <div onClick={() => { if (!screened) setScreenOpen(true); }} className={cn("flex items-center gap-3 rounded-panel bg-subtle/70 p-3", !screened && "cursor-pointer")}>
               {/* Like the screening screen: what the call is, not who's on it. */}
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-peach text-white"><Phone className="size-4.5" aria-hidden="true" /></span>
@@ -253,17 +305,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
                 : <button type="button" onClick={() => setScreenOpen(true)} aria-haspopup="dialog" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-cta px-4 text-body font-bold text-white"><Mic className="size-4" aria-hidden="true" />{part.length ? "Resume" : "Start"}</button>}
             </div>
           </Stage>
-          {/* The screening call, like an objective: a sheet with what it is, and one way in. */}
-          {!screened && (
-            <Sheet open={screenOpen} onClose={() => setScreenOpen(false)} label="Screening call"
-              title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before practice</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
-              footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
-              <div className="flex flex-col gap-5 pb-2">
-                {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
-                <ScreeningBrief c={c} p={p} minutes={screeningMinutes(screen.length)} />
-              </div>
-            </Sheet>
-          )}
+          {/* The screening sheet now sits beside the path, above. */}
         </>)}
 
         {/* Mandatory material is a step between screening and the assessments. None, or optional: no step here. */}
@@ -303,7 +345,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
             status={callsLocked ? <Pill_ tone="muted">{optionalMaterial || !needed.length ? "After screening" : "After the materials"}</Pill_> : <Pill_ tone={done ? "ok" : "muted"}><span className="tabular-nums" aria-label={`${passedObs} of ${plan.objectives.length} objectives complete`}>{passedObs}/{plan.objectives.length}</span></Pill_>}>
             {/* The rules, as chips rather than a sentence. */}
             <div className="flex flex-wrap gap-1.5">
-              {[`Pass ${c.settings.passRoleplay}`, `${c.settings.attempts} ${c.settings.attempts === 1 ? "try" : "tries"} each`, ...(c.settings.finalNoHints === false ? ["Hints on"] : [])].map((x) => (
+              {[...(view === "numeric" ? [`Pass ${c.settings.passRoleplay}`] : []), `${c.settings.attempts} ${c.settings.attempts === 1 ? "try" : "tries"} each`, ...(c.settings.finalNoHints === false ? ["Hints on"] : [])].map((x) => (
                 <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>
               ))}
             </div>
@@ -346,6 +388,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
           {done && !certified && <Link href={`${base}/attest`} className="flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-cta px-5 text-body font-bold text-white"><Award className="size-4" aria-hidden="true" />Get your certificate</Link>}
         </Stage>
       </ol>
+      </>}
 
     </section>
   );
@@ -363,8 +406,10 @@ type Plan = ReturnType<typeof callPlan>;
  * the rep. The sheet shows what the objective is about, the coverage, the two ways in, and the past
  * practice calls, each with its score, coverage, a recording and its transcript.
  */
-function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: Course; p: Progress; o: Plan["objectives"][number]; i: number; total: number; locked: boolean; lockNote: string; startOpen?: boolean }) {
-  const [open, setOpen] = useState(false);
+function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: { c: Course; p: Progress; o: Plan["objectives"][number]; i: number; total: number; locked: boolean; lockNote: string; startOpen?: boolean; /** Just the sheet, opened from outside (the training's path). */ ctl?: { open: boolean; onClose: () => void } }) {
+  const view = useRepView();
+  const [ownOpen, setOpen] = useState(false);
+  const open = ctl ? ctl.open : ownOpen;
   /* Coming back to the training on this objective (?ob=…) opens it. After mount, not on the first render:
      sheets portal into the device's overlay layer, which only exists on the client. */
   useEffect(() => { if (startOpen) setOpen(true); }, [startOpen]);
@@ -389,13 +434,14 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
   const title = o.ob?.title ?? "More situations";
   const looks = o.ob ? lookForsOf(o.ob) : [];
   const session = cov.sessions.find((x) => x.id === hist);
-  const close = () => { setOpen(false); setHist(null); };
+  const close = () => { if (ctl) ctl.onClose(); else setOpen(false); setHist(null); };
   const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
+  const Wrap = ctl ? Fragment : "li";
   return (
-    <li>
-      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+    <Wrap>
+      {!ctl && <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
         className={cn("flex w-full items-center gap-3 rounded-panel p-3.5 text-left transition-colors", passed ? "bg-sage-bg" : !locked ? "bg-tint/70 hover:bg-tint" : "bg-subtle/70 hover:bg-subtle")}>
         <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-white", passed ? "bg-sage" : !locked ? "bg-peach" : "bg-lilac")}>
           {passed ? <Check className="size-5" aria-hidden="true" /> : <I className="size-5" aria-hidden="true" />}
@@ -403,7 +449,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-micro font-bold uppercase tracking-wider text-ink-3">Objective {i + 1}</span>
           <Text size="body" weight="bold" className="leading-snug">{title}</Text>
-          {passed ? <Text size="caption" tone="subtle">Final passed{o.tested ? ` · ${p.scenarioRuns?.[o.tested.id]?.score ?? ""}` : ""}</Text> : (
+          {passed ? <Text size="caption" tone="subtle">Final passed{o.tested && p.scenarioRuns?.[o.tested.id] && (view === "numeric" || view === "band") ? ` · ${scoreWord(view, p.scenarioRuns[o.tested.id].score)}` : ""}</Text> : (
             <span className="flex items-center gap-2">
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.07]"><span className="block h-full rounded-full bg-brand" style={{ width: `${cov.pct}%` }} /></span>
               <span className="shrink-0 text-caption font-semibold tabular-nums text-ink-3">{cov.pct}% covered</span>
@@ -411,7 +457,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
           )}
         </span>
         {passed ? <Pill_ tone="ok">Done</Pill_> : o.state !== "todo" ? <Pill_ tone={status.tone}>{status.label}</Pill_> : finalOpen && !locked ? <Pill_ tone="brand">Final ready</Pill_> : locked ? <Lock className="size-4 shrink-0 text-ink-4" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
-      </button>
+      </button>}
 
       <Sheet open={open && !hist} onClose={close} label={title}
         title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Objective {i + 1} of {total}</span><span className="text-title font-extrabold leading-snug text-ink">{title}</span></span>}
@@ -457,7 +503,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
             </button>
 
             <div className="flex flex-wrap gap-1.5">
-              {[`Final: pass ${st.passRoleplay}`, `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints", "Practice isn't graded"].map((x) => (
+              {[...(view === "numeric" ? [`Final: pass ${st.passRoleplay}`] : ["Final: scored"]), `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints", "Practice isn't graded"].map((x) => (
                 <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>
               ))}
             </div>
@@ -506,7 +552,9 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
                       <span className="truncate text-body font-bold text-ink">{sit?.title ?? x.title}</span>
                       <span className="text-caption text-ink-3">{day(x.at)} · {mmss(x.result?.durationSec ?? 0)} · {empty ? "nothing said, doesn't count" : `coverage ${cov.after.get(x.id) ?? 0}%`}</span>
                     </span>
-                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-body font-extrabold tabular-nums", empty ? "bg-subtle text-ink-4" : score >= st.passRoleplay ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep")}>{empty ? "–" : score}</span>
+                    {view === "band" && !empty
+                      ? <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", score >= st.passRoleplay ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep")}>{BAND_LABEL[bandOf(score)]}</span>
+                      : <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-body font-extrabold tabular-nums", empty ? "bg-subtle text-ink-4" : view === "numeric" || score >= st.passRoleplay ? (score >= st.passRoleplay ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep") : "bg-sage-bg text-ok")}>{empty ? "–" : view === "numeric" ? score : <Check className="size-4.5" aria-label="Counted" />}</span>}
                   </button>
                 </li>
               );
@@ -521,7 +569,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
           </div>
         )}
       </Sheet>
-    </li>
+    </Wrap>
   );
 }
 
@@ -533,6 +581,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen }: { c: 
  * situations it can be.
  */
 function AssessmentTile({ c, p, o, i, total, locked, lockNote }: { c: Course; p: Progress; o: Plan["objectives"][number]; i: number; total: number; locked: boolean; lockNote: string }) {
+  const view = useRepView();
   const [open, setOpen] = useState(false);
   const base = `/rep/course/${c.id}`;
   const st = c.settings;
@@ -574,7 +623,7 @@ function AssessmentTile({ c, p, o, i, total, locked, lockNote }: { c: Course; p:
         <div className="flex flex-col gap-5 pb-2">
           {o.ob?.description && <Text size="body" tone="muted" className="leading-relaxed">{o.ob.description}</Text>}
           <div className="flex flex-wrap gap-1.5">
-            {[`About ${min} min`, `Pass ${st.passRoleplay}`, `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints"].map((x) => (
+            {[`About ${min} min`, ...(view === "numeric" ? [`Pass ${st.passRoleplay}`] : []), `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints"].map((x) => (
               <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>
             ))}
           </div>
@@ -664,6 +713,7 @@ function CallCard({ c, call, k, plan, locked, lockNote }: { c: Course; call: Jou
 
 /** v1-hidden (the objectives list is off). An objective, for the rep: where they stand, and the situation it was (or will be) tested with. */
 function ObjectiveRow({ c, p, o, i, plan, locked }: { c: Course; p: Progress; o: Plan["objectives"][number]; i: number; plan: Plan; locked: boolean }) {
+  const view = useRepView();
   const base = `/rep/course/${c.id}`;
   const st = OB_STATUS[o.state];
   const run = o.tested ? p.scenarioRuns?.[o.tested.id] : undefined;
@@ -688,7 +738,7 @@ function ObjectiveRow({ c, p, o, i, plan, locked }: { c: Course; p: Progress; o:
           <Pill_ tone={st.tone}>{st.label}</Pill_>
           {run && !all && (
             <Link href={`${base}/assessment?report=${o.tested!.id}`} className="flex items-center gap-1 text-micro font-bold text-ink-2 hover:text-brand-deep">
-              <span className={cn("rounded-chip px-1.5 py-0.5 tabular-nums", run.passed ? "bg-ok text-white" : "bg-danger-bg text-danger")}>{run.score}</span>Report
+              <span className={cn("rounded-chip px-1.5 py-0.5 tabular-nums", run.passed ? "bg-ok text-white" : "bg-danger-bg text-danger")}>{scoreWord(view, run.score, run.passed)}</span>Report
             </Link>
           )}
         </span>
@@ -703,7 +753,7 @@ function ObjectiveRow({ c, p, o, i, plan, locked }: { c: Course; p: Progress; o:
               <li key={sc.id} className="flex items-center gap-2 text-caption">
                 <I className="size-3.5 shrink-0 text-ink-4" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate text-ink-2">{sc.title}</span>
-                {r ? <Link href={`${base}/assessment?report=${sc.id}`} className="flex items-center gap-1 font-bold text-ink-2 hover:text-brand-deep"><span className={cn("rounded-chip px-1.5 py-0.5 text-micro tabular-nums", r.passed ? "bg-ok text-white" : "bg-danger-bg text-danger")}>{r.score}</span>Report</Link> : <span className="text-ink-4">Not taken</span>}
+                {r ? <Link href={`${base}/assessment?report=${sc.id}`} className="flex items-center gap-1 font-bold text-ink-2 hover:text-brand-deep"><span className={cn("rounded-chip px-1.5 py-0.5 text-micro tabular-nums", r.passed ? "bg-ok text-white" : "bg-danger-bg text-danger")}>{scoreWord(view, r.score, r.passed)}</span>Report</Link> : <span className="text-ink-4">Not taken</span>}
               </li>
             );
           })}

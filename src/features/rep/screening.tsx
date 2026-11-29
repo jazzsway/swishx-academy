@@ -25,6 +25,7 @@ import { ScenarioRun, combineOutcomes } from "@/features/roleplay/scenario-run";
 import { allScenarios } from "@/data/scenarios";
 import { CRITERIA } from "@/lib/scenario-set";
 import { modulesOf } from "./use-rep";
+import { useRepView } from "@/components/patterns/score";
 import { materialOptional, noMaterial } from "@/lib/direct-material";
 
 /** SC-1: adaptive pick. Fewest-asked competency first, closest to the target difficulty. */
@@ -157,6 +158,7 @@ export function Screening() {
 }
 
 export function ScreeningResults() {
+  const view = useRepView();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const me = useMe();
@@ -187,7 +189,7 @@ export function ScreeningResults() {
     const crit = CRITERIA[x.id];
     const m = mods.find((mm) => mm.competency === x.id && p.path!.moduleIds.includes(mm.id)) ?? mods.find((mm) => mm.competency === x.id);
     const missed = call?.criteria.find((k) => !k.met && k.label === crit?.label);
-    tips.push({ key: x.id, eyebrow: `${x.name} · ${scores[x.id]}`, title: crit?.label ?? x.name, why: missed ? "Didn't come up on your call" : `You scored ${scores[x.id]}; the pass mark on calls is ${c.settings.passRoleplay}.`, say: crit?.good.replace(/^"|"$/g, ""), lesson: m ? { id: m.id, title: m.title } : undefined });
+    tips.push({ key: x.id, eyebrow: view === "numeric" ? `${x.name} · ${scores[x.id]}` : view === "band" ? `${x.name} · ${BAND_LABEL[bandOf(scores[x.id])]}` : x.name, title: crit?.label ?? x.name, why: missed ? "Didn't come up on your call" : view === "numeric" ? `You scored ${scores[x.id]}; the pass mark on calls is ${c.settings.passRoleplay}.` : "Not there yet on your call.", say: crit?.good.replace(/^"|"$/g, ""), lesson: m ? { id: m.id, title: m.title } : undefined });
   }
 
   return (
@@ -195,9 +197,15 @@ export function ScreeningResults() {
       {/* Where the rep starts, and the path that follows from it. */}
       <div className="squircle flex flex-col gap-4 rounded-card bg-ink p-5 text-white">
         <div className="flex items-center gap-4">
-          <span className="grid size-[68px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--color-brand) ${p.screening.overall * 3.6}deg, rgba(255,255,255,.12) 0)` }}>
-            <span className="grid size-14 place-items-center rounded-full bg-ink"><span className="text-title font-extrabold tabular-nums">{p.screening.overall}</span></span>
-          </span>
+          {view === "numeric" ? (
+            <span className="grid size-[68px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--color-brand) ${p.screening.overall * 3.6}deg, rgba(255,255,255,.12) 0)` }}>
+              <span className="grid size-14 place-items-center rounded-full bg-ink"><span className="text-title font-extrabold tabular-nums">{p.screening.overall}</span></span>
+            </span>
+          ) : (
+            <span className="grid size-[68px] shrink-0 place-items-center rounded-full bg-white/10 px-1 text-center">
+              {view === "band" ? <span className="text-caption font-extrabold leading-tight">{BAND_LABEL[bandOf(p.screening.overall)]}</span> : <Check className="size-7 text-[#7ee2b0]" aria-hidden="true" />}
+            </span>
+          )}
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 text-caption font-bold text-[#7ee2b0]"><Check className="size-3.5" aria-hidden="true" />Screening done</span>
             <Text size="title" weight="extrabold" tone="inverse" className="leading-tight">Your baseline</Text>
@@ -234,7 +242,7 @@ export function ScreeningResults() {
       <section className="flex flex-col gap-2.5" aria-labelledby="tips-h">
         <div className="flex flex-col gap-0.5">
           <Text as="h2" id="tips-h" size="subhead" weight="bold">{tips.length ? `${tips.length === 1 ? "One thing" : `${tips.length} things`} to work on` : "You're in good shape"}</Text>
-          <Text size="caption" tone="subtle">{tips.length ? "From your screening call, most important first." : (noMaterial(c) || materialOptional(c, p) || !mods.length) ? "Every criterion is at 80 or more. Take that into your calls." : "Every criterion is at 80 or more. The lessons will keep it sharp."}</Text>
+          <Text size="caption" tone="subtle">{tips.length ? "From your screening call, most important first." : (noMaterial(c) || materialOptional(c, p) || !mods.length) ? `${view === "numeric" ? "Every criterion is at 80 or more." : "Strong on every criterion."} Take that into your calls.` : `${view === "numeric" ? "Every criterion is at 80 or more." : "Strong on every criterion."} The lessons will keep it sharp.`}</Text>
         </div>
         {tips.length > 0 && (
           <ol className="squircle flex flex-col divide-y divide-hair overflow-hidden rounded-card border border-hair bg-card">
@@ -256,20 +264,20 @@ export function ScreeningResults() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3" aria-labelledby="crit-h">
+      {view !== "coverage" && view !== "hidden" && <section className="flex flex-col gap-3" aria-labelledby="crit-h">
         <div className="flex items-baseline justify-between"><Text as="h2" id="crit-h" size="subhead" weight="bold">By criterion</Text><Text size="caption" tone="subtle">{even ? "Even across the board" : "Highest first"}</Text></div>
         <ul className="squircle flex flex-col gap-3.5 rounded-card border border-hair bg-card p-4">
           {comps.map((x, i) => (
             <li key={x.id} className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5"><Text size="body" weight="semibold" truncate>{x.name}</Text>{!even && i === 0 && <Chip size="xs" tone="ok">Strongest</Chip>}</span>
-                <span className="flex shrink-0 items-center gap-2"><Text size="body" weight="bold" tabular>{scores[x.id]}</Text><BandChip score={scores[x.id]} size="xs" /></span>
+                <span className="flex shrink-0 items-center gap-2">{view === "numeric" && <Text size="body" weight="bold" tabular>{scores[x.id]}</Text>}<BandChip score={scores[x.id]} size="xs" /></span>
               </div>
-              <Meter value={scores[x.id]} tone={bandOf(scores[x.id]) === "not_yet" ? "danger" : bandOf(scores[x.id]) === "developing" ? "brand-2" : "ok"} height={6} label={`${x.name} ${BAND_LABEL[bandOf(scores[x.id])]}`} />
+              {view === "numeric" && <Meter value={scores[x.id]} tone={bandOf(scores[x.id]) === "not_yet" ? "danger" : bandOf(scores[x.id]) === "developing" ? "brand-2" : "ok"} height={6} label={`${x.name} ${BAND_LABEL[bandOf(scores[x.id])]}`} />}
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       {call && call.transcript.length > 0 && (
         <section className="flex flex-col gap-2.5" aria-labelledby="call-h">
@@ -287,7 +295,7 @@ export function ScreeningResults() {
           )}
         </section>
       )}
-      <Text size="caption" tone="subtle" className="text-center">Your trainer sees these scores, not your call recording.</Text>
+      <Text size="caption" tone="subtle" className="text-center">{view === "numeric" ? "Your trainer sees these scores, not your call recording." : "Your trainer sees your results, not your call recording."}</Text>
       <BottomActions><Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}`)}><AgentIcon className="size-4" aria-hidden="true" />{noMaterial(c) || materialOptional(c, p) || !mods.length ? "On to practice" : "Start my path"}</Button></BottomActions>
     </div>
   );

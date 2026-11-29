@@ -18,6 +18,13 @@ import { useToast, Toast } from "@/components/patterns/toast";
 import { COMPARATIVE_HINTS, OFF_LABEL_HINTS } from "@/features/library/library-data";
 import { LeaderboardSection } from "./leaderboard";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
+import { BandChip } from "@/components/patterns/academy";
+import { ScoringModeNote, coverageFor, useTrainerMode } from "@/components/patterns/score";
+import { BAND_LABEL, bandOf, type Band } from "@/lib/learning";
+
+const BAND_RANK: Record<Band, number> = { not_yet: 0, developing: 1, proficient: 2, expert: 3 };
+/** Of these reps, the share whose final sits in a higher band than their screening. */
+const movedUp = (ps: Progress[]) => (ps.length ? Math.round((ps.filter((p) => BAND_RANK[bandOf(finalScore(p)!)] > BAND_RANK[bandOf(p.screening!.overall)]).length / ps.length) * 100) : 0);
 
 const finalScore = (p: Progress) => p.attempts.filter((a) => a.passed).at(-1)?.overall ?? p.attempts.at(-1)?.overall;
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
@@ -30,6 +37,7 @@ const WEEKS = 12;
  */
 export function TrainerAnalytics() {
   const s = useApp();
+  const mode = useTrainerMode();
   const { message, open, showToast } = useToast();
   const [scope, setScope] = useState("all");
   const [region, setRegion] = useState("all");
@@ -40,6 +48,7 @@ export function TrainerAnalytics() {
   const inScope = scope === "all" ? published : published.filter((c) => c.id === scope);
   const ps = s.progress.filter((p) => inScope.some((c) => c.id === p.courseId) && (region === "all" || users.get(p.userId)?.regionId === region));
   const courseOf = (p: Progress) => s.courses.find((c) => c.id === p.courseId)!;
+  const coverageAvg = (xs: Progress[]) => avg(xs.map((p) => coverageFor(p, courseOf(p))));
   const scopeName = `${scope === "all" ? "All trainings" : inScope[0]?.title}${region === "all" ? "" : ` · ${REGIONS.find((r) => r.id === region)?.name}`}`;
 
   /* 1 · Is it working: only people with a screening and a final count towards gain. */
@@ -112,10 +121,14 @@ export function TrainerAnalytics() {
           <Button variant="secondary" onClick={exportProof}><FileDown className="size-4" aria-hidden="true" />Export proof pack</Button>
         </>} />
 
+      <ScoringModeNote className="-mt-2" />
+
       {/* 1 · Is it working */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Card padded><Stat label="Certified" value={`${pct(k.certified, k.total)}%`} sub={`${k.certified} of ${k.total} assignments`} tone="ok" /></Card>
-        <Card padded><Stat label="Knowledge gain" value={lf.n ? `+${lf.lift} pts` : "—"} sub={lf.n ? `${lf.before} → ${lf.after} · ${lf.n} reps screened and assessed` : "Needs a screening and a final"} tone={lf.n ? "ok" : "default"} /></Card>
+        {mode === "coverage" ? <Card padded><Stat label="Coverage" value={ps.length ? `${coverageAvg(ps)}%` : "—"} sub="Average of every assignment's steps, files and objectives" tone="ok" /></Card>
+          : mode === "band" ? <Card padded><Stat label="Moved up a band" value={measured.length ? `${movedUp(measured)}%` : "—"} sub={measured.length ? `Screening to final · ${measured.length} reps screened and assessed` : "Needs a screening and a final"} tone={measured.length ? "ok" : "default"} /></Card>
+          : <Card padded><Stat label="Knowledge gain" value={lf.n ? `+${lf.lift} pts` : "—"} sub={lf.n ? `${lf.before} → ${lf.after} · ${lf.n} reps screened and assessed` : "Needs a screening and a final"} tone={lf.n ? "ok" : "default"} /></Card>}
         <Card padded><Stat label="Pass first time" value={measured.length ? `${firstTry(ps)}%` : "—"} sub={`${lf.improved}% of assessed reps improved`} /></Card>
         <Card padded><Stat label="Days to certified" value={k.certified ? timeToCertified(ps) : "—"} sub={saved ? `Median · ${saved} h saved by screening` : "Median, from assignment"} /></Card>
         <Card padded><Stat label="Overdue" value={k.overdue} tone={k.overdue ? "danger" : "default"} sub={`${k.not_started} not started${scheduled ? ` · ${scheduled} scheduled` : ""}`} /></Card>
@@ -146,7 +159,12 @@ export function TrainerAnalytics() {
         </Card>
       </div>
 
-      {/* 3 · Skills */}
+      {/* 3 · Skills. Coverage mode shows no scores, so this section steps aside. */}
+      {mode === "coverage" ? (
+        <Card title="Skills" eyebrow="Off in Coverage mode">
+          <Text tone="subtle">Your scoring mode is Coverage, so skills aren&apos;t graded here. Coverage and certification are above, and each training&apos;s coverage is in the table below. Switch to Coverage + band or Numeric under <Link href="/trainer/settings/competencies" className="font-semibold text-brand-deep hover:underline">Settings → Criteria</Link> to see skills.</Text>
+        </Card>
+      ) : <>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card title="Skills, at screening and now" eyebrow={skills.length ? `${skills.filter((x) => x.now > x.before).length} of ${skills.length} criteria improved · weakest first` : "Needs screened and assessed reps"}>
           {skills.length === 0 ? <Text tone="subtle">No one in this view has a screening and a final assessment yet.</Text> : (
@@ -159,9 +177,10 @@ export function TrainerAnalytics() {
                     <span className={`absolute inset-y-0 left-0 rounded-full ${x.now >= 80 ? "bg-ok" : x.now >= 60 ? "bg-brand-2" : "bg-danger"}`} style={{ width: `${x.now}%`, opacity: 0.85 }} />
                   </span>
                   <span className="row-start-1 flex items-center gap-2 justify-self-end sm:row-start-auto">
+                    {mode === "band" ? <><BandChip score={x.before} size="xs" /><Text size="caption" tone="subtle">→</Text><BandChip score={x.now} size="xs" /></> : <>
                     <Text size="caption" tone="subtle" tabular>{x.before} →</Text>
                     <Text size="body" weight="semibold" tabular>{x.now}</Text>
-                    <Chip size="xs" tone={x.now > x.before ? "ok" : "danger"}>{x.now >= x.before ? "+" : ""}{x.now - x.before}</Chip>
+                    <Chip size="xs" tone={x.now > x.before ? "ok" : "danger"}>{x.now >= x.before ? "+" : ""}{x.now - x.before}</Chip></>}
                   </span>
                 </div>
               ))}
@@ -169,7 +188,7 @@ export function TrainerAnalytics() {
             </div>
           )}
         </Card>
-        <Card title="By region" eyebrow="Average score per area" actions={
+        <Card title="By region" eyebrow={mode === "band" ? "Typical band per area" : "Average score per area"} actions={
           <Segmented aria-label="Scores from">
             {(["assessment", "screening"] as const).map((src) => <SegmentedButton key={src} active={hmSource === src} onClick={() => setHmSource(src)} className="px-2.5 py-1 text-caption">{src === "assessment" ? "Latest" : "Screening"}</SegmentedButton>)}
           </Segmented>}>
@@ -179,7 +198,7 @@ export function TrainerAnalytics() {
                 <thead><tr className="text-left text-caption text-ink-3"><th scope="col" />{DOMAINS.filter((d) => d.id !== "compliance").map((d) => <th key={d.id} scope="col" className="px-1 font-semibold">{d.short}</th>)}</tr></thead>
                 <tbody>{rows.map((r) => (
                   <tr key={r.id}><th scope="row" className="px-1 text-left font-semibold">{r.name}</th>
-                    {r.cells.map((cell) => <td key={cell.domain} className={`rounded-chip px-1.5 py-2 text-center font-bold tabular-nums ${bandCellClass(cell.value)}`}>{cell.value ?? "–"}</td>)}</tr>
+                    {r.cells.map((cell) => <td key={cell.domain} className={`rounded-chip px-1.5 py-2 text-center font-bold tabular-nums ${bandCellClass(cell.value)}`}>{cell.value === null || cell.value === undefined ? "–" : mode === "band" ? <span className="text-micro">{BAND_LABEL[bandOf(cell.value)]}</span> : cell.value}</td>)}</tr>
                 ))}</tbody>
               </table>
             </div>
@@ -188,16 +207,17 @@ export function TrainerAnalytics() {
       </div>
 
       {teams.length > 0 && (
-        <Card title="Baseline to final, by team" eyebrow={`Screening score against the latest final score · ${measured.length} reps with both`}>
+        <Card title="Baseline to final, by team" eyebrow={`Screening ${mode === "band" ? "band" : "score"} against the latest final · ${measured.length} reps with both`}>
           <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
             {teams.map((t) => (
               <div key={t.id} className="flex flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <Text size="body-lg" weight="semibold" truncate>{t.name}</Text>
                   <span className="flex items-center gap-2">
+                    {mode === "band" ? <><BandChip score={t.before} size="xs" /><Text size="caption" tone="subtle">→</Text><BandChip score={t.now} size="xs" /></> : <>
                     <Text size="caption" tone="subtle" tabular>{t.before} →</Text>
                     <Text size="body-lg" weight="bold" tabular>{t.now}</Text>
-                    <Chip size="xs" tone={t.now >= t.before ? "ok" : "danger"}>{t.now >= t.before ? "+" : ""}{t.now - t.before}</Chip>
+                    <Chip size="xs" tone={t.now >= t.before ? "ok" : "danger"}>{t.now >= t.before ? "+" : ""}{t.now - t.before}</Chip></>}
                   </span>
                 </div>
                 <span className="relative block h-3 rounded-full bg-black/[0.06]">
@@ -212,6 +232,8 @@ export function TrainerAnalytics() {
         </Card>
       )}
 
+      </>}
+
       {/* 4 · Courses */}
       <Card title="Trainings" eyebrow="Lowest certification first">
         <div className="overflow-x-auto">
@@ -222,7 +244,7 @@ export function TrainerAnalytics() {
                 <th scope="col" className="px-3 py-2 font-semibold">Assigned</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Started</th>
                 <th scope="col" className="w-[24%] px-3 py-2 font-semibold">Certified</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Knowledge gain</th>
+                <th scope="col" className="px-3 py-2 font-semibold">{mode === "coverage" ? "Coverage" : mode === "band" ? "Moved up a band" : "Knowledge gain"}</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Pass first time</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Overdue</th>
                 <th scope="col" className="w-6" />
@@ -237,7 +259,10 @@ export function TrainerAnalytics() {
                     <td className="px-3 tabular-nums">{kc.total}</td>
                     <td className="px-3 tabular-nums">{pct(started, kc.total)}%</td>
                     <td className="px-3"><span className="flex items-center gap-2.5"><Meter value={done} tone={done >= 80 ? "ok" : done >= 50 ? "brand" : "warn"} label={`${c.title} ${done}% certified`} /><span className="w-10 shrink-0 text-right font-bold tabular-nums">{done}%</span></span></td>
-                    <td className="px-3 tabular-nums">{gain !== undefined ? <span className="font-semibold text-ok">+{gain} pts</span> : <span className="text-ink-4">No screening</span>}</td>
+                    <td className="px-3 tabular-nums">{mode === "coverage" ? `${coverageAvg(ps.filter((p) => p.courseId === c.id))}%`
+                      : gain === undefined ? <span className="text-ink-4">No screening</span>
+                      : mode === "band" ? <span className="font-semibold text-ok">{movedUp(ps.filter((p) => p.courseId === c.id && p.screening && p.attempts.length))}%</span>
+                      : <span className="font-semibold text-ok">+{gain} pts</span>}</td>
                     <td className="px-3 tabular-nums">{first !== undefined ? `${first}%` : "–"}</td>
                     <td className={cn("px-3 tabular-nums", overdue && "font-semibold text-danger")}>{overdue || "–"}</td>
                     <td><Link href={`/trainer/courses/${c.id}/people`} aria-label={`Open ${c.title}`}><ChevronRight className="size-4 text-ink-4 group-hover:text-ink" aria-hidden="true" /></Link></td>
@@ -252,11 +277,11 @@ export function TrainerAnalytics() {
       {/* 5 · People */}
       <div className="grid gap-5 lg:grid-cols-3">
         <PeopleList title="Needs help" eyebrow="Didn't pass their last attempt" empty="Nobody is stuck after a failed attempt."
-          rows={needsHelp.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title} · ${finalScore(p)}% · ${Math.max(0, c.settings.attempts - p.attempts.length)} attempt${c.settings.attempts - p.attempts.length === 1 ? "" : "s"} left`, tone: "danger" as const }))} />
+          rows={needsHelp.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title}${mode === "numeric" ? ` · ${finalScore(p)}%` : mode === "band" ? ` · ${BAND_LABEL[bandOf(finalScore(p)!)]}` : ""} · ${Math.max(0, c.settings.attempts - p.attempts.length)} attempt${c.settings.attempts - p.attempts.length === 1 ? "" : "s"} left`, tone: "danger" as const }))} />
         <PeopleList title="Haven't started" eyebrow="Assigned a week or more ago" empty="Everyone assigned has started."
           rows={notStarted.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title} · ${p.dueAt ? `${isOverdue(p) ? "was due" : "due"} ${fmtDate(p.dueAt)}` : "no due date"}`, tone: isOverdue(p) ? "danger" as const : "warn" as const }))} />
         <PeopleList title="Most improved" eyebrow="Screening to final" empty="No one has a before and after yet."
-          rows={improved.map(({ p, u, c, gain }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title} · ${p.screening!.overall} → ${finalScore(p)}`, badge: `+${gain}`, tone: "ok" as const }))} />
+          rows={improved.map(({ p, u, c, gain }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title} · ${mode === "numeric" ? `${p.screening!.overall} → ${finalScore(p)}` : mode === "band" ? `${BAND_LABEL[bandOf(p.screening!.overall)]} → ${BAND_LABEL[bandOf(finalScore(p)!)]}` : `${coverageFor(p, c)}% covered`}`, badge: mode === "numeric" ? `+${gain}` : undefined, tone: "ok" as const }))} />
       </div>
 
       {/* 6 · Leaderboard */}

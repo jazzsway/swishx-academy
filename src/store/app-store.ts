@@ -20,6 +20,7 @@ import { buildPath } from "@/lib/learning";
 import { AE_LINE } from "@/lib/roleplay-draft";
 import { openingFor, spoken } from "@/lib/scenario-set";
 import { POINTS, seedPoints } from "@/lib/points";
+import type { ScoringSettings } from "@/lib/scoring";
 
 /* Seeded roleplays are findable before saved state loads. */
 registerScenarios([FIELD_KIT_SCREENER, FIELD_KIT_SCENARIO, FIELD_KIT_MANAGER, FIELD_KIT_SAFETY, ...CALL_CHECK_SCENARIOS, ...SWITCH_SCENARIOS, ...DIRECT_DEMO_SCENARIOS]);
@@ -35,7 +36,8 @@ export interface StructureRequest {
   by: string;
 }
 
-export interface OrgSettings {
+/** Org-wide. The scoring fields (mode, rep visibility, gates) are optional so saved demo state keeps working; see lib/scoring.ts for defaults. */
+export interface OrgSettings extends ScoringSettings {
   practiceRetentionDays: number;
   recordingRetention: string;
   consentText: string;

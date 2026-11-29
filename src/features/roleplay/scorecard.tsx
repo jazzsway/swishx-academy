@@ -8,15 +8,19 @@ import type { RoleplayResult } from "@/data/types";
 import { prohibited } from "@/data/scenarios";
 import { Text } from "@/components/ui/text";
 import { Ring } from "@/components/patterns/academy";
+import { BAND_LABEL, bandOf } from "@/lib/learning";
+import type { ScoreView } from "@/lib/scoring";
 
 const mmss = (n?: number) => (n === undefined ? "" : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`);
 
 /** One scorecard for practice (coaching), assessment (pass/fail) and manager verify (PRD PR-3, FA-1, FA-3). */
-export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTranscript }: {
+export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTranscript, view = "numeric" }: {
   result: RoleplayResult; mode: "practice" | "assessment" | "verify" | "screening";
   approvedHref?: (moduleId: string) => string; onSeek?: (sec: number) => void; compact?: boolean;
   /** The transcript has its own place on the page (a practice session), so the scorecard leaves it out. */
   noTranscript?: boolean;
+  /** The rep's scoring mode: the score ring becomes a band, or a tick for a practice that counted. */
+  view?: ScoreView;
 }) {
   const [showTranscript, setShowTranscript] = useState(mode === "verify");
   const met = result.criteria.filter((c) => c.met);
@@ -27,11 +31,17 @@ export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTrans
     <div className="flex flex-col gap-4">
       {!compact && (
         <div className="flex items-center gap-4 rounded-card bg-card p-4 shadow-hair">
-          <Ring value={result.score} size={72} stroke={7} tone={result.score >= 75 ? "ok" : "brand"} label={`Roleplay score ${result.score}%`}>
-            <Text size="title" weight="extrabold" tabular>{result.score}</Text>
-          </Ring>
+          {view === "numeric" ? (
+            <Ring value={result.score} size={72} stroke={7} tone={result.score >= 75 ? "ok" : "brand"} label={`Roleplay score ${result.score}%`}>
+              <Text size="title" weight="extrabold" tabular>{result.score}</Text>
+            </Ring>
+          ) : (
+            <span className={cn("grid size-[72px] shrink-0 place-items-center rounded-full px-1 text-center font-extrabold leading-tight", result.score >= 75 ? "bg-ok-bg text-ok" : "bg-tint text-brand-deep")}>
+              {view === "band" ? <span className="text-caption">{BAND_LABEL[bandOf(result.score)]}</span> : <Check className="size-7" aria-label="Practised" />}
+            </span>
+          )}
           <div className="flex flex-col gap-0.5">
-            <Text size="title" weight="bold">{met.length} of {result.criteria.length} criteria met</Text>
+            <Text size="title" weight="bold">{view === "numeric" || view === "band" ? `${met.length} of ${result.criteria.length} criteria met` : "Practised"}</Text>
             <Text size="body" tone="subtle">{mmss(result.durationSec)} · {result.typed ? "typed" : "voice"}{mode === "practice" ? " · private" : ""}</Text>
           </div>
         </div>

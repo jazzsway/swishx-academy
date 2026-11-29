@@ -3,7 +3,7 @@
 import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, UserRound, ChevronLeft, BookOpen, Bell, MessageCircle, AudioLines, type LucideIcon } from "lucide-react";
+import { Home, UserRound, ChevronLeft, Bell, MessageCircle, AudioLines, Drama, type LucideIcon } from "lucide-react";
 import { AgentIcon } from "@/components/ui/logo-mark";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
@@ -15,14 +15,14 @@ import { DeviceFrame } from "./device-frame";
 import { useOffscreen } from "./screen-chrome";
 import { useCopilot } from "@/features/copilot/copilot-store";
 
-/* Five tabs, all alike: Home, Trainings, Practice in the middle, Chat with SwishX (marked with its emblem), Profile.
+/* Five tabs, all alike: Home, Practice (trainings), Rehearse (practice calls) in the middle, Ask SwishX (marked with its emblem), You.
    Voice lives inside the chat; alerts sit behind the bell at the top right. The Library is reached from Trainings. */
 const TABS = [
   { label: "Home", href: "/rep", icon: Home, exact: true },
-  { label: "Trainings", href: "/rep/learn", icon: BookOpen },
-  { label: "Practice", href: "/rep/practice", icon: AudioLines },
+  { label: "Practice", href: "/rep/learn", icon: AudioLines },
+  { label: "Rehearse", href: "/rep/practice", icon: Drama },
   // v1-hidden: { label: "Alerts", href: "/rep/notifications", icon: Bell }, (the bell at the top right instead)
-  { label: "Profile", href: "/rep/me", icon: UserRound },
+  { label: "You", href: "/rep/me", icon: UserRound },
 ];
 
 /* v1-hidden: SwishX as a raised dark circle in the middle, no label. Chat and Voice are ordinary tabs now. */
@@ -67,10 +67,10 @@ const TAB_ROOTS = ["/rep", "/rep/learn", "/rep/practice", "/rep/me"];
 function detailOf(pathname: string) {
   const course = pathname.match(/^\/rep\/course\/([^/]+)(\/results)?/);
   if (course?.[2]) return { back: `/rep/course/${course[1]}`, label: "Training" };
-  if (course) return { back: "/rep/learn", label: "Trainings" };
-  if (pathname.startsWith("/rep/me/")) return { back: "/rep/me", label: "Profile" };
-  if (pathname === "/rep/leaderboard") return { back: "/rep/me", label: "Profile" };
-  if (pathname.startsWith("/rep/practice/")) return { back: "/rep/practice", label: "Practice" };
+  if (course) return { back: "/rep/learn", label: "Practice" };
+  if (pathname.startsWith("/rep/me/")) return { back: "/rep/me", label: "You" };
+  if (pathname === "/rep/leaderboard") return { back: "/rep/me", label: "You" };
+  if (pathname.startsWith("/rep/practice/")) return { back: "/rep/practice", label: "Rehearse" };
   if (/^\/rep\/library\/.+/.test(pathname)) return { back: "/rep/library", label: "Library" };
   return { back: "/rep", label: "Home" };
 }
@@ -206,7 +206,7 @@ export function RepShell({ children }: { children: ReactNode }) {
                   return (
                     <Fragment key={t.href}>
                       {/* Chat with SwishX, fourth. v1-hidden: a Voice tab beside it (<AgentTab label="Voice" icon={AudioLines} … />); voice is a button inside the chat. */}
-                      {i === 3 && !mini && <AgentTab label="Chat" icon={MessageCircle} onOpen={() => launch({ mode: "chat" })} disabled={!copilot} open={copilotOpen} />}
+                      {i === 3 && !mini && <AgentTab label="Ask" icon={MessageCircle} onOpen={() => launch({ mode: "chat" })} disabled={!copilot} open={copilotOpen} />}
                       {(!mini || active) && <Tab t={t} active={active} mini={mini} />}
                     </Fragment>
                   );

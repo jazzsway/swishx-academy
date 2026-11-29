@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Mic, Route, ShieldCheck, Check } from "lucide-react";
+import { Mic, ShieldCheck } from "lucide-react";
 import { AgentIcon } from "@/components/ui/logo-mark";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
@@ -12,20 +12,26 @@ import { Button } from "@/components/ui/button";
 import { BottomBar } from "@/features/shell/screen-chrome";
 import { BrandMark } from "@/features/shell/brand";
 import { ViewAs } from "@/features/shell/chrome";
+import { useRepView } from "@/components/patterns/score";
+import { CallPreview, PathPreview, ScorePreview, scoreLine } from "./onboarding-previews";
 
-/** RH-2: three screens, voice consent, mic check. */
+/** RH-2: three preview screens (the path, private practice, how you're scored), voice consent, mic check. */
 export function RepOnboarding() {
   const router = useRouter();
   const me = useMe();
   const settings = useApp((s) => s.settings);
   const complete = useApp((s) => s.completeOnboarding);
   const setConsent = useApp((s) => s.setVoiceConsent);
+  const view = useRepView();
   const [step, setStep] = useState(0);
   const [level, setLevel] = useState(0);
   const [micState, setMicState] = useState<"idle" | "on" | "blocked">("idle");
   const stream = useRef<MediaStream | null>(null);
   const raf = useRef(0);
 
+  /* Each step starts at the top: the screens are taller than a phone, and the scroll would carry over. */
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { top.current?.scrollIntoView({ block: "start" }); }, [step]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); stream.current?.getTracks().forEach((t) => t.stop()); }, []);
 
   async function testMic() {
@@ -48,40 +54,38 @@ export function RepOnboarding() {
     router.replace("/rep");
   }
 
+  /* Each screen leads with a live preview of the real thing, then one headline and one line. */
   const screens = [
-    {
-      icon: <Route className="size-7" aria-hidden="true" />, title: `Welcome, ${me.first}`,
-      body: "Here’s how your training works.",
-      points: ["A short scored call sets your baseline", "Your team's material, then one scored call per objective", "Practise with an AI doctor any time, ungraded"], // v1-hidden: "Explore the Library any time. Nothing there is graded"
-    },
-    {
-      icon: <Lock className="size-7" aria-hidden="true" />, title: "Practice is private",
-      body: "Your trainer never sees your practice calls.",
-      points: ["Unlimited, ungraded, never in your record", "Recordings delete after 30 days", "Prep for a real meeting the night before" /* v1-hidden: "You choose what to share" */],
-    },
+    { preview: <PathPreview />, eyebrow: `Welcome, ${me.first}`, title: "One path per training", body: "A short screening call sets your baseline. Then practise each objective, in any order, until the final call opens." },
+    { preview: <CallPreview />, eyebrow: "Practice", title: "Practise out loud, in private", body: "Real voice calls with AI doctors and nurses. Unlimited, never in your record, and your trainer never hears them." },
+    { preview: <ScorePreview view={view} />, eyebrow: "Scoring", title: "How you're scored", body: scoreLine(view) },
   ];
+  const STEPS = screens.length + 2;
 
   return (
-    <div className="flex min-h-full flex-1 flex-col gap-6 px-5 pt-8">
+    <div ref={top} className="flex min-h-full flex-1 flex-col gap-6 px-5 pt-8">
       <div className="flex items-center gap-2"><BrandMark size={30} /><Text size="body-lg" weight="extrabold">Academy</Text>
-        <div className="ml-auto flex gap-1.5">{[0, 1, 2, 3].map((i) => <span key={i} className={cn("h-1.5 w-6 rounded-full", i <= step ? "bg-brand" : "bg-black/10")} />)}</div>
+        <div className="ml-auto flex gap-1.5">{Array.from({ length: STEPS }, (_, i) => <span key={i} className={cn("h-1.5 w-5 rounded-full", i <= step ? "bg-brand" : "bg-black/10")} />)}</div>
         {/* Onboarding hides the rep header, so the persona switcher lives here too: otherwise a presenter is stuck as the rep. */}
         <ViewAs currentRole="Rep" compact />
       </div>
 
-      {step < 2 && (
-        <div key={step} className="rise-in flex flex-1 flex-col gap-5">
-          <div className="grid size-16 place-items-center rounded-panel bg-tint text-brand-deep">{screens[step].icon}</div>
-          <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">{screens[step].title}</Text>
-          <Text as="p" size="subhead" tone="muted" className="leading-relaxed">{screens[step].body}</Text>
-          <ul className="flex flex-col gap-2.5">
-            {screens[step].points.map((p) => <li key={p} className="flex items-start gap-2.5"><Check className="mt-0.5 size-4.5 shrink-0 text-ok" aria-hidden="true" /><Text size="body-lg">{p}</Text></li>)}
-          </ul>
-          <BottomBar><Button size="lg" fullWidth onClick={() => setStep(step + 1)}>Continue</Button></BottomBar>
+      {step < screens.length && (
+        <div key={step} className="rise-in -mt-2 flex flex-1 flex-col gap-5">
+          {screens[step].preview}
+          <div className="flex flex-col gap-2 px-1">
+            <Text size="caption" weight="extrabold" className="uppercase tracking-wider text-brand-deep">{screens[step].eyebrow}</Text>
+            <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">{screens[step].title}</Text>
+            <Text as="p" size="subhead" tone="muted" className="leading-relaxed">{screens[step].body}</Text>
+          </div>
+          <BottomBar className="flex-row">
+            {step > 0 && <Button size="lg" variant="secondary" onClick={() => setStep(step - 1)}>Back</Button>}
+            <Button size="lg" fullWidth className="flex-1" onClick={() => setStep(step + 1)}>{step === 0 ? "Show me how" : "Continue"}</Button>
+          </BottomBar>
         </div>
       )}
 
-      {step === 2 && (
+      {step === screens.length && (
         <div className="rise-in flex flex-1 flex-col gap-5">
           <div className="grid size-16 place-items-center rounded-panel bg-tint text-brand-deep"><ShieldCheck className="size-7" aria-hidden="true" /></div>
           <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">Before your first voice session</Text>
@@ -89,13 +93,13 @@ export function RepOnboarding() {
             <Text as="p" size="body-lg" tone="muted" className="leading-relaxed">{settings.consentText}</Text>
           </div>
           <BottomBar>
-            <Button size="lg" fullWidth onClick={() => { setConsent(me.id, true); setStep(3); }}>I agree</Button>
+            <Button size="lg" fullWidth onClick={() => { setConsent(me.id, true); setStep(screens.length + 1); }}>I agree</Button>
             <Button size="lg" fullWidth variant="ghost" onClick={() => { setConsent(me.id, false); finish(); }}>Not now · I'll type instead</Button>
           </BottomBar>
         </div>
       )}
 
-      {step === 3 && (
+      {step === screens.length + 1 && (
         <div className="rise-in flex flex-1 flex-col gap-5">
           <div className="grid size-16 place-items-center rounded-panel bg-tint text-brand-deep"><Mic className="size-7" aria-hidden="true" /></div>
           <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">Quick mic check</Text>
