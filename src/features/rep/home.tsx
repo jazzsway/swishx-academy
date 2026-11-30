@@ -22,7 +22,7 @@ import { FictionalNote } from "@/components/patterns/academy";
 import { materialOptional } from "@/lib/direct-material";
 // v1-hidden (ask bar): import { useCopilot } from "@/features/copilot/copilot-store";
 import { useRep, pathProgress, isAssigned, isStarted, modulesOf, moduleMinutes, nextStepFor, type NextStep } from "./use-rep";
-import { DoneHome, EmptyHome, NotStartedHome, PathRail, PracticeCards, scrollToTraining, type PathNode, type TrainingItem } from "./home-path";
+import { DoneHome, EmptyHome, NotStartedHome, PathRail, PracticeCards, practiceItems, scrollToTraining, type PathNode, type TrainingItem } from "./home-path";
 import { DirectJourney, MaterialSheet } from "./course-extras"; // v1-hidden: pathModules
 // v1-hidden: import { QuickWatchRail } from "./watch";
 
@@ -54,10 +54,7 @@ export function RepHome() {
   if (!onboarded) return null;
 
   /* Home is one road through every assigned training: the most pressing first (overdue, then soonest due). */
-  const assigned = active.filter((p) => !opensLater(p) || isAssigned(p));
-  const due = (p: Progress) => (p.dueAt ? new Date(p.dueAt).getTime() : Infinity);
-  const items: TrainingItem[] = assigned.map((p) => ({ p, c: courseOf(p), pct: pathProgress(p, courseOf(p)).overall }))
-    .sort((a, b) => Number(isOverdue(b.p)) - Number(isOverdue(a.p)) || due(a.p) - due(b.p));
+  const items = practiceItems(active, courseOf);
   const shown = items.find((x) => x.p.id === inView) ?? items[0];
   const certs = mine.filter((p) => p.state === "certified").sort((a, b) => (b.certifiedAt ?? "").localeCompare(a.certifiedAt ?? ""));
   const onList = new Set(mine.map((p) => p.courseId));

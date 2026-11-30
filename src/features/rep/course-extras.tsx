@@ -499,6 +499,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
   const looks = o.ob ? lookForsOf(o.ob) : [];
   const session = cov.sessions.find((x) => x.id === hist);
   const close = () => { if (ctl) ctl.onClose(); else setOpen(false); setHist(null); };
+  const run = o.tested ? p.scenarioRuns?.[o.tested.id] : undefined;
   const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -527,7 +528,6 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
         title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Objective {i + 1} of {total}</span><span className="text-title font-extrabold leading-snug text-ink">{title}</span></span>}
         footer={passed
           ? <div className="flex w-full flex-col gap-2">
-              {o.tested && <Link href={`${base}/assessment?report=${o.tested.id}`} className="flex h-12 w-full items-center justify-center rounded-full bg-cta text-body-lg font-bold text-white">See your final</Link>}
               <Link href={practise} className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-ink-2 hover:bg-subtle"><Mic className="size-4" aria-hidden="true" />Practise again</Link>
             </div>
           : locked
@@ -554,6 +554,33 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
               </div>
               <Text size="caption" tone="subtle">{passed ? "Final passed. Practise any time to stay sharp." : cov.pct >= 100 ? "Coverage complete. The final assessment is open." : "Practise to complete your coverage and unlock the final assessment."}</Text>
             </section>
+
+            {/* The final, once taken: the report's basics, and the way into the full results. */}
+            {run && o.tested && (
+              <section className={cn("flex flex-col gap-3 rounded-[20px] p-4 ring-1", run.passed ? "bg-sage-bg/70 ring-ok-line" : "bg-card ring-hair")}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-caption font-bold uppercase tracking-wider text-ink-3">Final assessment</span>
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-micro font-extrabold", run.passed ? "bg-ok text-white" : "bg-sun-bg text-warn")}>{run.passed ? "Passed" : "Not yet"}</span>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  {view === "numeric"
+                    ? <><span className="text-display-lg font-extrabold leading-none tabular-nums text-ink">{run.score}</span><span className="text-body font-bold text-ink-3">/ 100 · pass {st.passRoleplay}</span></>
+                    : <span className="text-title font-extrabold leading-none text-ink">{view === "band" ? BAND_LABEL[bandOf(run.score)] : run.passed ? "Passed" : "Not passed yet"}</span>}
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  {[
+                    ["Taken", day(run.at)],
+                    ["Tries", `${run.tries} of ${st.attempts}`],
+                    ...(run.call ? [["Covered", `${run.call.criteria.filter((x) => x.met).length} of ${run.call.criteria.length} points`], ["Flags", run.call.flags.length ? `${run.call.flags.length} to review` : "None"]] : []),
+                    ...(run.call?.durationSec ? [["Length", mmss(run.call.durationSec)]] : []),
+                    ...(run.hints !== undefined ? [["Hints", String(run.hints)]] : []),
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex flex-col"><dt className="text-micro font-bold text-ink-3">{k}</dt><dd className="text-body font-bold text-ink">{v}</dd></div>
+                  ))}
+                </dl>
+                <Link href={`${base}/assessment?report=${o.tested.id}`} className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-cta text-body font-extrabold text-white">View Full Results</Link>
+              </section>
+            )}
 
             {/* Past practice: opens its own list, each call with its score, coverage, recording and transcript. */}
             <button type="button" onClick={() => setHist("list")} disabled={!cov.sessions.length}

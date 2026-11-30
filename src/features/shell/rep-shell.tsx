@@ -15,7 +15,7 @@ import { DeviceFrame } from "./device-frame";
 import { useOffscreen } from "./screen-chrome";
 import { useCopilot } from "@/features/copilot/copilot-store";
 
-/* Five tabs, all alike: Home, Practice (trainings), Rehearse (practice calls) in the middle, Ask SwishX (marked with its emblem), You.
+/* Five tabs, all alike: Home, Practice, Ask SwishX in the middle (marked with its emblem), Rehearse (private calls), You.
    Voice lives inside the chat; alerts sit behind the bell at the top right. The Library is reached from Trainings. */
 const TABS = [
   { label: "Home", href: "/rep", icon: Home, exact: true },
@@ -214,8 +214,8 @@ export function RepShell({ children }: { children: ReactNode }) {
                   const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
                   return (
                     <Fragment key={t.href}>
-                      {/* Chat with SwishX, fourth. v1-hidden: a Voice tab beside it (<AgentTab label="Voice" icon={AudioLines} … />); voice is a button inside the chat. */}
-                      {i === 3 && !mini && <AgentTab label="Ask" icon={MessageCircle} onOpen={() => launch({ mode: "chat" })} disabled={!copilot} open={copilotOpen} />}
+                      {/* Chat with SwishX, in the middle (Home · Practice · Ask · Rehearse · You). v1-hidden: a Voice tab beside it (<AgentTab label="Voice" icon={AudioLines} … />); voice is a button inside the chat. */}
+                      {i === 2 && !mini && <AgentTab label="Ask" icon={MessageCircle} onOpen={() => launch({ mode: "chat" })} disabled={!copilot} open={copilotOpen} />}
                       {(!mini || active) && <Tab t={t} active={active} mini={mini} />}
                     </Fragment>
                   );

@@ -155,7 +155,25 @@ export function PracticeHub() {
         </section>
       )}
 
-      {EXTRAS && <section aria-label="Your rehearsals" className="grid grid-cols-3 gap-2.5">
+
+      {EXTRAS && workOn.length > 0 && (
+        <section className="flex flex-col gap-2.5 rounded-card bg-tint p-4">
+          <div className="flex items-center gap-2"><Flame className="size-4 text-brand-deep" aria-hidden="true" /><Text size="body-lg" weight="bold">Work on next</Text></div>
+          <Text size="caption" tone="muted" className="-mt-1.5">What your recent calls missed most often.</Text>
+          <ul className="flex flex-col gap-1.5">
+            {workOn.map(([label, n]) => (
+              <li key={label} className="flex items-center gap-2.5 rounded-control bg-white/70 px-3 py-2">
+                <X className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                <span className="flex-1 text-body font-semibold text-ink">{label}</span>
+                <span className="text-caption text-ink-3">missed {n}×</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Your rehearsals at a glance, just above the list of calls. */}
+      <section aria-label="Your rehearsals" className="grid grid-cols-3 gap-2.5">
         {[
           { label: "This week", value: thisWeek, sub: thisWeek === 1 ? "call" : "calls", tile: "bg-lilac" },
           ...(view === "numeric" ? [
@@ -175,24 +193,7 @@ export function PracticeHub() {
             <span className="text-caption font-semibold text-white/85">{t.sub}</span>
           </div>
         ))}
-      </section>}
-
-      {EXTRAS && workOn.length > 0 && (
-        <section className="flex flex-col gap-2.5 rounded-card bg-tint p-4">
-          <div className="flex items-center gap-2"><Flame className="size-4 text-brand-deep" aria-hidden="true" /><Text size="body-lg" weight="bold">Work on next</Text></div>
-          <Text size="caption" tone="muted" className="-mt-1.5">What your recent calls missed most often.</Text>
-          <ul className="flex flex-col gap-1.5">
-            {workOn.map(([label, n]) => (
-              <li key={label} className="flex items-center gap-2.5 rounded-control bg-white/70 px-3 py-2">
-                <X className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                <span className="flex-1 text-body font-semibold text-ink">{label}</span>
-                <span className="text-caption text-ink-3">missed {n}×</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
+      </section>
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between"><Text as="h2" size="title" weight="bold">Past calls</Text>{calls.length > 0 && <Text size="caption" tone="subtle">{calls.length} · private</Text>}</div>
         {EXTRAS && calls.length > 0 && (

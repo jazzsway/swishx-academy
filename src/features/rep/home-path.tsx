@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Award, BookOpen, Briefcase, Check, ChevronDown, ChevronRight, Clock, Flag, Flame, Lock, Mic, Paperclip, Play, Phone, Stethoscope, Syringe, Trophy, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useApp, nowIso } from "@/store/app-store";
-import { fmtDate, isOverdue } from "@/store/selectors";
+import { fmtDate, isOverdue, opensLater } from "@/store/selectors";
 import type { Course, Progress } from "@/data/types";
 import { materialOptional } from "@/lib/direct-material";
 import { scoreWord, noScore, type ScoreView } from "@/lib/scoring";
@@ -15,7 +15,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { AgentIcon } from "@/components/ui/logo-mark";
 import { useCopilot } from "@/features/copilot/copilot-store";
 import { callPlan, coverageOf } from "./situations";
-import { nextStepFor, pathDone, pathModules, pathProgress } from "./use-rep";
+import { isAssigned, nextStepFor, pathDone, pathModules, pathProgress } from "./use-rep";
 
 /*
  * Home as a training path. Every step of a training is a coin on a road: the screening call, the
@@ -671,6 +671,150 @@ export function HeroCarousel({ items, selected, onSelect, onPick, onMaterial }: 
   );
 }
 
+/** Home's assigned practices, most pressing first (overdue, then soonest due). The Practice tab lists the same ones, in the same order. */
+export function practiceItems(active: Progress[], courseOf: (p: Progress) => Course): TrainingItem[] {
+  const due = (p: Progress) => (p.dueAt ? new Date(p.dueAt).getTime() : Infinity);
+  return active.filter((p) => !opensLater(p) || isAssigned(p))
+    .map((p) => ({ p, c: courseOf(p), pct: pathProgress(p, courseOf(p)).overall }))
+    .sort((a, b) => Number(isOverdue(b.p)) - Number(isOverdue(a.p)) || due(a.p) - due(b.p));
+}
+
+/**
+ * One practice card: progress ring, name, tags, where it stands, its material and the next step as a labelled button.
+ * Home shows it in a slider (one tag, fixed height); the Practice tab stacks them and shows every tag.
+ */
+export function PracticeCard({ item: { p, c, pct }, on, open, onClick, onMaterial, onPick, allTags, tab, className }: {
+  item: TrainingItem; on?: boolean; open?: boolean; onClick: () => void; onMaterial: () => void;
+  onPick: (node: PathNode) => boolean; allTags?: boolean; tab?: boolean; className?: string;
+}) {
+  const ctx = useNodeCtx();
+  const router = useRouter();
+  const st = statusOf(p);
+  const b = buildNodes(c, p, ctx);
+  const cta = ctaFor(c, p, b);
+  const optional = materialOptional(c, p);
+  const mods = pathModules(p, c);
+  const read = mods.length ? pathProgress(p, c).modulesDone : 0;
+  const tags = allTags ? c.tags ?? [] : (c.tags ?? []).slice(0, 1);
+  const go = () => { if (cta.disabled) return; if (cta.node && onPick(cta.node)) return; const href = cta.href ?? cta.node?.href; if (href) router.push(href); };
+  const status = (
+    <span className={cn("flex min-w-0 items-center gap-1 truncate text-caption font-bold", st.late ? "text-danger" : "text-ink-3")}>
+      {st.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" />}<span className="truncate">{st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text}</span>
+    </span>
+  );
+  return (
+    <div data-card={p.id} role={tab ? "tab" : "link"} aria-selected={tab ? on : undefined} aria-expanded={tab && on ? open : undefined} tabIndex={0}
+      onClick={onClick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onClick(); } }}
+      className={cn("relative flex cursor-pointer flex-col justify-between gap-2.5 rounded-[22px] bg-card px-3.5 py-3 transition-shadow", className)}>
+      <span className="flex items-center gap-3">
+        <svg width="46" height="46" viewBox="0 0 46 46" className="shrink-0 text-ink" aria-label={`${pct}% complete`} role="img">
+          <circle cx="23" cy="23" r="19" fill="none" stroke="#EDE5DF" strokeWidth="5" />
+          <circle cx="23" cy="23" r="19" fill="none" stroke="var(--color-brand)" strokeWidth="5" strokeLinecap="round" strokeDasharray={2 * Math.PI * 19} strokeDashoffset={2 * Math.PI * 19 * (1 - pct / 100)} transform="rotate(-90 23 23)" />
+          <text x="23" y="27" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">{pct}%</text>
+        </svg>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={cn("text-body-lg font-extrabold leading-tight text-ink", !allTags && "truncate")}>{c.title}</span>
+          {allTags ? (
+            <>
+              {tags.length > 0 && <span className="flex flex-wrap gap-1" aria-label="Tags">{tags.map((t) => <span key={t} className="rounded-full bg-subtle px-2 py-0.5 text-micro font-bold text-ink-2">{t}</span>)}</span>}
+              {status}
+            </>
+          ) : (
+            <span className="flex min-w-0 items-center gap-1.5">
+              {tags[0] && <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-micro font-bold text-ink-2">{tags[0]}</span>}
+              {status}
+            </span>
+          )}
+        </span>
+        {tab ? <ChevronDown className={cn("size-4 shrink-0 text-ink-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+          : <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
+      </span>
+      <span className="flex items-center gap-2">
+        {/* One width for the material chip, files or none, so the main button lines up on every card. */}
+        {mods.length > 0 ? (
+          <button type="button" onClick={(e) => { e.stopPropagation(); onMaterial(); }} aria-haspopup="dialog" aria-label={`${optional ? "Optional" : "Required"} material: ${read} of ${mods.length} read`}
+            className={cn("flex h-9 w-[104px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-micro font-extrabold", optional ? "bg-sun-bg text-warn" : "bg-tint text-brand-deep")}>
+            <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />{mods.length} · {optional ? "Optional" : "Required"}
+          </button>
+        ) : (
+          <span className="flex h-9 w-[104px] shrink-0 items-center justify-center gap-1 rounded-full bg-subtle px-2 text-micro font-bold text-ink-3">
+            <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />No material
+          </span>
+        )}
+        <button type="button" disabled={cta.disabled} onClick={(e) => { e.stopPropagation(); go(); }}
+          className="focus-ring flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-cta px-3.5 text-caption font-extrabold text-white transition-transform active:scale-95 disabled:bg-subtle disabled:text-ink-3">
+          {cta.disabled ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : cta.node?.kind === "screen" ? <Phone className="size-3.5 shrink-0" aria-hidden="true" /> : /material/i.test(cta.label) ? <BookOpen className="size-3.5 shrink-0" aria-hidden="true" /> : <Play className="size-3.5 shrink-0 fill-current" aria-hidden="true" />}
+          <span className="truncate">{cta.label}</span>
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The Practice tab's card: the practice at a glance (progress, name, its drug or area, how many objectives and files,
+ * where it stands), and a footer inside the card naming the next step with one button to take it.
+ * The card opens the practice; the footer's button runs the step.
+ */
+export function PracticeListCard({ item: { p, c, pct }, onOpen, onMaterial, onPick }: {
+  item: TrainingItem; onOpen: () => void; onMaterial: () => void; onPick: (node: PathNode) => boolean;
+}) {
+  const ctx = useNodeCtx();
+  const router = useRouter();
+  const st = statusOf(p);
+  const b = buildNodes(c, p, ctx);
+  const cta = ctaFor(c, p, b);
+  const mods = pathModules(p, c);
+  const optional = materialOptional(c, p);
+  const obs = b.nodes.filter((n) => n.kind === "ob").length;
+  const now = b.cur >= 0 ? b.nodes[b.cur] : undefined;
+  const go = () => { if (cta.disabled) return; if (cta.node && onPick(cta.node)) return; const href = cta.href ?? cta.node?.href; if (href) router.push(href); };
+  const cert = p.state === "certified";
+  /* The button's words: start the screening call, then continue whatever is next, until it's done and dusted. */
+  const action: { label: string; cls: string; icon: React.ReactNode } = cert
+    ? { label: "Done and dusted!", cls: "bg-sage-bg text-ok", icon: <Trophy className="size-4 shrink-0" aria-hidden="true" /> }
+    : cta.disabled ? { label: cta.label, cls: "bg-subtle text-ink-3", icon: <Clock className="size-4 shrink-0" aria-hidden="true" /> }
+    : now?.kind === "screen" ? { label: `${p.screeningPart?.length ? "Continue" : "Start"} Screening Call`, cls: "bg-brand text-white", icon: <Phone className="size-4 shrink-0" aria-hidden="true" /> }
+    : { label: now?.kind === "files" ? "Continue Read Materials" : now?.kind === "ob" ? `${now.look === "final" && now.retry ? "Retry" : "Continue"} Objective ${now.n} ${now.look === "final" ? "Assessment" : "Practice"}` : now?.kind === "cert" ? "Continue to Complete" : cta.label,
+        cls: "bg-cta text-white", icon: now?.kind === "files" ? <BookOpen className="size-4 shrink-0" aria-hidden="true" /> : <Play className="size-4 shrink-0 fill-current" aria-hidden="true" /> };
+  const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-bold";
+  return (
+    <div data-card={p.id} className={cn("overflow-hidden rounded-[22px] bg-card ring-1", st.late ? "ring-danger-line" : "ring-hair")}>
+      <div role="link" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === "Enter") onOpen(); }} className="focus-ring flex w-full cursor-pointer items-start gap-3 px-3.5 pb-3 pt-3.5 text-left">
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="text-body-lg font-extrabold leading-tight text-ink">{c.title}</span>
+          <span className="flex flex-wrap items-center gap-1">
+            {(c.tags ?? []).map((t) => <span key={t} className={cn(chip, "bg-subtle text-ink-2")}>{t}</span>)}
+            {obs > 0 && <span className={cn(chip, "bg-subtle text-ink-2")}><Flag className="size-3" aria-hidden="true" />{obs} objective{obs === 1 ? "" : "s"}</span>}
+            {mods.length > 0 && (
+              <span role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${optional ? "Optional" : "Required"} material: ${mods.length} files`}
+                onClick={(e) => { e.stopPropagation(); onMaterial(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onMaterial(); } }}
+                className={cn(chip, "cursor-pointer", optional ? "bg-sun-bg text-warn" : "bg-tint text-brand-deep")}>
+                <Paperclip className="size-3" aria-hidden="true" />{mods.length} file{mods.length === 1 ? "" : "s"}{optional ? "" : " · required"}
+              </span>
+            )}
+          </span>
+          <span className={cn("flex items-center gap-1 text-caption font-bold", st.late ? "text-danger" : "text-ink-3")}>
+            {st.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" />}{st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text}
+          </span>
+        </span>
+        <svg width="46" height="46" viewBox="0 0 46 46" className="shrink-0 text-ink" aria-label={`${pct}% complete`} role="img">
+          <circle cx="23" cy="23" r="19" fill="none" stroke="#EDE5DF" strokeWidth="5" />
+          <circle cx="23" cy="23" r="19" fill="none" stroke="var(--color-brand)" strokeWidth="5" strokeLinecap="round" strokeDasharray={2 * Math.PI * 19} strokeDashoffset={2 * Math.PI * 19 * (1 - pct / 100)} transform="rotate(-90 23 23)" />
+          <text x="23" y="27" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">{pct}%</text>
+        </svg>
+      </div>
+      {/* One full-width button says what's next and takes it. Its colour says where you are: start (orange), continue (brown), done (green). */}
+      <div className="px-3.5 pb-3.5 pt-1">
+        <button type="button" onClick={cert ? onOpen : go} disabled={cta.disabled} aria-label={action.label}
+          className={cn("focus-ring flex h-11 w-full min-w-0 items-center justify-center gap-2 rounded-full px-4 text-body font-extrabold transition-transform active:scale-[.98] disabled:active:scale-100", action.cls)}>
+          {action.icon}<span className="truncate">{action.label}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Home's top: a pinned row of compact practice cards, all one height, side by side. Front: name, % complete, the
  * optional material (when there is any) and the next-step button. Tap the card in view to open its details below
@@ -720,59 +864,19 @@ export function PracticeCards({ items, selected, onSelect, onPick, onMaterial }:
   return (
     <div className="flex flex-col">
       <div ref={row} onScroll={onRowScroll} className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Your practices">
-        {items.map(({ p, c, pct }) => {
-          const on = p.id === selected;
-          const st = statusOf(p);
-          const b = buildNodes(c, p, ctx);
-          const cta = ctaFor(c, p, b);
-          const optional = materialOptional(c, p);
-          const mods = pathModules(p, c);
-          const read = mods.length ? pathProgress(p, c).modulesDone : 0;
-          const go = () => { if (cta.disabled) return; if (cta.node && onPick(cta.node)) return; const href = cta.href ?? cta.node?.href; if (href) router.push(href); };
+        {items.map((it) => {
+          const on = it.p.id === selected;
           return (
-            <div key={p.id} data-card={p.id} role="tab" aria-selected={on} aria-expanded={on ? open : undefined} tabIndex={0}
-              onClick={() => (on ? setOpen(!open) : (setOpen(false), onSelect(p.id)))}
-              className={cn("flex h-[112px] w-[86%] max-w-[350px] shrink-0 cursor-pointer snap-center flex-col justify-between rounded-[22px] bg-card px-3.5 py-3 transition-shadow", on ? "shadow-[0_10px_24px_-14px_rgba(79,52,34,.7)] ring-2 ring-ink" : "ring-1 ring-hair")}>
-              {/* Progress ring, the name, and where it stands */}
-              <span className="flex items-center gap-3">
-                <svg width="46" height="46" viewBox="0 0 46 46" className="shrink-0 text-ink" aria-label={`${pct}% complete`} role="img">
-                  <circle cx="23" cy="23" r="19" fill="none" stroke="#EDE5DF" strokeWidth="5" />
-                  <circle cx="23" cy="23" r="19" fill="none" stroke="var(--color-brand)" strokeWidth="5" strokeLinecap="round" strokeDasharray={2 * Math.PI * 19} strokeDashoffset={2 * Math.PI * 19 * (1 - pct / 100)} transform="rotate(-90 23 23)" />
-                  <text x="23" y="27" textAnchor="middle" fontSize="11" fontWeight="800" fill="currentColor">{pct}%</text>
-                </svg>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-body-lg font-extrabold leading-tight text-ink">{c.title}</span>
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    {c.tags?.[0] && <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-micro font-bold text-ink-2">{c.tags[0]}</span>}
-                    <span className={cn("flex min-w-0 items-center gap-1 truncate text-caption font-bold", st.late ? "text-danger" : "text-ink-3")}>
-                      {st.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" />}<span className="truncate">{st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text}</span>
-                    </span>
-                  </span>
-                </span>
-                <ChevronDown className={cn("size-4 shrink-0 text-ink-4 transition-transform", on && open && "rotate-180")} aria-hidden="true" />
-              </span>
-              {/* The material (when any) and the next step, as a labelled button */}
-              <span className="flex items-center gap-2">
-                {mods.length > 0 && (
-                  <button type="button" onClick={(e) => { e.stopPropagation(); onMaterial(c.id); }} aria-haspopup="dialog" aria-label={`${optional ? "Optional" : "Required"} material: ${read} of ${mods.length} read`}
-                    className={cn("flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-micro font-extrabold", optional ? "bg-sun-bg text-warn" : "bg-tint text-brand-deep")}>
-                    <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />{mods.length} · {optional ? "Optional" : "Required"}
-                  </button>
-                )}
-                <button type="button" disabled={cta.disabled} onClick={(e) => { e.stopPropagation(); if (!on) onSelect(p.id); go(); }}
-                  className="focus-ring flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-cta px-3.5 text-caption font-extrabold text-white transition-transform active:scale-95 disabled:bg-subtle disabled:text-ink-3">
-                  {cta.disabled ? <Clock className="size-3.5 shrink-0" aria-hidden="true" /> : cta.node?.kind === "screen" ? <Phone className="size-3.5 shrink-0" aria-hidden="true" /> : /material/i.test(cta.label) ? <BookOpen className="size-3.5 shrink-0" aria-hidden="true" /> : <Play className="size-3.5 shrink-0 fill-current" aria-hidden="true" />}
-                  <span className="truncate">{cta.label}</span>
-                </button>
-              </span>
-            </div>
+            <PracticeCard key={it.p.id} item={it} on={on} open={on && open} onClick={() => (on ? setOpen(!open) : (setOpen(false), onSelect(it.p.id)))}
+              onMaterial={() => onMaterial(it.c.id)} onPick={(nd) => { if (!on) onSelect(it.p.id); return onPick(nd); }}
+              className={cn("h-[112px] w-[86%] max-w-[350px] shrink-0 snap-center", on ? "shadow-[0_10px_24px_-14px_rgba(79,52,34,.7)] ring-2 ring-ink" : "ring-1 ring-hair")} tab />
           );
         })}
       </div>
 
       {/* The card in view, opened: status, its material, its steps. */}
       {open && (
-        <div className="mb-2 flex max-h-[360px] flex-col gap-3 overflow-y-auto rounded-[22px] bg-card p-3.5 shadow-[0_10px_24px_-16px_rgba(79,52,34,.6)] ring-1 ring-hair">
+        <div className="mb-2 flex flex-col gap-3 rounded-[22px] bg-card p-3.5 shadow-[0_10px_24px_-16px_rgba(79,52,34,.6)] ring-1 ring-hair">
           <span className={cn("flex items-center gap-1.5 text-caption font-bold", curSt.late ? "text-danger" : "text-ink-3")}>
             {curSt.late && <span className="size-1.5 rounded-full bg-danger" />}{curSt.late && cur.p.dueAt ? `Overdue since ${fmtDate(cur.p.dueAt)}` : curSt.text}
           </span>

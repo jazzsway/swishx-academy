@@ -16,10 +16,11 @@ import { BottomActions } from "@/features/shell/bottom-actions";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Ring, EmptyState } from "@/components/patterns/academy";
-import { modulesOf, nextStepFor, pathDone, pathModules, pathProgress } from "./use-rep";
+import { modulesOf, nextStepFor, pathDone, pathModules, pathProgress, useRep } from "./use-rep";
 import { libraryCourses, unmetPrereqs } from "@/features/library/library-data";
 import { MediaSummary } from "./watch";
-import { BaselineCard, DirectJourney, PracticeCalls, PracticeOnlyNote } from "./course-extras";
+import { BaselineCard, DirectJourney, MaterialSheet, PracticeCalls, PracticeOnlyNote } from "./course-extras";
+import { PracticeListCard, practiceItems, type PathNode } from "./home-path";
 import { moduleCards } from "@/lib/short-form";
 import type { Course as CourseT, Module as ModuleT } from "@/data/types";
 import { noMaterial } from "@/lib/direct-material";
@@ -35,41 +36,42 @@ const TAG: Record<Progress["assignType"], { label: string; tone: "brand" | "defa
  * My learning: what's assigned to you (with due dates) and the Library of open courses you can take any time, for your team or for everyone.
  */
 export function RepLearn() {
-  const me = useMe();
-  const s = useApp();
   /* Arriving from Home's "Browse all" (#library): bring the Library section into view. */
   useEffect(() => {
     if (window.location.hash !== "#library") return;
     const t = setTimeout(() => document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
     return () => clearTimeout(t);
   }, []);
-  const mine = s.progress.filter((p) => p.userId === me.id);
-  const courseOf = (p: Progress) => s.courses.find((x) => x.id === p.courseId)!;
-  const due = (p: Progress) => (isOverdue(p) ? "0" : p.dueAt ?? "9999");
-  /* Trainings built from the team's own material lead the list, then by due date. */
-  const assigned = mine.filter((p) => p.assignType !== "self" && p.state !== "certified")
-    .sort((a, b) => Number(courseOf(b).origin === "direct") - Number(courseOf(a).origin === "direct") || due(a).localeCompare(due(b)));
-  /* v1-hidden: const certified = mine.filter((p) => p.state === "certified"); */
-  const overdue = assigned.filter(isOverdue).length;
-  const nextDue = assigned.find((p) => p.dueAt && !isOverdue(p));
+  const router = useRouter();
+  const { active, courseOf } = useRep();
+  /* The same practices, in the same order, as the cards on Home. */
+  const items = practiceItems(active, courseOf);
+  /* A card's next step opens its sheet right here (screening, or an objective), as on Home. */
+  const [sheet, setSheet] = useState<{ cid: string; screen: boolean; ob: string | null } | null>(null);
+  const [materialOf, setMaterialOf] = useState<string | null>(null);
+  const pick = (node: PathNode) => {
+    const cid = node.href.match(/\/rep\/course\/([^/?#]+)/)?.[1];
+    if (!cid) return false;
+    if (node.kind === "screen" && node.look !== "done") { setSheet({ cid, screen: true, ob: null }); return true; }
+    if (node.kind === "ob") { setSheet({ cid, screen: false, ob: node.key }); return true; }
+    return false;
+  };
 
   /* v1-hidden: the Library lived here as a section; it's its own page now (/rep/library), linked below and from Home. */
   return (
     <div className="flex flex-col gap-5 px-4 pb-6 pt-5">
-      <div className="flex flex-col gap-1">
-        <Text as="h1" size="hero" weight="extrabold" tracking="tight">Practice</Text>
-        <Text size="body" tone={overdue ? "danger" : "subtle"}>
-          {assigned.length ? `${assigned.length} to finish${overdue ? ` · ${overdue} overdue` : nextDue ? ` · next due ${fmtDate(nextDue.dueAt)}` : ""}` : "Nothing assigned right now."}
-        </Text>
-      </div>
+      <Text as="h1" size="hero" weight="extrabold" tracking="tight">Practice</Text>
 
-      {assigned.length > 0 && (
-        <section className="flex flex-col gap-2.5" aria-labelledby="assigned-h">
-          {/* One heading is enough: the page title and its summary line say what this list is. */}
-          <Text as="h2" id="assigned-h" className="sr-only">Assigned to you</Text>
-          {assigned.map((p) => <CourseRow key={p.id} p={p} c={courseOf(p)} tag={TAG[p.assignType]} />)}
+      {items.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="assigned-h">
+          <Text as="h2" id="assigned-h" size="title" weight="bold">Assigned to you</Text>
+          {items.map((it) => (
+            <PracticeListCard key={it.p.id} item={it} onOpen={() => router.push(`/rep/course/${it.c.id}`)} onMaterial={() => setMaterialOf(it.c.id)} onPick={pick} />
+          ))}
         </section>
-      )}
+      ) : <Text size="body" tone="subtle">Nothing assigned right now.</Text>}
+      {materialOf && (() => { const it = items.find((x) => x.c.id === materialOf); return it ? <MaterialSheet c={it.c} p={it.p} open onClose={() => setMaterialOf(null)} /> : null; })()}
+      {sheet && (() => { const it = items.find((x) => x.c.id === sheet.cid); return it ? <DirectJourney c={it.c} p={it.p} sheets={{ screen: sheet.screen, ob: sheet.ob, close: () => setSheet(null) }} /> : null; })()}
 
       {/* v1-hidden: Certified courses. They live under Me.
       {certified.length > 0 && (
