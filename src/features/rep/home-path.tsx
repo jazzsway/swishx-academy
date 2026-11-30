@@ -83,7 +83,7 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
     else if (o.state === "waiting") nodes.push({ ...base_, look: "wait", eyebrow: `Objective ${k + 1}`, sub: `Retry from ${when}` });
     else if (o.state === "out") nodes.push({ ...base_, look: "out", eyebrow: `Objective ${k + 1}`, sub: "No tries left" });
     else if (finalOpen) nodes.push({ ...base_, look: "final", retry: o.state === "retry", eyebrow: `Objective ${k + 1}`, sub: `Final open · ${o.triesLeft} ${o.triesLeft === 1 ? "try" : "tries"}`, subTone: "text-[#5B47C2]" });
-    else nodes.push({ ...base_, look: "open", eyebrow: `Objective ${k + 1}`, sub: cov.covered ? `${cov.covered}/${cov.total} rehearsed` : `${cov.total} situation${cov.total === 1 ? "" : "s"}` });
+    else nodes.push({ ...base_, look: "open", eyebrow: `Objective ${k + 1}`, sub: cov.covered ? `${cov.pct}% covered` : "Ready to start" });
   });
   nodes.push({ key: "cert", kind: "cert", look: certified ? "certDone" : "cert", eyebrow: certified ? "Done" : "Finish", title: certified ? "Completed" : "Complete", sub: certified ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : "When all objectives pass", subTone: certified ? "text-[#4E6B22]" : undefined, href: certified ? "/rep/me" : plan?.allPassed ? `${base}/attest` : base });
 
@@ -256,7 +256,7 @@ function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x
           {node.star && node.look !== "done" && <span className="absolute -right-[7px] -top-[7px] grid size-6 place-items-center rounded-full bg-[#F2B33D] shadow-[0_2px_0_#C98A16,0_4px_10px_rgba(150,95,10,.4)]"><svg viewBox="0 0 24 24" className="size-3" fill="#fff" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg></span>}
         </span>
         {big && node.kind === "ob" && node.look === "now" && node.total ? (
-          <span className="absolute -right-1.5 bottom-2 flex h-[22px] items-center rounded-full bg-card px-2 text-micro font-extrabold text-brand-deep shadow-[0_3px_8px_rgba(79,52,34,.25)]">{node.covered}/{node.total}</span>
+          <span className="absolute -right-1.5 bottom-2 flex h-[22px] items-center rounded-full bg-card px-2 text-micro font-extrabold text-brand-deep shadow-[0_3px_8px_rgba(79,52,34,.25)]">{Math.round(((node.covered ?? 0) / Math.max(1, node.total ?? 1)) * 100)}%</span>
         ) : null}
       </Link>
       {/* Only the stop to do now gets the full card; the rest keep a one-line tag. Tap any stop for its details. */}
@@ -265,6 +265,7 @@ function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x
           node.look === "done" ? "text-ink-4" : node.look === "certDone" ? "text-[#4E6B22]" : node.look === "final" ? "text-[#5B47C2]" : node.look === "wait" || node.look === "out" || node.look === "locked" ? "text-ink-4" : small ? "text-[#B5461A]" : "text-ink-2")}
           style={onRight ? { left: x + reach - 6, top: y + 2 } : { right: w - x + reach - 6, top: y + 2 }}>
           {shortName(node)}
+          {node.kind === "ob" && node.look === "open" && <span className={cn("font-bold", node.covered ? "text-brand-deep" : "text-[#4E6B22]")}>· {node.sub}</span>}
         </Link>
       ) : (
         <div className={cn("path-tag z-[6] -translate-y-1/2", onRight ? "text-left" : "items-end text-right")}
@@ -417,7 +418,6 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
               <g key={`gates-${s.p.id}`}>
                 {s.pts[0] && (() => { const g = gateAndSide(s, w); return <>
                   {/* A dotted trail from the START gate to the optional material: a side quest, off the road. */}
-                  {s.side && <path d={`M${s.pts[0].x + 50} ${g.gateTop + 18} Q ${(s.pts[0].x + 50 + g.side.x) / 2} ${g.gateTop + 46} ${g.side.x - 24} ${g.side.y}`} fill="none" stroke="#E3B9A3" strokeWidth={3} strokeLinecap="round" strokeDasharray="1 7" />}
                   <Gate x={s.pts[0].x} y={g.gateTop} label="START" color="#2E9E4F" />
                 </>; })()}
                 {ci >= 0 && <Gate x={s.pts[ci].x} y={s.pts[ci].y - 82} label="FINISH" color="#D62839" />}
@@ -439,7 +439,7 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
                 bubble={node.kind === "cert" || i === 0 ? undefined : s.p.id === shown?.p.id ? "You're here" : s.p.state === "not_started" ? "Start here" : "Up next"} />
             ))}
             {/* Optional material: top right, level with the START gate, clear of every stop and its card. */}
-            {s.side && s.pts[0] && (() => { const g = gateAndSide(s, w); return <SidePoint node={s.side} x={g.side.x} y={g.side.y} onPick={onPick} />; })()}
+            {/* v1-hidden: the optional-material point beside the road; material lives on the practice card's chip. */}
           </div>
         ))}
 
@@ -742,8 +742,11 @@ export function PracticeCards({ items, selected, onSelect, onPick, onMaterial }:
                 </svg>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-body-lg font-extrabold leading-tight text-ink">{c.title}</span>
-                  <span className={cn("flex items-center gap-1 truncate text-caption font-bold", st.late ? "text-danger" : "text-ink-3")}>
-                    {st.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" />}{st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {c.tags?.[0] && <span className="shrink-0 rounded-full bg-subtle px-2 py-0.5 text-micro font-bold text-ink-2">{c.tags[0]}</span>}
+                    <span className={cn("flex min-w-0 items-center gap-1 truncate text-caption font-bold", st.late ? "text-danger" : "text-ink-3")}>
+                      {st.late && <span className="size-1.5 shrink-0 rounded-full bg-danger" />}<span className="truncate">{st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text}</span>
+                    </span>
                   </span>
                 </span>
                 <ChevronDown className={cn("size-4 shrink-0 text-ink-4 transition-transform", on && open && "rotate-180")} aria-hidden="true" />
