@@ -100,9 +100,20 @@ function cohort(c: Course, people: User[], base: Base, mix: { cert: number; call
   });
 }
 
+/**
+ * Reps to switch to in the demo besides Priya, one per Home case: first day (practices assigned, not started,
+ * onboarding still to do), nothing assigned, and everything assigned done. Kept out of the cohorts.
+ */
+export const DEMO_REPS: { id: string; name: string; territory: string; onboarded: boolean; blurb: string }[] = [
+  { id: "u-noah", name: "Noah Kim", territory: "Hartford", onboarded: false, blurb: "First day: practices assigned, onboarding next" },
+  { id: "u-ella", name: "Ella Moreno", territory: "Providence", onboarded: true, blurb: "Nothing assigned right now" },
+  { id: "u-sam", name: "Sam Okafor", territory: "Worcester", onboarded: true, blurb: "Everything assigned is done and certified" },
+];
+const DEMO_IDS = new Set(DEMO_REPS.map((x) => x.id));
+
 export function directProgress(courses: Course[], users: User[]): Progress[] {
   const c = (id: string) => courses.find((x) => x.id === id)!;
-  const reps = users.filter((u) => u.roles.includes("rep") && u.id !== "u-priya");
+  const reps = users.filter((u) => u.roles.includes("rep") && u.id !== "u-priya" && !DEMO_IDS.has(u.id));
   const imm = reps.filter((u) => u.divisionId === "div-imm");
   const cm = reps.filter((u) => u.divisionId === "div-cm");
   const priya = users.find((u) => u.id === "u-priya")!;
@@ -116,7 +127,6 @@ export function directProgress(courses: Course[], users: User[]): Progress[] {
   out.push(...cohort(c("c-lumora-drills"), imm.slice(40, 90), { assignedAt: "2026-10-23", assignType: "recommended" }, { cert: 0.3, calls: 0.15, learn: 0 }));
   out.push(...cohort(c("c-arthelis"), imm, { assignedAt: "2026-09-28", dueAt: "2026-10-26", assignType: "required" }, { cert: 0.82, calls: 0.08, learn: 0.04 }));
   out.push(...cohort(c("c-ae-refresher"), [...reps, ...users.filter((u) => u.roles.includes("manager"))], { assignedAt: "2025-11-01", dueAt: "2025-11-30", assignType: "default" }, { cert: 0.93, calls: 0.03, learn: 0.02 }));
-  out.push(...cohort(c("c-cardexa-label"), cm, { assignedAt: "2026-10-28", dueAt: "2026-11-25", assignType: "required" }, { cert: 0.48, calls: 0.18, learn: 0.18 }));
   /* A few reps picked Colivant up from the Library themselves. */
   out.push(...imm.filter((u) => u.regionId !== "reg-central").filter((_, i) => i % 29 === 4).slice(0, 4).map((u, i) => row(c("c-colivant"), u, i % 2 ? "learn" : "cert", i + 11, { assignedAt: day("2026-10-20", i * 3), assignType: "self" })));
 
@@ -124,20 +134,30 @@ export function directProgress(courses: Course[], users: User[]): Progress[] {
   out.push(
     /* Assigned this week, not started. Leads her list. */
     row(c("c-switch"), priya, "none", 1, { assignedAt: "2026-11-05", dueAt: "2026-11-20", assignType: "required" }),
-    /* Overdue, screened, mid-assessments: one objective passed, one to retry. */
-    row(c("c-callcheck"), priya, "learn", 2, { assignedAt: "2026-10-21", dueAt: "2026-11-04", assignType: "required" }, {
-      state: "assessment", scenarioRuns: runs(c("c-callcheck"), "2026-10-27", ["pass", "fail"], 2), minutesSpent: 22,
-    }),
+    /* Overdue and not started yet: the screening call is still her first step. */
+    row(c("c-callcheck"), priya, "none", 2, { assignedAt: "2026-10-21", dueAt: "2026-11-04", assignType: "required" }),
     /* Screened, part-way through the mandatory material. */
     row(c("c-fieldkit"), priya, "learn", 4, { assignedAt: "2026-11-02", dueAt: "2026-12-06", assignType: "required" }),
-    /* Picked it herself from the Library, screened, one file in. */
-    row(c("c-colivant"), priya, "learn", 5, { assignedAt: "2026-11-03", assignType: "self" }),
+    /* Recommended by her trainer, screened, one file in. */
+    row(c("c-colivant"), priya, "learn", 5, { assignedAt: "2026-11-03", assignType: "recommended" }),
     /* Recommended by her trainer, no due date, not started. */
     row(c("c-lumora-drills"), priya, "none", 6, { assignedAt: "2026-11-04", assignType: "recommended" }),
     /* Completed: certified on every objective. */
     row(c("c-arthelis"), priya, "cert", 7, { assignedAt: "2026-09-28", dueAt: "2026-10-26", assignType: "required" }),
     /* Certified a year ago; the certificate runs out on 18 Nov. */
     { ...row(c("c-ae-refresher"), priya, "cert", 8, { assignedAt: "2025-11-01", dueAt: "2025-11-30", assignType: "default" }), certifiedAt: "2025-11-18", certExpiresAt: "2026-11-18" },
+  );
+  /* ── The other demo reps: one Home case each ── */
+  const who = (id: string) => users.find((u) => u.id === id);
+  const noah = who("u-noah"), sam = who("u-sam");
+  if (noah) out.push(
+    row(c("c-switch"), noah, "none", 21, { assignedAt: "2026-11-05", dueAt: "2026-11-20", assignType: "required" }),
+    row(c("c-fieldkit"), noah, "none", 22, { assignedAt: "2026-11-05", dueAt: "2026-12-06", assignType: "required" }),
+  );
+  if (sam) out.push(
+    row(c("c-switch"), sam, "cert", 23, { assignedAt: "2026-10-20", dueAt: "2026-11-20", assignType: "required" }),
+    row(c("c-arthelis"), sam, "cert", 24, { assignedAt: "2026-09-28", dueAt: "2026-10-26", assignType: "required" }),
+    row(c("c-ae-refresher"), sam, "cert", 25, { assignedAt: "2026-10-01", dueAt: "2026-10-30", assignType: "default" }),
   );
   return out;
 }

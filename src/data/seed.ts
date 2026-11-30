@@ -3,7 +3,7 @@ import type {
 } from "./types";
 import { COMPETENCIES, DISTRICTS, REGIONS } from "./org";
 import { SWISHX_WRITTEN, seedCourses } from "./courses";
-import { directProgress } from "./direct-progress";
+import { DEMO_REPS, directProgress } from "./direct-progress";
 import { PRIYA_PRACTICE } from "./practice-seed";
 import { buildPath } from "@/lib/learning";
 
@@ -88,6 +88,10 @@ export function seed(): SeedState {
       });
     }
   }
+
+  /* The demo's other reps (see DEMO_REPS), on Priya's team. */
+  const priyaU = users.find((u) => u.id === "u-priya")!;
+  for (const d of DEMO_REPS) users.push({ ...priyaU, id: d.id, name: d.name, first: d.name.split(" ")[0], initials: initials(d.name), email: email(d.name), territory: d.territory, hireDate: d.onboarded ? "2023-05-15" : "2026-11-03" });
 
   const courses = seedCourses();
   const lumora = courses.find((c) => c.id === "c-lumora-launch")!; // v1-hidden: SwishX-written
@@ -221,7 +225,7 @@ export function seed(): SeedState {
     const pAd = progress.find((x) => x.userId === "u-priya" && x.courseId === "c-ad101")!;
     Object.assign(pAd, {
       assignedAt: "2026-10-27", dueAt: "2026-11-17", startedAt: "2026-10-29", minutesSpent: 7,
-      path: { kind: "full", moduleIds: ["ad1", "ad2", "ad3"], reasons: { ad1: "Full training", ad2: "Full training", ad3: "Full training" }, testedOut: [], builtAt: "2026-10-29" },
+      path: { kind: "full", moduleIds: ["ad1", "ad2", "ad3"], reasons: { ad1: "Full practice", ad2: "Full practice", ad3: "Full practice" }, testedOut: [], builtAt: "2026-10-29" },
       completedBlocks: ["ad1-b1", "ad1-b2"],
     });
 
@@ -310,8 +314,8 @@ export function seed(): SeedState {
   ];
 
   const notifications: Notification[] = [
-    { id: "n1", userId: "u-priya", at: "2026-11-05T08:00:00", title: "New required training", body: "Psorivex switch conversations is due 20 Nov.", href: "/rep/course/c-switch", read: false },
-    { id: "n5", userId: "u-priya", at: "2026-11-05T09:00:00", title: "Overdue", body: "Lumora call check was due 4 Nov. One assessment to retry.", href: "/rep/course/c-callcheck", read: false },
+    { id: "n1", userId: "u-priya", at: "2026-11-05T08:00:00", title: "New required practice", body: "Psorivex switch conversations is due 20 Nov.", href: "/rep/course/c-switch", read: false },
+    { id: "n5", userId: "u-priya", at: "2026-11-05T09:00:00", title: "Overdue", body: "Lumora call check was due 4 Nov. You haven't started it yet.", href: "/rep/course/c-callcheck", read: false },
     { id: "n6", userId: "u-priya", at: "2026-11-04T09:00:00", title: "Certificate expiring", body: "Adverse event reporting refresher expires 18 Nov. Retake it to stay certified.", href: "/rep/course/c-ae-refresher", read: false },
     { id: "n7", userId: "u-priya", at: "2026-10-14T16:20:00", title: "You're certified", body: "Arthelis safety essentials. It's on your record.", href: "/rep/me", read: true },
     { id: "n2", userId: "u-david", at: "2026-11-04T10:12:00", title: "Overdue on your team", body: "3 reps are past the due date on Lumora call check.", href: "/manager", read: false },

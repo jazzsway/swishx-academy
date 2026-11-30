@@ -138,7 +138,7 @@ export function RoleplaySetup() {
         <div className="squircle flex flex-col items-center gap-3 rounded-card border border-dashed border-hair-3 bg-card px-6 py-14 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-tint text-brand-deep"><Mic className="size-6" aria-hidden="true" /></span>
           <Text as="h1" size="title" weight="bold">No roleplay actors yet</Text>
-          <Text size="body" tone="muted" className="max-w-[440px]">Ask the agent on the right to add one, for example a screening doctor and a final-assessment doctor. It drafts each from {course.roleplaySourceIds?.length ? "your roleplay documents" : "the training's files"}.</Text>
+          <Text size="body" tone="muted" className="max-w-[440px]">Ask the agent on the right to add one, for example a screening doctor and a final-assessment doctor. It drafts each from {course.roleplaySourceIds?.length ? "your roleplay documents" : "the practice's files"}.</Text>
         </div>
         {chat}
       </>
@@ -150,7 +150,7 @@ export function RoleplaySetup() {
   const canEdit = editable && !!sc.custom;
   const inCall = () => true;
   /* What each objection is in: a screening actor's are all in screening; a final actor's are in practice too, unless held back. */
-  const callsOf = (o: Objection) => direct ? [o.finalOnly ? "Not in screening" : "Every call"] : roles.screening ? ["Screening"] : roles.final ? (o.finalOnly ? ["Final only · not in practice"] : ["Final", "Practice"]) : [];
+  const callsOf = (o: Objection) => direct ? [o.finalOnly ? "Not in screening" : "Every call"] : roles.screening ? ["Screening"] : roles.final ? (o.finalOnly ? ["Final only · not in rehearsals"] : ["Final", "Rehearsals"]) : [];
   const isSel = (f: CallFocus) => !!selected && keyOf(selected) === keyOf(f);
   const flashing = (f: CallFocus) => flash.keys.includes(keyOf(f));
   const pick = (f: CallFocus) => setSelected(isSel(f) ? null : f);
@@ -177,7 +177,7 @@ export function RoleplaySetup() {
             <div className="flex flex-wrap items-center gap-2">
               <Text as="h1" size="display" weight="extrabold" tracking="tight">{sc.persona.name}</Text>
               {roles.final && <span className="rounded-chip bg-brand px-2.5 py-1 text-caption font-bold text-white">Final assessment</span>}
-              {roles.final && roles.practice && <span className="rounded-chip bg-tint px-2.5 py-1 text-caption font-bold text-brand-deep">Reps can practise it</span>}
+              {roles.final && roles.practice && <span className="rounded-chip bg-tint px-2.5 py-1 text-caption font-bold text-brand-deep">Reps can rehearse it</span>}
               {roles.screening && <span className="rounded-chip bg-info-bg px-2.5 py-1 text-caption font-bold text-info">Screening call · sets the baseline</span>}
               {!sc.custom && <Chip size="sm" iconLeft={<Lock className="size-3" aria-hidden="true" />}>Approved package</Chip>}
             </div>
@@ -200,7 +200,7 @@ export function RoleplaySetup() {
       {!sc.custom && editable && (
         <div className="squircle flex flex-wrap items-center gap-3 rounded-panel border border-hair bg-card px-4 py-3">
           <Lock className="size-4 text-ink-3" aria-hidden="true" />
-          <Text size="body" tone="muted" className="min-w-0 flex-1">This doctor ships with the product&apos;s approved roleplay package, so it&apos;s read-only. Make the training its own copy to change it by chat.</Text>
+          <Text size="body" tone="muted" className="min-w-0 flex-1">This doctor ships with the product&apos;s approved roleplay package, so it&apos;s read-only. Make the practice its own copy to change it by chat.</Text>
           <Button size="sm" variant="secondary" onClick={() => makeCopy(sc)}>Make an editable copy</Button>
         </div>
       )}
@@ -225,7 +225,7 @@ export function RoleplaySetup() {
       {editable && sc.custom && (
         confirmRemove
           ? <div className="squircle flex flex-wrap items-center gap-3 rounded-panel border border-danger-line bg-danger-bg p-3">
-              <Text size="body" weight="semibold" tone="danger" className="flex-1">Remove {sc.persona.name} from this training?</Text>
+              <Text size="body" weight="semibold" tone="danger" className="flex-1">Remove {sc.persona.name} from this practice?</Text>
               <Button size="sm" variant="danger" onClick={() => { removeScenario(sc.id); router.replace(`${base}/roleplay`); }}>Remove</Button>
               <Button size="sm" variant="secondary" onClick={() => setConfirmRemove(false)}>Keep</Button>
             </div>
@@ -545,10 +545,10 @@ function RoleplayChat({ sc, course, autoDraft, attached, onDetach, onEdited, onC
   const docs = sc?.custom?.sourceIds.length ?? 0;
   const [turns, setTurns] = useState<Turn[]>(() => [{
     id: "hello", from: "ai",
-    text: !sc ? "This training has no roleplay yet. I'll draft the final-assessment roleplay" + (course.settings.screening ? ", and a screening one," : "") + " from your documents."
+    text: !sc ? "This practice has no roleplay yet. I'll draft the final-assessment roleplay" + (course.settings.screening ? ", and a screening one," : "") + " from your documents."
       : !sc.custom ? `${sc.persona.name} comes from the product's approved roleplay package, so I can't change it. Make an editable copy and I'll reshape it however you like.`
       : direct ? `Tell me how to change “${sc.title}”: ${sc.persona.name}'s lines, the objections, or how tough the call is. Select a step in the list or diagram to change just that part. To add another scenario, describe it.`
-      : fresh ? `I drafted ${sc.persona.name}'s call from ${docs ? `your ${docs} roleplay ${docs === 1 ? "document" : "documents"}` : "the training's files"}: ${sc.custom.objections.length} objections, a ${sc.rubric.length}-part rubric${sc.custom.sellingModelId ? " from your selling model" : ""}, and ${sc.custom.prohibited.length} never-say rules. Tell me what to change, or select a step and add it here.`
+      : fresh ? `I drafted ${sc.persona.name}'s call from ${docs ? `your ${docs} roleplay ${docs === 1 ? "document" : "documents"}` : "the practice's files"}: ${sc.custom.objections.length} objections, a ${sc.rubric.length}-part rubric${sc.custom.sellingModelId ? " from your selling model" : ""}, and ${sc.custom.prohibited.length} never-say rules. Tell me what to change, or select a step and add it here.`
       : `Tell me how to change ${sc.persona.name}'s call. Select a step in the diagram or list to change just that part.`,
   }]);
   const [text, setText] = useState("");
@@ -583,7 +583,7 @@ function RoleplayChat({ sc, course, autoDraft, attached, onDetach, onEdited, onC
     const missing = missingRoles(c0);
     const want: Role | undefined = /screen/.test(l) ? "screening" : /final|assess/.test(l) ? "final" : missing[0];
     if (!want || !missing.includes(want)) {
-      setTurns((t) => [...t, { id: `u${Date.now()}`, from: "you", text: prompt }, { id: `a${Date.now()}`, from: "ai", text: !missing.length ? "This training already has its roleplays: the final assessment" + (c0.settings.screening ? " and the screening call." : ". Turn screening on in the rep journey to add a screening call.") : `This training already has a ${want === "screening" ? "screening" : "final-assessment"} roleplay. Tell me what to change in it instead.` }]);
+      setTurns((t) => [...t, { id: `u${Date.now()}`, from: "you", text: prompt }, { id: `a${Date.now()}`, from: "ai", text: !missing.length ? "This practice already has its roleplays: the final assessment" + (c0.settings.screening ? " and the screening call." : ". Turn screening on in the rep journey to add a screening call.") : `This practice already has a ${want === "screening" ? "screening" : "final-assessment"} roleplay. Tell me what to change in it instead.` }]);
       setText("");
       return;
     }
@@ -604,8 +604,8 @@ function RoleplayChat({ sc, course, autoDraft, attached, onDetach, onEdited, onC
       saveScenario(d, { practice: role === "final", final: role === "final" });
       if (role === "screening") updateSettings(course.id, { screening: true, screeningCall: true, screeningScenarioId: d.id, baseline: true });
       setDrafting(null);
-      const what = role === "screening" ? "the screening call" : "the final assessment (reps can practise it too)";
-      setTurns((t) => t.map((x) => (x.id === id ? { ...x, steps: undefined, text: `Added ${name}, used for ${what}. Their call is open now: 3 objections, the same scorecard, and the training's never-say rules. Tell me what to change.`, opens: d.id } : x)));
+      const what = role === "screening" ? "the screening call" : "the final assessment (reps can rehearse it too)";
+      setTurns((t) => t.map((x) => (x.id === id ? { ...x, steps: undefined, text: `Added ${name}, used for ${what}. Their call is open now: 3 objections, the same scorecard, and the practice's never-say rules. Tell me what to change.`, opens: d.id } : x)));
       router.push(`/trainer/courses/${course.id}/roleplay?sc=${d.id}`);
     };
     window.setTimeout(tick, 700);
@@ -717,7 +717,7 @@ function HowItWorks({ sc, course, roles, canEdit, flash, onChat, onPreview }: {
     ["Variety", variety],
     ["Voice", `${cfg.voice.gender === "male" ? "Male" : "Female"}, ${cfg.voice.accent}, ${cfg.voice.pace} pace`],
     ["Language", cfg.language],
-    ["Help", roles.screening ? "None: screening is a clean first call" : "Assisted prompts in practice; never in the final call"],
+    ["Help", roles.screening ? "None: screening is a clean first call" : "Assisted prompts in rehearsals; never in the final call"],
     ["Scoring", roles.screening ? "Scored · sets the rep's baseline, doesn't count toward passing" : `Pass ${st.passRoleplay} · ${st.attempts} attempts · ${st.cooldownHours} h between attempts`],
   ];
   return (

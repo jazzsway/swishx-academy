@@ -51,7 +51,7 @@ export function AdminOrganisation() {
     <div className="flex max-w-[960px] flex-col gap-6">
       <Intro description="Your company's Academy: identity, structure and integrations." />
       <div className="grid gap-4 sm:grid-cols-4">
-        {[["People", s.users.length], ["Field reps", reps], ["Districts", s.districts.length], ["Trainings", s.courses.length]].map(([k, v]) => (
+        {[["People", s.users.length], ["Field reps", reps], ["Districts", s.districts.length], ["Practices", s.courses.length]].map(([k, v]) => (
           <Card key={k as string} padded><Text size="caption" tone="subtle">{k}</Text><Text size="hero" weight="extrabold" tabular>{v}</Text></Card>
         ))}
       </div>
@@ -96,7 +96,7 @@ function FieldStructure({ onSent }: { onSent: () => void }) {
     <Card title="Field structure" eyebrow="Managed by your SwishX team"
       actions={<Button variant="secondary" onClick={() => setAsking(true)}><Send className="size-4" aria-hidden="true" />Request a change</Button>}>
       <Text as="p" size="body" tone="muted" className="-mt-2 max-w-[70ch]">
-        Set up from the org chart you shared at onboarding, last updated {fmtDate(ORG.structureUpdatedAt, true)}. Reorganising? Send us the new structure and we&apos;ll update it. Everyone keeps their training history.
+        Set up from the org chart you shared at onboarding, last updated {fmtDate(ORG.structureUpdatedAt, true)}. Reorganising? Send us the new structure and we&apos;ll update it. Everyone keeps their practice history.
       </Text>
       <Text size="caption" tone="subtle">{live.length} divisions · {REGIONS.length} regions · {allDistricts.length} districts · {repsIn(allDistricts.map((d) => d.id))} reps</Text>
 
@@ -245,7 +245,7 @@ function AddPerson({ onClose, onAdded }: { onClose: () => void; onAdded: (n: str
   const d = s.districts.find((x) => x.id === districtId)!;
   const region = REGIONS.find((r) => r.id === d.regionId)!;
   return (
-    <Modal open onClose={onClose} title="Add a person" description="They get the role's access, nothing more. Matching default trainings are assigned automatically."
+    <Modal open onClose={onClose} title="Add a person" description="They get the role's access, nothing more. Matching default practices are assigned automatically."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!name.trim() || !email.includes("@")} onClick={() => {
         s.addUser({ name: name.trim(), first: name.trim().split(" ")[0], email, roles: [role], title: role === "rep" ? "Specialist" : "District Manager", divisionId: region.divisionId, regionId: region.id, districtId, managerId: role === "rep" ? d.managerId : undefined, territory: d.name, hireDate: new Date().toISOString().slice(0, 10) });
         onAdded(name.trim()); onClose();
@@ -300,7 +300,7 @@ export function AdminProducts() {
   const rows = PRODUCTS.filter((p) => (div === "all" || p.divisionId === div) && (!term || `${p.brand} ${p.generic} ${p.therapyAreas.join(" ")} ${p.indications.map((i) => i.short).join(" ")}`.toLowerCase().includes(term)));
   return (
     <div className="flex flex-col gap-6">
-      <Intro description={`${PRODUCTS.length} products across ${DIVISIONS.length} divisions. Trainings are checked against each product's exact approved indication wording.`} />
+      <Intro description={`${PRODUCTS.length} products across ${DIVISIONS.length} divisions. Practices are checked against each product's exact approved indication wording.`} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-full max-w-[300px]"><Field iconLeft={<Search className="size-4" />} placeholder="Search brand, molecule, indication" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" /></div>
         <Chip size="lg" selected={div === "all"} onClick={() => setDiv("all")}>All divisions</Chip>
@@ -349,7 +349,7 @@ export function AdminCompetencies() {
               <div key={c.id} className="flex flex-col gap-0.5 border-b border-hair pb-3 last:border-0">
                 <span className="flex flex-wrap items-center gap-2"><Text size="body-lg" weight="semibold">{c.name}</Text>{["c-safety", "c-dosing"].includes(c.id) && <Chip size="xs" tone="warn">Must-pass by default</Chip>}</span>
                 <Text size="body" tone="subtle">{c.description}</Text>
-                <Text size="caption" tone="faint">Used in {st.courses} training{st.courses === 1 ? "" : "s"} · {st.questions} question{st.questions === 1 ? "" : "s"}{st.criteria ? ` · ${st.criteria} roleplay rubric point${st.criteria === 1 ? "" : "s"}` : ""}</Text>
+                <Text size="caption" tone="faint">Used in {st.courses} practice{st.courses === 1 ? "" : "s"} · {st.questions} question{st.questions === 1 ? "" : "s"}{st.criteria ? ` · ${st.criteria} roleplay rubric point${st.criteria === 1 ? "" : "s"}` : ""}</Text>
               </div>
             );
           })}
@@ -366,10 +366,10 @@ function ScoringModeCard() {
   const mode = modeOf(s.settings);
   const show = s.settings.showScores !== false;
   const { message, open, showToast } = useToast();
-  const pick = (m: ScoringMode) => { s.updateOrgSettings({ scoringMode: m }); showToast(`Scoring mode: ${modeLabel(m)}. Every training uses it now.`); };
+  const pick = (m: ScoringMode) => { s.updateOrgSettings({ scoringMode: m }); showToast(`Scoring mode: ${modeLabel(m)}. Every practice uses it now.`); };
   return (
-    <Card title="Scoring mode" eyebrow="For every training">
-      <Text size="body" tone="subtle" className="max-w-[70ch]">Reps practise more when they don&apos;t feel watched. Pick how much they see. Scores are still worked out underneath for pass marks, and gates fail a call in every mode. Change it any time.</Text>
+    <Card title="Scoring mode" eyebrow="For every practice">
+      <Text size="body" tone="subtle" className="max-w-[70ch]">Reps rehearse more when they don&apos;t feel watched. Pick how much they see. Scores are still worked out underneath for pass marks, and gates fail a call in every mode. Change it any time.</Text>
       <div role="radiogroup" aria-label="Scoring mode" className="grid gap-3 sm:grid-cols-3">
         {SCORING_MODES.map((m) => {
           const on = m.id === mode;
@@ -442,7 +442,7 @@ export function AdminSettings() {
     <div className="flex max-w-[960px] flex-col gap-6">
       <Intro description="What happens to recordings, and what reps agree to before their first voice session." />
       <Card title="Privacy & retention">
-        <SettingRow label="Practice recordings delete after" hint="Practice is visible only to the rep."><Num v={st.practiceRetentionDays} on={(n) => set({ practiceRetentionDays: n })} suffix="days" /></SettingRow>
+        <SettingRow label="Rehearsal recordings delete after" hint="Rehearsals are visible only to the rep."><Num v={st.practiceRetentionDays} on={(n) => set({ practiceRetentionDays: n })} suffix="days" /></SettingRow>
         <SettingRow label="Assessment recordings kept"><select aria-label="Recording retention" value={st.recordingRetention} onChange={(e) => set({ recordingRetention: e.target.value })} className="h-10 rounded-control border border-hair-2 bg-card px-3 text-body-lg"><option>Certification validity + 1 year</option><option>Certification validity</option><option>3 years</option></select></SettingRow>
         <Field label="Voice consent notice (shown before the first voice session)" multiline rows={4} value={st.consentText} onChange={(e) => set({ consentText: (e.target as unknown as HTMLTextAreaElement).value })} />
       </Card>

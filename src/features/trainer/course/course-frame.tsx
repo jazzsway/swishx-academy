@@ -62,7 +62,7 @@ function Workspace({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", k);
   }, [toggle]);
 
-  if (!data) return <div className="grid h-full place-items-center"><Text tone="subtle">Training not found. <Link href="/trainer/courses" className="text-brand-deep underline">Back to trainings</Link></Text></div>;
+  if (!data) return <div className="grid h-full place-items-center"><Text tone="subtle">Practice not found. <Link href="/trainer/courses" className="text-brand-deep underline">Back to your practices</Link></Text></div>;
 
   function startResize(e: React.PointerEvent) {
     const x0 = e.clientX, w0 = width;
@@ -147,7 +147,7 @@ function TopBar() {
         </span>
       </div>
       {/* The course's sections, as tabs: Build is the workspace; the rest are full-width pages. */}
-      <nav aria-label="Training sections" className="mx-auto hidden h-full items-stretch gap-1 md:flex">
+      <nav aria-label="Practice sections" className="mx-auto hidden h-full items-stretch gap-1 md:flex">
         {tabs.map((t) => {
           const on = section === t.id;
           return (
@@ -170,7 +170,7 @@ function TopBar() {
         <Button size="sm" onClick={() => router.push(cur.state === "published" ? `${base}/assign` : `${base}/review`)}>{cur.state === "published" ? "Assign" : "Publish"}</Button>
         {/* Closing the course, as a project closes in the SwishX for Biz studios: a draft asks to keep it or discard it. */}
         <span className="mx-0.5 h-5 w-px bg-hair-2" aria-hidden="true" />
-        <button type="button" onClick={() => (cur.state === "published" ? router.push("/trainer/courses") : setLeaving(true))} aria-label="Close training" title="Close training"
+        <button type="button" onClick={() => (cur.state === "published" ? router.push("/trainer/courses") : setLeaving(true))} aria-label="Close practice" title="Close practice"
           className="grid size-9 place-items-center rounded-control text-ink-3 transition-colors hover:bg-subtle hover:text-ink"><X className="size-4.5" /></button>
       </div>
       {leaving && <LeaveDialog course={course} hasLive={!!lv} draftVersion={cur.version} onCancel={() => setLeaving(false)} />}
@@ -235,7 +235,7 @@ function Rail({ course, editable }: { course: Course; editable: boolean }) {
   );
 
   return (
-    <nav aria-label="Training" className="hidden w-[256px] shrink-0 flex-col overflow-y-auto border-r border-hair bg-canvas px-2.5 pb-4 [scrollbar-width:thin] md:flex">
+    <nav aria-label="Practice" className="hidden w-[256px] shrink-0 flex-col overflow-y-auto border-r border-hair bg-canvas px-2.5 pb-4 [scrollbar-width:thin] md:flex">
       <JourneyStrip course={course} editable={editable} />
       {section(`${course.modules.length} lesson${course.modules.length === 1 ? "" : "s"}`,
         <button type="button" onClick={() => setModsOpen(!showMods)} aria-expanded={showMods} aria-label={showMods ? "Fold the lessons" : "Show the lessons"} className="grid size-5 place-items-center rounded-glyph text-ink-3 hover:bg-subtle hover:text-ink">
@@ -275,7 +275,7 @@ function Rail({ course, editable }: { course: Course; editable: boolean }) {
               {link(`${base}/roleplay?sc=${sc.id}`, on,
                 <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-extrabold text-white", on ? "bg-brand" : "bg-gradient-to-br from-brand-2 to-brand")}>{initials(sc.persona.name)}</span>,
                 sc.persona.name,
-                final ? `Final assessment${sc.use.includes("practice") ? " · practice" : ""}` : course.settings.screening && course.settings.screeningCall && course.settings.screeningScenarioId === sc.id ? "Screening call" : "Not used yet",
+                final ? `Final assessment${sc.use.includes("practice") ? " · rehearsals" : ""}` : course.settings.screening && course.settings.screeningCall && course.settings.screeningScenarioId === sc.id ? "Screening call" : "Not used yet",
                 !sc.custom ? <Lock className="size-3 shrink-0 text-ink-4" aria-label="Approved package, read only" /> : undefined)}
             </div>
           );
@@ -375,7 +375,7 @@ function JourneyStrip({ course, editable }: { course: Course; editable: boolean 
       on: canScreen && st.screening, can: canScreen,
       set: (v) => updateSettings(course.id, v ? { screening: true, screeningCall: !!screener, baseline: true } : { screening: false, screeningCall: false }) },
     { key: "content", label: course.format === "short" ? "Cards" : `${course.modules.length} ${unit}${course.modules.length === 1 ? "" : "s"}`, sub: required ? `${required} for everyone` : "In order", on: true, can: false, fixed: true },
-    { key: "practice", label: "Practice", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
+    { key: "practice", label: "Rehearsals", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
       set: (v) => finalSc && saveScenario(finalSc, { practice: v, final: true }) },
     { key: "final", label: "Final assessment", sub: finalSc ? `${finalSc.persona.name} · pass ${st.passRoleplay} · ${st.attempts} attempts` : "Add a final-assessment actor", on: !!finalSc, can: false, fixed: true },
     { key: "cert", label: "Certificate", sub: st.completion.attestation ? "Signed attestation" : "On completion", on: true, can: false, fixed: true },
@@ -430,14 +430,14 @@ export function LeaveDialog({ course, hasLive, draftVersion, onCancel }: { cours
     <Portal>
       <div className="fixed inset-0 z-[70] grid place-items-center bg-ink/40 p-4 backdrop-blur-sm" role={confirming ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby="leave-title" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
         <div className="select-pop relative w-full max-w-[420px] overflow-hidden rounded-card border border-hair bg-card shadow-modal">
-          <button type="button" aria-label="Stay in this training" onClick={onCancel} className="absolute right-3 top-3 grid size-8 place-items-center rounded-control text-ink-3 hover:bg-subtle hover:text-ink"><X className="size-4" /></button>
+          <button type="button" aria-label="Stay in this practice" onClick={onCancel} className="absolute right-3 top-3 grid size-8 place-items-center rounded-control text-ink-3 hover:bg-subtle hover:text-ink"><X className="size-4" /></button>
           <div className="flex flex-col gap-1.5 p-5 pr-12">
             {confirming && <span className="mb-2 grid size-10 place-items-center rounded-full bg-warn-bg text-warn">{hasLive ? <Archive className="size-5" aria-hidden="true" /> : <Trash2 className="size-5" aria-hidden="true" />}</span>}
-            <Text as="h2" id="leave-title" size="title" weight="bold">{confirming ? (hasLive ? `Discard the v${draftVersion} draft?` : "Discard this training?") : "Leave this training?"}</Text>
+            <Text as="h2" id="leave-title" size="title" weight="bold">{confirming ? (hasLive ? `Discard the v${draftVersion} draft?` : "Discard this practice?") : "Leave this practice?"}</Text>
             <Text size="body" tone="muted">
               {confirming
                 ? hasLive ? `Your changes since v${draftVersion - 1} are thrown away. v${draftVersion - 1} stays live for reps.` : "It hasn't been published, so it's removed for good, roleplays included."
-                : "Save it as a draft to carry on later from Trainings, or discard it."}
+                : "Save it as a draft to carry on later from Your practices, or discard it."}
             </Text>
           </div>
           <div className="flex flex-col gap-2 border-t border-hair bg-canvas/60 p-4">
@@ -449,7 +449,7 @@ export function LeaveDialog({ course, hasLive, draftVersion, onCancel }: { cours
             ) : (
               <>
                 <Button fullWidth onClick={save}><Save className="size-4" aria-hidden="true" />Save as draft</Button>
-                <Button fullWidth variant="secondary" onClick={() => setConfirming(true)}>{hasLive ? "Discard this draft" : "Discard training"}</Button>
+                <Button fullWidth variant="secondary" onClick={() => setConfirming(true)}>{hasLive ? "Discard this draft" : "Discard practice"}</Button>
               </>
             )}
           </div>

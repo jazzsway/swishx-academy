@@ -19,7 +19,7 @@ interface ChatHistory {
 
 /* A couple of Priya's earlier chats, so the history isn't empty in the demo. */
 const SEED: SavedChat[] = [
-  { id: "chat-seed-1", userId: "u-priya", at: "2026-11-05T18:10:00", asks: [{ text: "What's assigned to me on Psorivex?" }, { text: "When are my trainings due?" }] },
+  { id: "chat-seed-1", userId: "u-priya", at: "2026-11-05T18:10:00", asks: [{ text: "What's assigned to me on Psorivex?" }, { text: "When are my practices due?" }] },
   { id: "chat-seed-2", userId: "u-priya", at: "2026-11-03T08:40:00", asks: [{ text: "Help me with the cost objection", voice: true }, { text: "Can I talk about use in teens?", voice: true }] },
 ];
 

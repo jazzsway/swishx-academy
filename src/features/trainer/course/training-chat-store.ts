@@ -81,7 +81,7 @@ export const useTrainingChat = create<TrainingChat>()(persist((set) => ({
 
 /** The stages of building a training with the trainer's own material, and where each lives. */
 export const STAGES = [
-  { n: 1, key: "material", label: "Material", short: "Material", path: "/material" },
+  { n: 1, key: "material", label: "Info & material", short: "Info", path: "/material" },
   { n: 2, key: "objectives", label: "Objectives", short: "Objectives", path: "/roleplay" },
   { n: 3, key: "situations", label: "Situations", short: "Situations", path: "/situations" },
   { n: 4, key: "settings", label: "Settings", short: "Settings", path: "/settings" },

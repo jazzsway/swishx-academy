@@ -164,7 +164,7 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
 
   return (
     <div className="flex min-h-full flex-[1_0_auto] flex-col gap-5 px-5 pt-5">
-      <button type="button" onClick={() => router.push(back)} aria-label="Back to the training" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Back to the training</button>
+      <button type="button" onClick={() => router.push(back)} aria-label="Back to the practice" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Back to the practice</button>
       <div className="flex flex-col gap-1">
         {ob && <Text size="caption" weight="bold" tone="brand-deep">{ob.title}</Text>}
         <Text as="h1" size="display" weight="extrabold" tracking="tight" className="leading-tight">{sc.title}</Text>
@@ -236,7 +236,7 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
         {state === "retry" && (c.settings.situationsPerObjective ?? "one") === "one" && op?.ob && op.bank.length > 1 && <Text size="caption" tone="subtle" className="-mt-1 text-center">Your retry draws a different situation from this objective.</Text>}
         {state === "waiting" && <Text size="body" tone="subtle" className="text-center">You can retry from {when}. Go back over the lessons first.</Text>}
         {state === "out" && <Text size="body" tone="subtle" className="text-center">No tries left on this one. Your manager can reset it.</Text>}
-        <Button size="lg" fullWidth variant={state === "retry" ? "secondary" : "primary"} onClick={() => router.push(back)}>Back to the training</Button>
+        <Button size="lg" fullWidth variant={state === "retry" ? "secondary" : "primary"} onClick={() => router.push(back)}>Back to the practice</Button>
       </div>
     </div>
   );

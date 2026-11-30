@@ -89,7 +89,7 @@ function editAction(p: string, raw: string, course: Course, mod: Module): ChatTu
       if (index >= 0) return say(`Here's the edit in ${m.title}. It keeps the original citation; checks will flag it if the source doesn't support the new wording.`,
         [{ kind: "para", moduleId: m.id, blockId: b.id, index, before: b.paragraphs![index], after: { ...b.paragraphs![index], text: swap[2] } }]);
     }
-    return say("I couldn't find that sentence in this training. Copy a few words of it exactly, in quotes.");
+    return say("I couldn't find that sentence in this practice. Copy a few words of it exactly, in quotes.");
   }
 
   if (add && /module|lesson/.test(p) && !/this (module|lesson)|to (the )?(module|lesson)/.test(p)) {
@@ -138,11 +138,11 @@ function editAction(p: string, raw: string, course: Course, mod: Module): ChatTu
     return a ? block(a, `An audio version of ${mod.title}. It reads the lesson's cited text aloud, so there's nothing new to check.`) : say(`${mod.title} has no lesson text to read aloud yet.`);
   }
   if (add && /visual aid|walkthrough|detailer/.test(p)) {
-    if (!va) return say("This training has no visual aid in its materials. Add one under Materials and I'll build a walkthrough.");
+    if (!va) return say("This practice has no visual aid in its materials. Add one under Materials and I'll build a walkthrough.");
     return block(visualAidBlock(mod, va, Object.keys(VA_PAGES[va]).map(Number).slice(0, 3)), "A walkthrough of the first three visual-aid pages, with what to say on each. Check the talking points before you publish.");
   }
   if (add && /pdf|pages|reading|read the/.test(p)) {
-    if (!pi) return say("None of this training's documents can be shown page by page yet.");
+    if (!pi) return say("None of this practice's documents can be shown page by page yet.");
     return block(documentBlock(mod, pi, Object.keys(DOC_PAGES[pi]).map(Number).slice(0, 2), ""), "Two pages for reps to read in the app, view-only. They count toward completion once every page is opened.");
   }
   if (add && /video/.test(p)) {
@@ -262,7 +262,7 @@ export function respond(prompt: string, course: Course, moduleId?: string): Chat
     return { id: uid(), from: "ai", text: "Three harder dosing questions, each with an answer key, rationale and PI page. Two go to the assessment pool, one to screening.", changes: [{ kind: "items", items }], status: "pending" };
   }
 
-  return { id: uid(), from: "ai", text: "I make every change to this training. For example: add a video, audio or PDF pages, split a recording into clips, add or remove a lesson, rename it, make it required, change a sentence (Change “…” to “…”), add checks or questions, or retire a question. Every change waits for your OK." };
+  return { id: uid(), from: "ai", text: "I make every change to this practice. For example: add a video, audio or PDF pages, split a recording into clips, add or remove a lesson, rename it, make it required, change a sentence (Change “…” to “…”), add checks or questions, or retire a question. Every change waits for your OK." };
 }
 
 export function applyChanges(course: Course, changes: Change[]): { modules: Module[]; items: Item[] } {
@@ -341,7 +341,7 @@ export function directRespond(prompt: string, course: Course, moduleId?: string)
   }
   if (/remove|delete|drop/.test(p)) {
     if (mods.length === 1) return { id, from: "ai", text: "This is the only lesson. Add another file first, then remove this one." };
-    return { id, from: "ai", text: `I'll take "${mod.title}" out of the training. The file stays in your uploads if you want it back.`, changes: [{ kind: "removeModule", moduleId: mod.id, label: mod.title }], status: "pending" };
+    return { id, from: "ai", text: `I'll take "${mod.title}" out of the practice. The file stays in your uploads if you want it back.`, changes: [{ kind: "removeModule", moduleId: mod.id, label: mod.title }], status: "pending" };
   }
   if (/what will|what do reps|see in/.test(p)) {
     const b = mod.blocks[0];
@@ -350,6 +350,6 @@ export function directRespond(prompt: string, course: Course, moduleId?: string)
   if (/add|upload|attach|file/.test(p)) return { id, from: "ai", text: "Attach the file with the paperclip below. I'll add it as a new lesson at the end, exactly as it is, and you can move it from there." };
   if (/roleplay|doctor|call|objection/.test(p)) return { id, from: "ai", text: "The roleplay has its own place: pick it under AI roleplay on the left and I'll edit the call there." };
   if (/write|summar|question|quiz|check|lesson|generate|explain/.test(p))
-    return { id, from: "ai", text: "This is a direct training, so I don't write content or add questions to your material. I can reorder, rename or remove lessons, add your files, and shape the roleplay." };
+    return { id, from: "ai", text: "This practice is built from your own files, so I don't write content or add questions to your material. I can reorder, rename or remove lessons, add your files, and shape the roleplay." };
   return { id, from: "ai", text: `I can move, rename or remove lessons, and add your files as new lessons. Try "move this lesson to the start" or rename this lesson to "Dosing at a glance".` };
 }

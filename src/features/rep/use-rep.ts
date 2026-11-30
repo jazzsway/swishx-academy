@@ -125,7 +125,7 @@ export function directNext(p: Progress, c: Course): NextStep | null {
     const cov = coverageOf(c, p.userId, o.bank, useApp.getState().practice);
     if (o.ob && o.state === "todo" && cov.pct < 100) {
       const pm = Math.max(3, cov.next.durationMin);
-      return step(o.ob.title, `Objective ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · practice, not graded`, `Practise objective ${k + 1} · ${o.ob.title}`, `/rep/practice/call?scenario=${cov.next.id}&course=${c.id}&ob=${o.ob.id}`, pm);
+      return step(o.ob.title, `Objective ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · rehearsal, not graded`, `Rehearse objective ${k + 1} · ${o.ob.title}`, `/rep/practice/call?scenario=${cov.next.id}&course=${c.id}&ob=${o.ob.id}`, pm);
     }
     return step(o.ob?.title ?? sc.title, `Final assessment ${k + 1} of ${plan.objectives.length} · a ${min}-minute call with a ${who} · scored`, `${o.state === "retry" ? "Retry" : "Take"} final assessment ${k + 1} · ${o.ob?.title ?? sc.title}`, `${base}/assessment?call=${characterOf(sc)}${o.ob ? `&ob=${o.ob.id}` : ""}`, min);
   }
@@ -144,14 +144,14 @@ export function nextStepFor(p: Progress, c: Course): NextStep | null {
     return { progress: p, course: c, eyebrow: p.mode === "practice" ? `${c.title} · scenarios only` : c.title, title: "Take the scenario call", why: `${c.scenarioIds.length} people, back to back in one call. Stop and continue any time.`, cta: p.state === "assessment" ? "Continue the call" : "Start the call", href: `${base}/assessment`, minutes: 15 };
   if (p.mode === "practice" && !p.attempts.at(-1)?.passed)
     return c.settings.completion.assessment
-      ? { progress: p, course: c, eyebrow: `${c.title} · practice only`, title: "Take the final assessment", why: "You're assigned practice only. Rehearse the call first, as often as you like.", cta: "Start the final", href: `${base}/assessment`, minutes: 10 }
-      : { progress: p, course: c, eyebrow: `${c.title} · practice only`, title: "Practise the call", why: "You're assigned practice only. It's private and unlimited.", cta: "Practise", href: "/rep/practice", minutes: 5 };
+      ? { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Take the final assessment", why: "You're assigned calls only. Rehearse the call first, as often as you like.", cta: "Start the final", href: `${base}/assessment`, minutes: 10 }
+      : { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Rehearse the call", why: "You're assigned calls only. Rehearsals are private and unlimited.", cta: "Rehearse", href: "/rep/practice", minutes: 5 };
   if (p.state === "not_started")
     return c.settings.screening
       ? (c.items.some((i) => i.pool === "screening")
         ? { progress: p, course: c, eyebrow: c.title, title: "Take your screening", why: "About 15 minutes. It skips what you already know.", cta: "Start screening", href: `${base}/screening`, minutes: 15 }
         : { progress: p, course: c, eyebrow: c.title, title: "Start with a screening call", why: "About 5 minutes. It skips the files you already know.", cta: "Start the call", href: `${base}/screening`, minutes: 5 })
-      : { progress: p, course: c, eyebrow: c.title, title: "Start the training", why: c.format === "short" ? `${modulesOf(c).length} lessons of swipeable cards` : `${modulesOf(c).length} short lessons`, cta: "Start", href: `${base}/learn`, minutes: modulesOf(c).reduce((a, m) => a + moduleMinutes(c, m), 0) };
+      : { progress: p, course: c, eyebrow: c.title, title: "Start the practice", why: c.format === "short" ? `${modulesOf(c).length} lessons of swipeable cards` : `${modulesOf(c).length} short lessons`, cta: "Start", href: `${base}/learn`, minutes: modulesOf(c).reduce((a, m) => a + moduleMinutes(c, m), 0) };
   if (p.state === "screening") return { progress: p, course: c, eyebrow: c.title, title: "Finish your screening", why: "Pick up where you left off.", cta: "Continue screening", href: `${base}/screening`, minutes: 10 };
   const nb = nextBlock(p, c);
   if (nb) {
@@ -160,7 +160,7 @@ export function nextStepFor(p: Progress, c: Course): NextStep | null {
     const pr = pathProgress(p, c);
     return {
       progress: p, course: c, eyebrow: `${c.title} · lesson ${pr.modulesDone + 1} of ${pr.modules}`, title: nb.module.title,
-      why: p.state === "needs_coaching" ? "Your manager asked you to work on this." : p.state === "remediation" ? "Part of your retake path." : reason?.startsWith("Required") ? "Required for everyone." : score !== undefined ? `In your path because you scored ${score} on ${competency(nb.module.competency)?.name.toLowerCase()}.` : "Next in your training.",
+      why: p.state === "needs_coaching" ? "Your manager asked you to work on this." : p.state === "remediation" ? "Part of your retake path." : reason?.startsWith("Required") ? "Required for everyone." : score !== undefined ? `In your path because you scored ${score} on ${competency(nb.module.competency)?.name.toLowerCase()}.` : "Next in your practice.",
       cta: "Continue", href: `${base}/learn?module=${nb.module.id}`, minutes: pr.minutesLeft,
     };
   }

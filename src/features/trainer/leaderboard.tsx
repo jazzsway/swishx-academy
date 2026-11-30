@@ -13,7 +13,7 @@ import { Card, Stat, Avatar } from "@/components/patterns/academy";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
 
 const COLS: { kind: PointKind; label: string }[] = [
-  { kind: "module", label: "Lessons" }, { kind: "check", label: "Checks" }, { kind: "practice", label: "Practice" }, { kind: "streak", label: "Streak days" },
+  { kind: "module", label: "Lessons" }, { kind: "check", label: "Checks" }, { kind: "practice", label: "Rehearsals" }, { kind: "streak", label: "Streak days" },
 ];
 const TOP = 10;
 
@@ -65,7 +65,7 @@ export function LeaderboardSection({ region }: { region: string }) {
         <Stat label="Learning this month" value={`${rows.length ? Math.round((active / rows.length) * 100) : 0}%`} sub={`${active} of ${rows.length} reps have points`} tone="ok" />
         <Stat label="Median" value={`${median} pts`} sub="Half are above this" />
         <Stat label="Top 10% starts at" value={`${top10} pts`} sub={`About ${Math.max(1, Math.round(top10 / 35))} lessons with their checks`} />
-        <Stat label="Not on the board yet" value={rows.length - active} tone={rows.length - active ? "warn" : "default"} sub="No learning or practice this month" />
+        <Stat label="Not on the board yet" value={rows.length - active} tone={rows.length - active ? "warn" : "default"} sub="No learning or rehearsals this month" />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
@@ -126,7 +126,7 @@ export function LeaderboardSection({ region }: { region: string }) {
             {(Object.keys(POINTS) as PointKind[]).map((k) => <li key={k} className="flex justify-between gap-6"><span>{POINTS[k].label}</span><strong className="tabular-nums text-ink-2">+{POINTS[k].points}</strong></li>)}
           </ul>
           <p className="mt-2">Reps see their own rank and percentile in their team, plus the top 10 by name. Everyone else stays anonymous to them.</p>
-          <p className="mt-1 flex items-start gap-1.5"><Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />Practice calls earn points; their content and scores stay private.</p>
+          <p className="mt-1 flex items-start gap-1.5"><Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />Rehearsal calls earn points; their content and scores stay private.</p>
         </details>
       </div>
     </Card>

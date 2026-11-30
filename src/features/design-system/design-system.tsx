@@ -98,7 +98,7 @@ export function DesignSystem() {
           <Spec label="IconButton">{(["default", "brand", "danger"] as const).map((t) => <IconButton key={t} tone={t} aria-label={t}><X className="size-4" /></IconButton>)}<IconButton aria-label="Sparkle" size={9}><AgentIcon className="size-4" /></IconButton></Spec>
           <Spec label="Chip · tone / selected">{(["default", "brand", "ok", "warn", "danger"] as const).map((t) => <Chip key={t} tone={t} size="md">{t}</Chip>)}{(["default", "brand"] as const).map((t) => <Chip key={t + "s"} tone={t} size="md" selected onClick={() => {}}>selected</Chip>)}</Spec>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Field" placeholder="Search trainings" iconLeft={<Search className="size-4" />} hint="Label, hint and error are props." />
+            <Field label="Field" placeholder="Search practices" iconLeft={<Search className="size-4" />} hint="Label, hint and error are props." />
             <Field label="Field · error" defaultValue="LUM-US" error="Document number looks incomplete." />
           </div>
           <Spec label="Surface · tone">{(["card", "subtle", "tint", "ok", "warn", "danger"] as const).map((t) => <Surface key={t} tone={t} padding="md" radius="panel"><Text size="caption" weight="semibold">{t}</Text></Surface>)}</Spec>
@@ -132,7 +132,7 @@ export function DesignSystem() {
           </div>
         </Section>
 
-        <Section n="08" title="Roleplay scorecard" note="One scorecard for practice (coaching), assessment (pass/fail) and manager verification.">
+        <Section n="08" title="Roleplay scorecard" note="One scorecard for rehearsals (coaching), assessment (pass/fail) and manager verification.">
           <Card><Scorecard result={call} mode="practice" /></Card>
         </Section>
 
@@ -141,7 +141,7 @@ export function DesignSystem() {
             <li>· One screen, one decision, one primary action (orange). Everything else is secondary or ghost.</li>
             <li>· Trainer opens on analytics. Reps open on one mission. Managers open on their queue.</li>
             <li>· Every number clicks through to the people or items behind it.</li>
-            <li>· Practice is never shown per rep outside the rep's own screens. Aggregates need 5+ people.</li>
+            <li>· Rehearsals are never shown per rep outside the rep's own screens. Aggregates need 5+ people.</li>
             <li>· No XP, confetti or badges on attestation, safety or compliance screens.</li>
             <li>· Every rep-facing record shows the version and document number.</li>
             <li>· Phone-first for reps (44px targets, thumb-reach primary button); desktop-first for trainers and managers.</li>

@@ -71,7 +71,7 @@ export function CourseSettingsTab() {
         <Card title="Essentials" eyebrow="The decisions that matter">
           <div className="-mt-2 flex flex-col">
             {(personalised || hasScenario) && (
-              <Row label="Screen before learning" hint={personalised ? "Reps skip lessons they already know." : "A short call with the training's doctor first. Reps skip the files they already know; anything marked for everyone stays."}>
+              <Row label="Screen before learning" hint={personalised ? "Reps skip lessons they already know." : "A short call with the practice's doctor first. Reps skip the files they already know; anything marked for everyone stays."}>
                 <Toggle label="Screening" on={s.screening} disabled={d} onChange={(v) => set(personalised ? { screening: v } : { screening: v, screeningCall: v, screeningScenarioId: s.screeningScenarioId ?? course.scenarioIds[0], baseline: v })} />
               </Row>
             )}
@@ -102,7 +102,7 @@ export function CourseSettingsTab() {
             </Row>
             <Row label="Final test without hints" hint="No prompts, no tap-to-answer lines and no going back to the content mid-test."><Toggle label="Final test without hints" on={!!s.finalNoHints} disabled={d || !s.completion.assessment} onChange={(v) => set({ finalNoHints: v })} /></Row>
             <Row label="Attempts"><Num label="Attempts" value={s.attempts} disabled={d || !s.completion.assessment} onChange={(n) => set({ attempts: Math.max(1, n) })} /></Row>
-            <Row label="Wait between attempts" hint="Time to practise before trying again."><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d || !s.completion.assessment} onChange={(n) => set({ cooldownHours: Math.max(0, n) })} /></Row>
+            <Row label="Wait between attempts" hint="Time to rehearse before trying again."><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d || !s.completion.assessment} onChange={(n) => set({ cooldownHours: Math.max(0, n) })} /></Row>
             {s.assessmentCall && <Row label="Pass mark on the call"><Num label="Pass on the call" value={s.passRoleplay} suffix="%" disabled={d} onChange={(n) => set({ passRoleplay: n })} /></Row>}
           </div>
         </Card>
@@ -123,7 +123,7 @@ export function CourseSettingsTab() {
             {personalised && (
               <div className="flex flex-col gap-2 py-4">
                 <Text size="body-lg" weight="semibold">Screening unlocks after</Text>
-                <Text size="caption" tone="subtle">{others.length ? "Reps must be certified on these first." : "No other published trainings for this audience yet."}</Text>
+                <Text size="caption" tone="subtle">{others.length ? "Reps must be certified on these first." : "No other published practices for this audience yet."}</Text>
                 <div className="flex flex-wrap gap-2">{others.map((o) => (
                   <Chip key={o.id} size="lg" selected={course.prerequisites.includes(o.id)} onClick={() => updateCourse(course.id, { prerequisites: course.prerequisites.includes(o.id) ? course.prerequisites.filter((x) => x !== o.id) : [...course.prerequisites, o.id] })}>{o.title}</Chip>
                 ))}</div>

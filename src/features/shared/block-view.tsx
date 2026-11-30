@@ -89,7 +89,7 @@ export function BlockView({ block, sourceIds, interactive, flag, onCheckAnswered
         <div className="flex flex-col gap-1">
           <Text size="body-lg" weight="bold">{sc?.persona.name} · {sc?.persona.specialty}</Text>
           <Text size="body" tone="muted">{sc?.persona.setting}. {sc?.objective}</Text>
-          <Text size="caption" tone="subtle">Rehearse it any time in Practice. Practice is private.</Text>
+          <Text size="caption" tone="subtle">Rehearse it any time from the Rehearse tab. Rehearsals are private.</Text>
         </div>
       </div>
     );

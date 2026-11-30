@@ -36,7 +36,7 @@ export function MlrPackage() {
           <Text as="h1" size="hero" weight="extrabold" tracking="tight">{course.title}</Text>
           <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-body">
             {[
-              ["Company", ORG.name], ["Product", product(course.productId) ? `${product(course.productId)!.brand} (${product(course.productId)!.generic})` : "Company training"],
+              ["Company", ORG.name], ["Product", product(course.productId) ? `${product(course.productId)!.brand} (${product(course.productId)!.generic})` : "Company practice"],
               ["Version", `v${cur.version}`], ["Version ID", cur.versionId],
               ["Prepared", fmtDate(cur.packageAt ?? new Date().toISOString(), true)], ["Owner", "Maya Chen, Commercial Training Lead"],
               ["Audience", course.audience], ["Format", course.format === "short" ? `Short form · ${courseCardCount(course.modules)} cards` : `Long form · ${course.type === "personalised" ? "Personalised" : "Same for everyone"}`],

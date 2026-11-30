@@ -354,7 +354,7 @@ function stepHint(b: Block) {
   if (b.type === "audio") return "Listen";
   if (b.type === "graphic") return "At a glance";
   if (b.type === "flashcards") return `${b.cards?.length} cards to flip`;
-  if (b.type === "scenario") return "Practise the call";
+  if (b.type === "scenario") return "Rehearse the call";
   return "Read";
 }
 
@@ -395,7 +395,7 @@ export function ModuleDone({ c, mod, explore, optional, nextModule, onNext, earn
         ) : nextModule && !optional ? (
           <Button size="lg" fullWidth onClick={() => onNext(nextModule)}><span className="truncate">Next: {nextModule.title}</span><ArrowRight className="size-4 shrink-0" aria-hidden="true" /></Button>
         ) : null}
-        <Button size="lg" fullWidth variant="ghost" onClick={() => router.push(`/rep/course/${c.id}`)}>Back to training</Button>
+        <Button size="lg" fullWidth variant="ghost" onClick={() => router.push(`/rep/course/${c.id}`)}>Back to the practice</Button>
       </BottomBar>
     </div>
   );

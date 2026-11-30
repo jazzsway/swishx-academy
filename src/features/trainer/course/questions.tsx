@@ -19,11 +19,11 @@ import { useCopilot } from "@/features/copilot/copilot-store";
 
 /* When a rep meets each kind of question, in the order they meet them. */
 const KINDS: { id: QuestionKind; label: string; when: string }[] = [
-  { id: "screening", label: "Screening", when: "Asked before the training starts, to skip what reps already know. No feedback." },
+  { id: "screening", label: "Screening", when: "Asked before the practice starts, to skip what reps already know. No feedback." },
   { id: "chapter", label: "In-video questions", when: "The video pauses when the chapter ends. Reps answer before it carries on; a wrong answer offers to rewatch the chapter." },
   { id: "check", label: "Lesson check", when: "At the end of the lesson. Reps see each answer straight away, and need the pass mark to finish the lesson, or re-read and retake." },
   { id: "assessment", label: "Final assessment", when: "Drawn into the final assessment: multiple choice, plus written answers SwishX marks against the points below. Answer keys show after a pass or the last attempt." },
-  { id: "practice", label: "Practice", when: "Practice mode only. Doesn't count toward certification." },
+  { id: "practice", label: "Rehearsal", when: "Rehearsal quizzes only. Doesn't count toward certification." },
 ];
 const LOOSE = "__course";
 
@@ -61,7 +61,7 @@ export function QuestionBank() {
           <IndexRow key={m.id} n={i + 1} title={m.title} active={m.id === mod?.id} onClick={() => pick(m.id)} locked={m.required}
             meta={`${count(byModule.get(m.id)!.length)} · ${competency(m.competency)?.name}`} />
         ))}
-        {loose.length > 0 && <IndexRow n="+" title="Across the training" active={!mod} onClick={() => pick(LOOSE)} meta={`${count(loose.length)} · not tied to one lesson`} />}
+        {loose.length > 0 && <IndexRow n="+" title="Across the practice" active={!mod} onClick={() => pick(LOOSE)} meta={`${count(loose.length)} · not tied to one lesson`} />}
 
         {course.items.length > 0 && (
           <div className="mt-3 rounded-panel border border-hair bg-card p-3">
@@ -83,7 +83,7 @@ export function QuestionBank() {
         <div className="squircle flex flex-col gap-3 rounded-card border border-hair bg-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Text as="h2" size="display" weight="bold" tracking="tight">{mod?.title ?? "Across the training"}</Text>
+              <Text as="h2" size="display" weight="bold" tracking="tight">{mod?.title ?? "Across the practice"}</Text>
               <Text size="body-lg" tone="subtle">{mod ? `The questions that test “${mod.title}”.` : "Questions that test a criterion no single lesson teaches."}</Text>
             </div>
             {editable && !copilotOpen && <Button variant="soft" size="sm" onClick={() => setCopilotOpen(true)}><AgentIcon className="size-4" aria-hidden="true" />Ask SwishX AI Agent</Button>}

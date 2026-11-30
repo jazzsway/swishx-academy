@@ -122,7 +122,7 @@ export function PublishAndVersions() {
         </>}>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <div className="success-pop grid size-14 place-items-center rounded-full bg-ok-bg text-ok"><CircleCheck className="size-7" aria-hidden="true" /></div>
-          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone certified on the old version must recertify on this one. They're back on their list, due in 14 days." : "Reps assigned to this training now see the new version."}</Text>
+          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone certified on the old version must recertify on this one. They're back on their list, due in 14 days." : "Reps assigned to this practice now see the new version."}</Text>
         </div>
       </Modal>
 

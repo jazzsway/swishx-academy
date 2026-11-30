@@ -63,11 +63,11 @@ export function PersonKpis({ s, mine }: { s: AppState; mine: Progress[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Card padded><Stat label="Certified" value={`${certified.length} of ${mine.length}`} sub={certified.length ? `${onTime} on time` : "None yet"} tone={certified.length ? "ok" : "default"} /></Card>
-      {mode === "coverage" ? <Card padded><Stat label="Coverage" value={mine.length ? `${avg(mine.map((p) => coverageFor(p, courseOf(p))))}%` : "—"} sub="Average across their trainings" tone="ok" /></Card>
-        : mode === "band" ? <Card padded><Stat label="Moved up a band" value={gained.length ? `${gained.filter((m) => upBand(m.before, m.after)).length} of ${gained.length}` : "—"} sub={gained.length ? "Trainings where the final beat the screening band" : "Shows after a screening and a final"} tone={gained.length ? "ok" : "default"} /></Card>
+      {mode === "coverage" ? <Card padded><Stat label="Coverage" value={mine.length ? `${avg(mine.map((p) => coverageFor(p, courseOf(p))))}%` : "—"} sub="Average across their practices" tone="ok" /></Card>
+        : mode === "band" ? <Card padded><Stat label="Moved up a band" value={gained.length ? `${gained.filter((m) => upBand(m.before, m.after)).length} of ${gained.length}` : "—"} sub={gained.length ? "Practices where the final beat the screening band" : "Shows after a screening and a final"} tone={gained.length ? "ok" : "default"} /></Card>
         : <Card padded><Stat label="Knowledge gain" value={gained.length ? `+${avg(gained.map((m) => m.after - m.before))} pts` : "—"}
-        sub={gained.length ? `${avg(gained.map((m) => m.before))} → ${avg(gained.map((m) => m.after))} across ${gained.length} training${gained.length === 1 ? "" : "s"}` : "Shows after a screening and a final"} tone={gained.length ? "ok" : "default"} /></Card>}
-      <Card padded><Stat label="Time in training" value={hours(minutes)} sub={saved ? `${hours(saved)} skipped: screening showed they knew it` : "Across every training"} /></Card>
+        sub={gained.length ? `${avg(gained.map((m) => m.before))} → ${avg(gained.map((m) => m.after))} across ${gained.length} practice${gained.length === 1 ? "" : "s"}` : "Shows after a screening and a final"} tone={gained.length ? "ok" : "default"} /></Card>}
+      <Card padded><Stat label="Time practising" value={hours(minutes)} sub={saved ? `${hours(saved)} skipped: screening showed they knew it` : "Across every practice"} /></Card>
       <Card padded><Stat label="Right now" value={overdue ? `${overdue} overdue` : inProgress ? `${inProgress} in progress` : notStarted ? `${notStarted} not started` : scheduled ? `${scheduled} scheduled` : "All done"}
         tone={overdue ? "danger" : "default"} sub={breakdown || "Nothing assigned"} /></Card>
     </div>
@@ -80,7 +80,7 @@ export function BeforeAfter({ s, mine, first, onOpen }: { s: AppState; mine: Pro
   const { measured, courseOf } = useOverview(s, mine);
   /* Coverage mode: how far through each training, no scores. */
   if (mode === "coverage") return (
-    <Card title="Coverage, by training" eyebrow="Steps, files and objectives done">
+    <Card title="Coverage, by practice" eyebrow="Steps, files and objectives done">
       <ul className="flex flex-col gap-4">
         {mine.map((p) => { const c = courseOf(p); const v = coverageFor(p, c); return (
           <li key={p.id}>
@@ -96,7 +96,7 @@ export function BeforeAfter({ s, mine, first, onOpen }: { s: AppState; mine: Pro
   const unmeasured = mine.filter((p) => courseOf(p).type !== "personalised").length;
   const waiting = mine.filter((p) => courseOf(p).type === "personalised" && !p.screening).length;
   return (
-    <Card title="Before and after, by training" eyebrow="Screening score, then the final assessment">
+    <Card title="Before and after, by practice" eyebrow="Screening score, then the final assessment">
       {measured.length === 0 ? (
         <Text tone="subtle">No screening yet. When {first} takes one, it sets their starting point, and the final assessment shows how far they got.</Text>
       ) : (
@@ -134,8 +134,8 @@ export function BeforeAfter({ s, mine, first, onOpen }: { s: AppState; mine: Pro
           ))}
         </ul>
       )}
-      {measured.length > 0 && waiting > 0 && <Text size="caption" tone="subtle">{waiting} more personalised training{waiting === 1 ? " starts" : "s start"} with a screening that hasn&apos;t been taken yet.</Text>}
-      {unmeasured > 0 && <Text size="caption" tone="subtle">{unmeasured} training{unmeasured === 1 ? " is" : "s are"} the same for everyone, with no screening, so there&apos;s no before score.</Text>}
+      {measured.length > 0 && waiting > 0 && <Text size="caption" tone="subtle">{waiting} more personalised practice{waiting === 1 ? " starts" : "s start"} with a screening that hasn&apos;t been taken yet.</Text>}
+      {unmeasured > 0 && <Text size="caption" tone="subtle">{unmeasured} practice{unmeasured === 1 ? " is" : "s are"} the same for everyone, with no screening, so there&apos;s no before score.</Text>}
     </Card>
   );
 }
@@ -218,8 +218,8 @@ export function FocusNext({ s, mine, user }: { s: AppState; mine: Progress[]; us
   const text = !skills.length
     ? `${user.first} hasn't been screened yet.${nextDue ? ` ${courseOf(nextDue).title} is due ${fmtDate(nextDue.dueAt)}.` : ""}`
     : weak.now >= 80
-      ? `${user.first} is proficient across every skill on record.${open.length ? ` ${open.length} training${open.length === 1 ? "" : "s"} still open.` : ""}`
-      : `${competency(weak.id)?.name} is ${user.first}'s lowest skill${mode === "numeric" ? ` at ${weak.now}` : mode === "band" ? ` (${BAND_LABEL[bandOf(weak.now)]})` : ""}.${covering ? ` ${courseOf(covering).title} covers it and is already on their list.` : " Nothing on their list covers it yet; consider assigning a training that does."}`;
+      ? `${user.first} is proficient across every skill on record.${open.length ? ` ${open.length} practice${open.length === 1 ? "" : "s"} still open.` : ""}`
+      : `${competency(weak.id)?.name} is ${user.first}'s lowest skill${mode === "numeric" ? ` at ${weak.now}` : mode === "band" ? ` (${BAND_LABEL[bandOf(weak.now)]})` : ""}.${covering ? ` ${courseOf(covering).title} covers it and is already on their list.` : " Nothing on their list covers it yet; consider assigning a practice that does."}`;
   return (
     <Card tone="ink" padded>
       <div className="flex items-start gap-2.5">

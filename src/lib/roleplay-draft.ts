@@ -169,7 +169,7 @@ export function draftScenario(o: { courseId: string; productId?: string; sources
     objectionIds: obs.map((x) => x.id),
     rubric: STAGE_RUBRIC(selling, brand).map((r, i) => ({ ...r, id: `${prefix}-r${i + 1}` })),
     prohibitedIds: prs.map((x) => x.id),
-    behaviourNote: "The AI doctor stays in persona, gives no medical advice, and raises objections only from this call's list. It never states product facts beyond the training's own material.",
+    behaviourNote: "The AI doctor stays in persona, gives no medical advice, and raises objections only from this call's list. It never states product facts beyond the practice's own material.",
     use: ["practice", "assessment"],
     config: draftConfig({ productId: o.productId, sources: o.sources, sellingModelId: o.sellingModelId, name, regular: regular.length }),
     custom: {
@@ -219,14 +219,14 @@ export function editCall(sc: Scenario, prompt: string, focus?: CallFocus): CallE
     if (focusOb && /good answer|answer|should say/.test(l)) return set(withCustom({ objections: obs.map((o) => (o.id === focusOb.id ? { ...o, answer: q } : o)) }), `Updated what a good answer to "${focusOb.label}" sounds like.`, [`objection:${focusOb.id}`]);
     if (focusOb) return set(withCustom({ objections: obs.map((o) => (o.id === focusOb.id ? { ...o, line: q } : o)) }), `The doctor now raises "${focusOb.label}" in those words.`, [`objection:${focusOb.id}`]);
   }
-  if (/hold (it |this |that )?back|final( call)? only|only (in|for) the final|keep .* for the final|save .* for the final|all calls|practice too|in practice|in screening/.test(l)) {
+  if (/hold (it |this |that )?back|final( call)? only|only (in|for) the final|keep .* for the final|save .* for the final|all calls|practice too|in practice|rehearsals? too|in rehearsals?|in screening/.test(l)) {
     const n = Number(l.match(/objection\s*(\d)/)?.[1] ?? l.match(/(\d)(st|nd|rd|th)? objection/)?.[1]);
     const target = focusOb ?? (n ? obs[n - 1] : undefined);
     if (!target) return { reply: "Which objection? Select it in the tree, or say \"hold back objection 2 for the final call\".", changed: [] };
-    const hold = !/all calls|practice too|in practice|in screening/.test(l);
-    if (hold && obs.filter((o) => !o.finalOnly && o.id !== target.id).length === 0) return { reply: "Practice needs at least one objection. Keep another one open first.", changed: [] };
+    const hold = !/all calls|practice too|in practice|rehearsals? too|in rehearsals?|in screening/.test(l);
+    if (hold && obs.filter((o) => !o.finalOnly && o.id !== target.id).length === 0) return { reply: "Rehearsals need at least one objection. Keep another one open first.", changed: [] };
     return set(withCustom({ objections: obs.map((o) => (o.id === target.id ? { ...o, finalOnly: hold } : o)) }),
-      hold ? `"${target.label}" is held back for the final call now. Reps won't meet it in practice, so they can't rehearse it.` : `"${target.label}" comes up in practice now as well as the final.`,
+      hold ? `"${target.label}" is held back for the final call now. Reps won't meet it in rehearsals, so they can't rehearse it.` : `"${target.label}" comes up in rehearsals now as well as the final.`,
       [`objection:${target.id}`]);
   }
   if (/\b(remove|drop|delete)\b/.test(l)) {
@@ -245,7 +245,7 @@ export function editCall(sc: Scenario, prompt: string, focus?: CallFocus): CallE
       pushback: "That doesn't really answer it. What would you tell my patients?",
       handled: "Okay, that's a fair answer.",
       keywords: [...new Set([...words(topic), "understand", "fair", "data"])].slice(0, 8),
-      answer: `That's a fair concern. Here's what the training material says about ${topic}, and what I'd suggest for your next patient.`,
+      answer: `That's a fair concern. Here's what the approved material says about ${topic}, and what I'd suggest for your next patient.`,
     };
     return set(withCustom({ objections: [...obs, ob] }), `Added "${label}" as objection ${obs.length + 1}. Tap it in the tree to rewrite the line or the good answer.`, [`objection:${id}`]);
   }

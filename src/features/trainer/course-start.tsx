@@ -32,8 +32,8 @@ function RedirectToSetup({ product }: { product?: string }) {
 }
 
 const PATHS = [
-  { id: "direct", label: "Training with my material", pitch: "Upload your files as lessons. Reps see them exactly as they are.", meta: "One page · about 2 minutes" },
-  { id: "swishx", label: "Training with SwishX material", pitch: "Describe the goal. SwishX writes cited lessons and questions from your sources.", meta: "4 steps · about 5 minutes" },
+  { id: "direct", label: "A practice from my material", pitch: "Upload your files as lessons. Reps see them exactly as they are.", meta: "One page · about 2 minutes" },
+  { id: "swishx", label: "A practice from SwishX material", pitch: "Describe the goal. SwishX writes cited lessons and questions from your sources.", meta: "4 steps · about 5 minutes" },
 ] as const;
 
 /** "Create course" anywhere opens this: pick how to build it, then the wizard for that path. */
@@ -52,9 +52,9 @@ function PathChooser() {
   const product = useSearchParams().get("product");
   return (
     <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-7">
-      <Link href="/trainer/courses" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Trainings</Link>
+      <Link href="/trainer/courses" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Your practices</Link>
       <div className="flex flex-col gap-1.5">
-        <Text size="caption" weight="bold" tone="brand-deep" uppercase tracking="wider">New training</Text>
+        <Text size="caption" weight="bold" tone="brand-deep" uppercase tracking="wider">New practice</Text>
         <Text as="h1" size="display-lg" weight="extrabold" tracking="tight">How do you want to build it?</Text>
         <Text size="body-lg" tone="subtle">Both come with AI roleplay scenarios. You can&apos;t switch later.</Text>
       </div>
@@ -108,7 +108,7 @@ function DirectArt() {
       </div>
       <ArrowRight className="size-5 shrink-0 text-ink-4" aria-hidden="true" />
       <div className="squircle flex w-[38%] flex-col gap-1.5 rounded-panel border border-hair bg-card p-2.5 shadow-soft">
-        <span className="text-micro font-bold uppercase tracking-wider text-ink-4">Training</span>
+        <span className="text-micro font-bold uppercase tracking-wider text-ink-4">Practice</span>
         {[1, 2, 3].map((n) => (
           <span key={n} className="flex items-center gap-1.5">
             <span className="grid size-5 shrink-0 place-items-center rounded-glyph bg-brand text-micro font-bold text-white">{n}</span>

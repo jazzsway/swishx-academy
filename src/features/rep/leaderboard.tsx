@@ -142,7 +142,7 @@ export function RepLeaderboard() {
             );
           })}
         </ul>
-        <Text size="caption" tone="subtle" className="flex items-start gap-1.5 border-t border-hair pt-2.5"><Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />Practice calls earn points, but what you said and how you scored stay private to you.</Text>
+        <Text size="caption" tone="subtle" className="flex items-start gap-1.5 border-t border-hair pt-2.5"><Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />Rehearsal calls earn points, but what you said and how you scored stay private to you.</Text>
       </section>
 
       <section className="flex flex-col gap-2">
@@ -160,7 +160,7 @@ export function RepLeaderboard() {
               );
             })}
           </ul>
-        ) : <EmptyState title="No points yet this month" body="Finish a lesson or a practice call to get on the board." />}
+        ) : <EmptyState title="No points yet this month" body="Finish a lesson or a rehearsal call to get on the board." />}
       </section>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
 import { source } from "@/data/org";
@@ -10,6 +10,7 @@ import type { Block, Course, Source } from "@/data/types";
 import { Text } from "@/components/ui/text";
 import { Button, IconButton } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Field } from "@/components/ui/field";
 import { directModules } from "../materials";
 import { FORMAT_ICON, FORMAT_LABEL, SourcePreview } from "../source-preview";
 import { THUMB, kindOf, lengthOf, useUpload } from "../direct-course";
@@ -125,11 +126,54 @@ export function MaterialStage() {
   const { course, editable } = data;
   return (
     <div className="flex flex-col gap-4">
-      <StageHeader n={1} sub="Files reps see, and files that only build the calls. Add more any time." />
-      <section className="squircle rounded-card border border-hair bg-card p-5">
+      <StageHeader n={1} sub="What it's called and how it's tagged, then the files reps see and the files that only build the calls." />
+      <section className="squircle flex flex-col gap-4 rounded-card border border-hair bg-card p-5" aria-labelledby="info-h">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <Text as="h2" id="info-h" size="body-lg" weight="bold">Info</Text>
+          <Text size="caption" tone="subtle" className="flex items-center gap-1"><Eye className="size-3.5" aria-hidden="true" />Reps see the name and tags</Text>
+        </div>
+        <InfoFields course={course} editable={editable} />
+      </section>
+      <section className="squircle flex flex-col gap-4 rounded-card border border-hair bg-card p-5" aria-labelledby="material-h">
+        <Text as="h2" id="material-h" size="body-lg" weight="bold">Material</Text>
         <MaterialManager course={course} editable={editable} />
       </section>
       {course.modules.length > 0 && <Text size="caption" tone="subtle">Whether reps must go through their files or can skip them is set in Settings.</Text>}
+    </div>
+  );
+}
+
+/** Info: the name and free-text tags. Reps see the tags beside the name. */
+function InfoFields({ course, editable }: { course: Course; editable: boolean }) {
+  const updateCourse = useApp((s) => s.updateCourse);
+  const [draft, setDraft] = useState("");
+  const tags = course.tags ?? [];
+  const add = () => {
+    const t = draft.trim().replace(/,$/, "");
+    if (t && !tags.some((x) => x.toLowerCase() === t.toLowerCase())) updateCourse(course.id, { tags: [...tags, t] });
+    setDraft("");
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label="Name" value={course.title} disabled={!editable} onChange={(e) => updateCourse(course.id, { title: e.target.value })} />
+      {/* The usual tag input: one box like the Name field, tags inside it, typing after them. */}
+      <div className="flex flex-col gap-1.5">
+        <Text as="label" htmlFor={`tags-${course.id}`} size="label" tone="muted" weight="semibold">Tags</Text>
+        <div onClick={() => document.getElementById(`tags-${course.id}`)?.focus()}
+          className={cn("squircle flex min-h-[46px] w-full flex-wrap items-center gap-1.5 rounded-control border border-hair-2 bg-card px-2.5 py-2 transition-colors focus-within:border-brand focus-within:ring-1 focus-within:ring-brand/20", editable ? "cursor-text" : "opacity-50")}>
+          {tags.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-chip bg-subtle py-0.5 pl-2 pr-1 text-caption font-semibold text-ink-2">
+              {t}
+              {editable && <button type="button" aria-label={`Remove ${t}`} onClick={(e) => { e.stopPropagation(); updateCourse(course.id, { tags: tags.filter((x) => x !== t) }); }} className="grid size-4 place-items-center rounded-full text-ink-4 hover:bg-black/10 hover:text-ink"><X className="size-3" aria-hidden="true" /></button>}
+            </span>
+          ))}
+          <input id={`tags-${course.id}`} aria-label="Add a tag" value={draft} disabled={!editable} placeholder={tags.length ? "" : "Add tags, e.g. Launch, Dermatology"}
+            onChange={(e) => setDraft(e.target.value)} onBlur={add}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(); } else if (e.key === "Backspace" && !draft && tags.length) updateCourse(course.id, { tags: tags.slice(0, -1) }); }}
+            className="min-w-[120px] flex-1 bg-transparent px-1 text-body-lg font-medium text-ink outline-none placeholder:text-ink-4" />
+        </div>
+        <Text size="caption" tone="subtle">Press Enter or comma to add.</Text>
+      </div>
     </div>
   );
 }

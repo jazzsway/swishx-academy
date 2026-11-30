@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_REPS } from "@/data/direct-progress";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, RotateCcw, Check, Presentation } from "lucide-react";
@@ -12,11 +13,12 @@ import { Portal, repOverlay } from "@/components/ui/portal";
 import { Sheet } from "@/components/ui/sheet";
 
 export const PERSONAS = [
-  { userId: "u-maya", role: "Trainer", href: "/trainer", blurb: "Builds and publishes trainings, proves progress" },
+  { userId: "u-maya", role: "Trainer", href: "/trainer", blurb: "Builds and publishes practices, proves progress" },
   // v1-hidden: managers aren't in v1, only trainers and reps.
   // { userId: "u-david", role: "Manager", href: "/manager", blurb: "Verifies reps, coaches the Northeast team" },
-  { userId: "u-priya", role: "Rep", href: "/rep", blurb: "Learns, gets screened, practises privately" },
-] as const;
+  { userId: "u-priya", role: "Rep", href: "/rep", blurb: "Several practices, one overdue" },
+  ...DEMO_REPS.map((x) => ({ userId: x.id, role: "Rep", href: "/rep", blurb: x.blurb })),
+];
 
 function useOutside(ref: React.RefObject<HTMLElement | null>, onOut: () => void, active: boolean) {
   useEffect(() => {
@@ -37,8 +39,6 @@ export function ViewAs({ currentRole, compact }: { currentRole: string; compact?
   const users = useApp((s) => s.users);
   const viewAs = useApp((s) => s.viewAs);
   const resetDemo = useApp((s) => s.resetDemo);
-  const presenter = useApp((s) => s.presenter);
-  const setPresenter = useApp((s) => s.setPresenter);
   const me = useMe();
   useOutside(ref, () => setOpen(false), open);
 
@@ -58,7 +58,7 @@ export function ViewAs({ currentRole, compact }: { currentRole: string; compact?
             const u = users.find((x) => x.id === p.userId)!;
             const active = me.id === p.userId && currentRole === p.role;
             return (
-              <button key={p.role} role="menuitem" type="button"
+              <button key={p.userId} role="menuitem" type="button"
                 onClick={() => { viewAs(p.userId); setOpen(false); router.push(p.href); }}
                 className={cn("flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors hover:bg-subtle", active && "bg-tint")}>
                 <Avatar initials={u.initials} size={32} tone={active ? "ink" : "tint"} />
@@ -71,13 +71,7 @@ export function ViewAs({ currentRole, compact }: { currentRole: string; compact?
             );
           })}
           <div className="my-1.5 border-t border-hair" />
-          <Text size="micro" tone="subtle" weight="bold" uppercase tracking="wider" className="block px-2.5 pb-1 pt-1.5">Presenter tools</Text>
-          <button type="button" role="menuitemcheckbox" aria-checked={presenter} onClick={() => setPresenter(!presenter)}
-            className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body font-semibold text-ink-2 hover:bg-subtle">
-            <Presentation className="size-4" aria-hidden="true" />
-            <span className="flex flex-1 flex-col"><span>Presenter mode</span><span className="text-caption font-normal text-ink-3">Tap-to-answer on calls, no retake wait</span></span>
-            <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", presenter ? "bg-brand" : "bg-black/15")}><span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow-hair transition-all", presenter ? "left-4.5" : "left-0.5")} /></span>
-          </button>
+          {/* v1-hidden: Presenter mode (tap-to-answer on calls, no retake wait) is off the menu; the store keeps it. */}
           {/* v1-hidden: <Link href="/design-system" onClick={() => setOpen(false)} className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left text-body font-semibold text-ink-2 hover:bg-subtle">
             <Palette className="size-4" aria-hidden="true" /> Design system
           </Link> */}

@@ -15,6 +15,7 @@ import { CALL_CHECK_ID, CALL_CHECK_SCENARIOS } from "@/data/courses/call-check";
 import { SWITCH_ID, SWITCH_SCENARIOS } from "@/data/courses/switch-talk";
 import { SWISHX_WRITTEN, defaultSettings } from "@/data/courses";
 import { DIRECT_DEMO_SCENARIOS } from "@/data/courses/direct-demo";
+import { DEMO_REPS } from "@/data/direct-progress";
 import { PRIYA_PRACTICE } from "@/data/practice-seed";
 import { buildPath } from "@/lib/learning";
 import { AE_LINE } from "@/lib/roleplay-draft";
@@ -47,7 +48,7 @@ const DEFAULT_SETTINGS: OrgSettings = {
   practiceRetentionDays: 30,
   recordingRetention: "Certification validity + 1 year",
   consentText:
-    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your certification period plus one year. Practice recordings are visible only to you and delete after 30 days. No voiceprint is created.",
+    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your certification period plus one year. Rehearsal recordings are visible only to you and delete after 30 days. No voiceprint is created.",
 };
 
 type Seeded = ReturnType<typeof seed>;
@@ -187,7 +188,7 @@ function initial() {
   return {
     ...s,
     viewAsId: "u-maya",
-    onboarded: { "u-david": true } as Record<string, boolean>,
+    onboarded: { "u-david": true, ...Object.fromEntries(DEMO_REPS.filter((x) => x.onboarded).map((x) => [x.id, true])) } as Record<string, boolean>,
     voiceConsent: { "u-david": true } as Record<string, boolean>,
     streaks: { "u-priya": { days: 6, last: "2026-11-05" } } as Record<string, { days: number; last: string }>,
     xpBase: { "u-priya": 940, "u-david": 1320 } as Record<string, number>,
@@ -449,10 +450,10 @@ export const useApp = create<AppState>()(
               if (p.state === "not_started") return next;
               if (p.state === "certified") {
                 if (plan.completed === "keep") return next;
-                tell(p, "Recertify", `${course.title} has a new version. Practise and take its finals again by ${day(due)} to stay certified.`);
+                tell(p, "Recertify", `${course.title} has a new version. Rehearse and take its finals again by ${day(due)} to stay certified.`);
                 return { ...next, ...reset, state: "not_started" as const, startedAt: undefined, dueAt: due, assignType: "required" as const };
               }
-              if (plan.inProgress === "keep") { tell(p, "Training updated", `${course.title} has a new version. Your progress carries over.`); return next; }
+              if (plan.inProgress === "keep") { tell(p, "Practice updated", `${course.title} has a new version. Your progress carries over.`); return next; }
               tell(p, "Start again", `${course.title} has a new version. Start it again from the beginning.`);
               return { ...next, ...reset, state: "not_started" as const, startedAt: undefined, certifiedAt: undefined, certExpiresAt: undefined };
             }),
@@ -489,7 +490,7 @@ export const useApp = create<AppState>()(
         }));
         const notes: Notification[] = targets.slice(0, 400).map((u) => ({
           id: uid("n"), userId: u.id, at: nowIso(), read: false,
-          title: mode === "practice" ? "Practice assigned" : type === "recommended" ? "Recommended training" : "New training assigned",
+          title: mode === "practice" ? "Calls-only practice assigned" : type === "recommended" ? "Recommended practice" : "New practice assigned",
           body: `${course.title}${startsAt && startsAt > at ? ` · starts ${new Date(startsAt).toLocaleDateString("en-US", { day: "numeric", month: "short" })}` : ""}${dueAt ? ` · due ${new Date(dueAt).toLocaleDateString("en-US", { day: "numeric", month: "short" })}` : ""}${campaignId ? ` · ${s.campaigns.find((x) => x.id === campaignId)?.name ?? ""}` : ""}`,
           href: `/rep/course/${courseId}`,
         }));
@@ -644,7 +645,7 @@ export const useApp = create<AppState>()(
         const deletesAt = addDays(nowIso(), get().settings.practiceRetentionDays);
         set((s) => ({ practice: [{ ...sess, id, deletesAt }, ...s.practice] }));
         /* Points only: what happened in the session stays private to the rep. */
-        get().earn(sess.userId, "practice", sess.kind === "roleplay" ? "Practice call" : "Practice quiz", { points: sess.kind === "roleplay" ? 15 : 10, key: `ps-${id}` });
+        get().earn(sess.userId, "practice", sess.kind === "roleplay" ? "Rehearsal call" : "Rehearsal quiz", { points: sess.kind === "roleplay" ? 15 : 10, key: `ps-${id}` });
         return id;
       },
       setPracticeShared: (id, shared) => {
@@ -652,7 +653,7 @@ export const useApp = create<AppState>()(
         const ps = s.practice.find((x) => x.id === id)!;
         set((st) => ({ practice: st.practice.map((x) => (x.id === id ? { ...x, shared: shared ? { at: nowIso(), seen: false } : undefined } : x)) }));
         const user = s.users.find((u) => u.id === ps.userId);
-        if (shared && user?.managerId) get().notify({ userId: user.managerId, title: "A practice session was shared with you", body: `${user.name} shared "${ps.title}" for coaching.`, href: `/manager/team/${user.id}` });
+        if (shared && user?.managerId) get().notify({ userId: user.managerId, title: "A rehearsal was shared with you", body: `${user.name} shared "${ps.title}" for coaching.`, href: `/manager/team/${user.id}` });
       },
       deletePractice: (id) => set((s) => ({ practice: s.practice.filter((x) => x.id !== id) })),
       markPracticeSeen: (id) => set((s) => ({ practice: s.practice.map((x) => (x.id === id && x.shared ? { ...x, shared: { ...x.shared, seen: true } } : x)) })),
@@ -740,11 +741,11 @@ export const useApp = create<AppState>()(
     {
       name: "swishx-academy-v1",
       /* Bump when seed content changes shape; older demo state is replaced with a fresh seed. */
-      version: 45,
+      version: 49,
       /* From v29: keep everything a trainer made. To v33: give the field kit its objectives, the practice manager and assisted mode.
          To v35: the people in situations speak in their own voice: an opening written for the situation, a patient's own side-effect line, no "our product". */
       migrate: (persisted, from) => {
-        if (from < 29 || from > 44) return initial() as unknown as AppState;
+        if (from < 29 || from > 48) return initial() as unknown as AppState;
         let st = persisted as AppState;
         if (from <= 32) {
           const scenarios = [...st.scenarios.filter((x) => x.courseId !== FIELD_KIT_ID), FIELD_KIT_SCREENER, FIELD_KIT_SCENARIO, FIELD_KIT_MANAGER, FIELD_KIT_SAFETY];
@@ -811,6 +812,45 @@ export const useApp = create<AppState>()(
           };
           st = { ...st, courses: st.courses.map((c) => !c.objectives?.some((o) => RENAME[o.id]?.[0] === o.title) ? c
             : { ...c, objectives: c.objectives.map((o) => (RENAME[o.id]?.[0] === o.title ? { ...o, title: RENAME[o.id][1] } : o)) }) };
+        }
+        /* v46: Priya hasn't started Lumora call check (overdue, screening still to do); her rehearsal no longer counts toward it. */
+        if (from <= 45) {
+          const seed = initial() as unknown as AppState;
+          const fresh = seed.progress.find((p) => p.userId === "u-priya" && p.courseId === CALL_CHECK_ID);
+          const n5 = seed.notifications.find((n) => n.id === "n5");
+          if (fresh) st = {
+            ...st,
+            progress: st.progress.map((p) => (p.userId === "u-priya" && p.courseId === CALL_CHECK_ID ? fresh : p)),
+            notifications: n5 ? st.notifications.map((n) => (n.id === "n5" ? { ...n5, read: false } : n)) : st.notifications,
+            practice: st.practice.map((x) => (x.id === "ps-priya-kim" ? PRIYA_PRACTICE.find((y) => y.id === x.id) ?? x : x)),
+          };
+        }
+        /* v47: no practices in Priya's Library: the Cardexa label update leaves the demo, and Colivant is recommended to her. */
+        if (from <= 46) {
+          st = {
+            ...st,
+            courses: st.courses.filter((c) => c.id !== "c-cardexa-label"),
+            progress: st.progress.filter((p) => p.courseId !== "c-cardexa-label").map((p) => (p.userId === "u-priya" && p.courseId === "c-colivant" && p.assignType === "self" ? { ...p, assignType: "recommended" as const } : p)),
+            scenarios: st.scenarios.filter((x) => x.courseId !== "c-cardexa-label"),
+          };
+        }
+        /* v48: Lumora call check gets an optional file reps can see; three more reps to switch to, one per Home case. */
+        if (from <= 47) {
+          const seed = initial() as unknown as AppState;
+          const cc = seed.courses.find((c) => c.id === CALL_CHECK_ID);
+          const ids = new Set(DEMO_REPS.map((x) => x.id));
+          st = {
+            ...st,
+            courses: cc ? st.courses.map((c) => (c.id === CALL_CHECK_ID && !c.modules.length ? { ...c, modules: cc.modules, sourceIds: cc.sourceIds, settings: { ...c.settings, materialOptional: true }, versions: c.versions.map((v) => (v.state === "published" ? { ...v, modules: cc.modules } : v)) } : c)) : st.courses,
+            users: [...st.users.filter((u) => !ids.has(u.id)), ...seed.users.filter((u) => ids.has(u.id))],
+            progress: [...st.progress.filter((p) => !ids.has(p.userId)), ...seed.progress.filter((p) => ids.has(p.userId))],
+            onboarded: { ...st.onboarded, ...Object.fromEntries(DEMO_REPS.map((x) => [x.id, x.onboarded])) },
+          };
+        }
+        /* v49: Lumora call check's optional material is two files, so the header shows a multi-file attachment. */
+        if (from <= 48) {
+          const cc = (initial() as unknown as AppState).courses.find((c) => c.id === CALL_CHECK_ID);
+          if (cc) st = { ...st, courses: st.courses.map((c) => (c.id === CALL_CHECK_ID && c.modules.length < cc.modules.length ? { ...c, modules: cc.modules, sourceIds: cc.sourceIds, versions: c.versions.map((v) => (v.state === "published" ? { ...v, modules: cc.modules } : v)) } : c)) };
         }
         return { ...st, scenarios: st.scenarios.map((sc) => ownVoice(sc, st.courses)) };
       },

@@ -78,7 +78,7 @@ export function RepMe() {
         ) : (
           <div className="flex items-center gap-3 rounded-panel bg-card p-4 shadow-hair">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-subtle text-ink-3"><Award className="size-5" aria-hidden="true" /></span>
-            <Text size="body" tone="subtle">Finish a training to earn your first certification.</Text>
+            <Text size="body" tone="subtle">Finish a practice to earn your first certification.</Text>
           </div>
         )}
       </section>
@@ -99,7 +99,7 @@ export function RepMe() {
           </div>
           <div className="flex items-center gap-3 px-4 py-3.5">
             <span className="grid size-9 place-items-center rounded-full bg-subtle text-ink-2"><Bell className="size-4.5" aria-hidden="true" /></span>
-            <span className="flex flex-1 flex-col"><Text size="body-lg" weight="semibold">Notifications</Text><Text size="caption" tone="subtle">New trainings, due dates and results</Text></span>
+            <span className="flex flex-1 flex-col"><Text size="body-lg" weight="semibold">Notifications</Text><Text size="caption" tone="subtle">New practices, due dates and results</Text></span>
             <Text size="caption" tone="subtle">On</Text>
           </div>
           <span className="flex items-center gap-3 px-4 py-3.5">
@@ -302,7 +302,7 @@ export function PracticeCallsSection() {
     <>
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <Text as="h2" size="title" weight="extrabold" tracking="tight">Practice calls</Text>
+          <Text as="h2" size="title" weight="extrabold" tracking="tight">Rehearsals</Text>
           <Link href="/rep/practice" className="flex items-center gap-0.5 text-body font-bold text-brand-deep">{calls.length ? `See all ${calls.length}` : "Open"}<ChevronRight className="size-4" aria-hidden="true" /></Link>
         </div>
         <div className="grid grid-cols-3 gap-2.5">
@@ -319,7 +319,7 @@ export function PracticeCallsSection() {
           <Link key={x.id} href={`/rep/practice/session/${x.id}`} className="flex items-center gap-3 rounded-panel bg-card px-4 py-3 shadow-hair">
             {view === "numeric" ? <Ring value={x.result!.score} size={40} stroke={4} label={`${x.result!.score}%`}><Text size="micro" weight="bold">{x.result!.score}</Text></Ring>
               : view === "band" ? <span className="shrink-0 rounded-full bg-sage-bg px-2.5 py-1 text-micro font-extrabold text-ok">{BAND_LABEL[bandOf(x.result!.score)]}</span>
-              : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Practised" /></span>}
+              : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Rehearsed" /></span>}
             <span className="flex min-w-0 flex-1 flex-col"><Text size="body-lg" weight="bold" truncate>{x.title}</Text><Text size="caption" tone="subtle">{fmtDate(x.at)} · only you can see it</Text></span>
             <ChevronRight className="size-4 text-ink-4" aria-hidden="true" />
           </Link>
@@ -353,7 +353,7 @@ export function FocusSection() {
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="truncate text-body-lg font-bold text-ink">{competency(k)?.name}</span>
                   {view === "numeric" && <div className="h-2 overflow-hidden rounded-full bg-subtle"><div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${v}%` }} /></div>}
-                  {view !== "numeric" && <span className="text-caption text-ink-3">{v >= 80 ? "Keep it sharp" : "Practise this next"}</span>}
+                  {view !== "numeric" && <span className="text-caption text-ink-3">{v >= 80 ? "Keep it sharp" : "Rehearse this next"}</span>}
                 </div>
                 {view === "band" && <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", tone.bg, tone.fg)}>{BAND_LABEL[bandOf(v)]}</span>}
               </div>

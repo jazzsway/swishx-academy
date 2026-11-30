@@ -48,10 +48,10 @@ export function CourseCatalogue() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Trainings" description="Everything you've built, whether it's live, and how many reps are certified on it."
-        actions={<><Button size="lg" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Create training</Button><NewCourseModal open={creating} onClose={() => setCreating(false)} /></>} />
+      <PageHeading title="Your practices" description="Everything you've built, whether it's live, and how many reps are certified on it."
+        actions={<><Button size="lg" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Create a practice</Button><NewCourseModal open={creating} onClose={() => setCreating(false)} /></>} />
       <div className="flex flex-wrap items-center gap-3">
-        <div className="w-full max-w-[320px]"><Field iconLeft={<Search className="size-4" />} placeholder="Search trainings" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search trainings" /></div>
+        <div className="w-full max-w-[320px]"><Field iconLeft={<Search className="size-4" />} placeholder="Search practices" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search practices" /></div>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((x) => <Chip key={x.id} size="lg" selected={f === x.id} onClick={() => setF(x.id)}>{x.label}</Chip>)}
         </div>
@@ -60,9 +60,9 @@ export function CourseCatalogue() {
         rows={rows}
         rowKey={(c) => c.id}
         onRowClick={(c) => router.push(`/trainer/courses/${c.id}`)}
-        empty="No trainings match."
+        empty="No practices match."
         columns={[
-          { key: "title", header: "Training", cell: (c) => (
+          { key: "title", header: "Practice", cell: (c) => (
             <div className="flex flex-col gap-0.5 py-1">
               <Text size="body-lg" weight="semibold">{c.title}</Text>
               <Text size="caption" tone="subtle">{product(c.productId)?.brand ?? "Company"} · {c.origin === "direct" ? `${c.objectives?.length ?? 0} objective${c.objectives?.length === 1 ? "" : "s"} · ${c.modules.length ? `${c.modules.length} file${c.modules.length === 1 ? "" : "s"} for reps, ${c.settings.materialOptional ? "optional" : "mandatory"}` : "no material for reps"}` : c.format === "short" ? `Short form · ${courseCardCount(c.modules)} cards` : `Long form · ${c.type === "personalised" ? "Personalised" : "Same for everyone"} · ${courseMinutes(c)} min`}</Text>

@@ -154,7 +154,7 @@ export function generatedAccessModules(prefix: string): Module[] {
         { text: "Most common adverse reactions include conjunctivitis (9% vs 3%) and injection-site reactions (6% vs 2%).", cite: c(PI, 6) },
       ] },
     ] },
-    { id: `${prefix}-m4`, title: "Practise: Dr. Marcus Kim", competency: "c-objections", tier: "core", minutes: 6, summary: "A cost-focused follow-up call.", blocks: [
+    { id: `${prefix}-m4`, title: "Rehearse: Dr. Marcus Kim", competency: "c-objections", tier: "core", minutes: 6, summary: "A cost-focused follow-up call.", blocks: [
       { id: `${prefix}-m4-b1`, type: "scenario", title: "Dr. Marcus Kim · follow-up call", minutes: 6, competencies: ["c-objections", "c-access"], scenarioId: "sc-kim" },
     ] },
   ];

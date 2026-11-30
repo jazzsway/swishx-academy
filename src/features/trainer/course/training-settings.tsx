@@ -104,7 +104,7 @@ function Scoring({ course, scs }: { course: Course; scs: Scenario[] }) {
           {UNTESTED_ON && untested.length > 0 && (
             <div className="flex flex-col gap-2 border-t border-hair pt-3">
               <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-1.5 self-start text-caption font-semibold text-ink-3 hover:text-ink">
-                <ChevronDown className={cn("size-3.5 transition-transform", more && "rotate-180")} aria-hidden="true" />{untested.length} more not tested in this training
+                <ChevronDown className={cn("size-3.5 transition-transform", more && "rotate-180")} aria-hidden="true" />{untested.length} more not tested in this practice
               </button>
               {more && (
                 <ul className="flex flex-col gap-1.5">

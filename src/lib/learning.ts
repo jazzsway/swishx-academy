@@ -43,7 +43,7 @@ export function buildPath(
     }
     if (kind === "full") {
       moduleIds.push(m.id);
-      reasons[m.id] = "Full training";
+      reasons[m.id] = "Full practice";
       continue;
     }
     if (focus.has(m.competency)) {
@@ -65,7 +65,7 @@ export function buildPath(
       reasons[m.id] = `Gap: ${name} ${s}`;
     } else if (band === "not_yet") {
       moduleIds.push(m.id);
-      reasons[m.id] = `Extra practice: ${name} ${s}`;
+      reasons[m.id] = `Extra lesson: ${name} ${s}`;
     } else {
       testedOut.push(m.id);
       reasons[m.id] = `Optional: ${name} ${s}`;

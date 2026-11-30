@@ -56,8 +56,8 @@ export function RepOnboarding() {
 
   /* Each screen leads with a live preview of the real thing, then one headline and one line. */
   const screens = [
-    { preview: <PathPreview />, eyebrow: `Welcome, ${me.first}`, title: "One path per training", body: "A short screening call sets your baseline. Then practise each objective, in any order, until the final call opens." },
-    { preview: <CallPreview initials={me.initials} />, eyebrow: "Practice", title: "Practise out loud, in private", body: "Real voice calls with AI doctors and nurses. Unlimited, never in your record, and your trainer never hears them." },
+    { preview: <PathPreview />, eyebrow: `Welcome, ${me.first}`, title: "One path per practice", body: "A short screening call sets your baseline. Then rehearse each objective, in any order, until the final call opens." },
+    { preview: <CallPreview initials={me.initials} />, eyebrow: "Rehearsals", title: "Rehearse out loud, in private", body: "Real voice calls with AI doctors and nurses. Unlimited, never in your record, and your trainer never hears them." },
     { preview: <ScorePreview view={view} />, eyebrow: "Scoring", title: "How you're scored", body: scoreLine(view) },
   ];
   const STEPS = screens.length + 2;

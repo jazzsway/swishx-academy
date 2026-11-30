@@ -39,7 +39,7 @@ export function PathPreview() {
     <div className={cn(STAGE, "bg-[#FBE6DB]")} aria-hidden="true">
       <Doodles id="ob-p" color="#B5461A" />
       <div className="float-y absolute left-[calc(50%-118px)] top-[54px] h-[330px] w-[236px] -rotate-[4deg] rounded-[28px] bg-card p-[18px] shadow-[0_30px_50px_-24px_rgba(91,48,25,.45)]">
-        <span className="block text-micro font-extrabold uppercase tracking-wider text-ink-4">Your training</span>
+        <span className="block text-micro font-extrabold uppercase tracking-wider text-ink-4">Your practice</span>
         <span className="mt-0.5 block text-subhead font-extrabold text-ink">Psorivex switch</span>
         <svg width="200" height="250" viewBox="0 0 200 250" className="absolute left-[18px] top-[66px]">
           <path d="M50 26 C50 76 150 66 150 114 C150 164 56 156 56 206" fill="none" stroke="#F1EAE5" strokeWidth="16" strokeLinecap="round" />
@@ -96,7 +96,7 @@ export function CallPreviewClassic() {
       <span className="drift pointer-events-none absolute -left-10 top-10 size-52 rounded-full bg-brand/45 blur-[40px]" />
       <span className="drift pointer-events-none absolute -right-12 top-28 size-56 rounded-full bg-lilac/35 blur-[40px]" style={{ animationDelay: "-6s" }} />
       <div className="absolute inset-x-5 top-5 flex items-center gap-2">
-        <span className="flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><span className="size-[7px] rounded-full bg-[#FF6B4A] shadow-[0_0_0_3px_rgba(255,107,74,.25)]" />Live practice</span>
+        <span className="flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><span className="size-[7px] rounded-full bg-[#FF6B4A] shadow-[0_0_0_3px_rgba(255,107,74,.25)]" />Live rehearsal</span>
         <span className="text-caption font-extrabold tabular-nums text-white/60">01:24</span>
         <span className="ml-auto flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><Lock className="size-3" />Only you</span>
       </div>
@@ -155,7 +155,7 @@ export function ScorePreview({ view }: { view: ScoreView }) {
         ) : view === "numeric" ? (
           <div className="flex items-center gap-3"><span className="grid size-14 place-items-center rounded-full bg-sage-bg text-title font-extrabold text-[#3E5320]">78</span><span className="text-caption font-bold text-ink-3">Pass mark 70 · a score per skill</span></div>
         ) : (
-          <div className="flex items-center gap-2"><span className="rounded-full bg-sage-bg px-3 py-1 text-caption font-extrabold text-[#3E5320]">{view === "coverage" ? "Practised ✓" : "Passed"}</span><span className="text-caption font-bold text-ink-3">No grades shown</span></div>
+          <div className="flex items-center gap-2"><span className="rounded-full bg-sage-bg px-3 py-1 text-caption font-extrabold text-[#3E5320]">{view === "coverage" ? "Rehearsed ✓" : "Passed"}</span><span className="text-caption font-bold text-ink-3">No grades shown</span></div>
         )}
         <div className="flex flex-col gap-2">
           {ticks.map((t) => <span key={t} className="flex items-start gap-2 text-caption font-semibold leading-snug text-ink"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-sage"><Check className="size-3 text-white" strokeWidth={3.6} /></span>{t}</span>)}
@@ -174,5 +174,5 @@ export function ScorePreview({ view }: { view: ScoreView }) {
 export const scoreLine = (view: ScoreView) =>
   view === "band" ? "Your team shows bands, never exact scores. Stay on label, and every call moves you up."
     : view === "numeric" ? "You'll see a score for every call and every skill. Stay on label, and watch it climb."
-      : view === "coverage" ? "You'll see your progress, not grades. Practise every objective, and stay on label."
+      : view === "coverage" ? "You'll see your progress, not grades. Rehearse every objective, and stay on label."
         : "You'll see passed or not yet. Your trainer sees the detail. Stay on label, always.";

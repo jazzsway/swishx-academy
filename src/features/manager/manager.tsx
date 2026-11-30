@@ -50,7 +50,7 @@ export function ManagerHome() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2" title="Team readiness" eyebrow="Required trainings">
+        <Card className="lg:col-span-2" title="Team readiness" eyebrow="Required practices">
           <div className="flex flex-col gap-4">
             {required.map(({ c, ps }) => {
               const ct = counts(ps);
@@ -118,10 +118,10 @@ export function ManagerHome() {
               );
             })}
           </Card>
-          <Card title="Team practice pulse" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Anonymous</span>}>
+          <Card title="Team rehearsal pulse" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Anonymous</span>}>
             {team.length >= 5 ? (
               <>
-                <Text size="body-lg"><strong>31</strong> practice calls this week across the team, up from 19.</Text>
+                <Text size="body-lg"><strong>31</strong> rehearsal calls this week across the team, up from 19.</Text>
                 <Text size="body" tone="muted">Most missed: <strong className="text-ink">handling the cost &amp; access objection</strong> (hit in 44% of calls). A good topic for Monday&apos;s huddle.</Text>
               </>
             ) : <Text tone="subtle">Not enough people to keep this anonymous.</Text>}
@@ -145,7 +145,7 @@ export function ManagerTeam() {
   const behind = rows.filter((r) => r.urgent.state !== "certified").length;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a training still open` : "everyone certified"}. Open someone to see each training step by step. Practice is private and never shown here.`} />
+      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a practice still open` : "everyone certified"}. Open someone to see each practice step by step. Rehearsals are private and never shown here.`} />
       <PeopleTable s={s} rows={rows} onOpen={(r) => router.push(`/manager/team/${r.u.id}`)} sub={(u) => u.territory ?? ""} />
     </div>
   );
@@ -162,7 +162,7 @@ export function ManagerLearning() {
   const mine = s.progress.filter((p) => p.userId === me.id);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="My learning" description="Managers certify too. Take your trainings in the Academy app on your phone; progress shows here." />
+      <PageHeading title="My learning" description="Managers certify too. Take your practices in the Academy app on your phone; progress shows here." />
       <div className="grid gap-3 sm:grid-cols-2">
         {mine.map((p: Progress) => {
           const c = s.courses.find((x) => x.id === p.courseId)!;
@@ -191,7 +191,7 @@ export function SharedPractice() {
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5">
       <Link href={`/manager/team/${u.id}`} className="self-start text-body font-semibold text-ink-3">← {u.name}</Link>
-      <PageHeading eyebrow={`Shared by ${u.first} for coaching`} title={x.title} description={`Practice session · ${fmtDate(x.at)}. Only this session was shared; everything else stays private.`} />
+      <PageHeading eyebrow={`Shared by ${u.first} for coaching`} title={x.title} description={`Rehearsal · ${fmtDate(x.at)}. Only this rehearsal was shared; everything else stays private.`} />
       <Card><Scorecard result={x.result} mode="practice" /></Card>
     </div>
   );

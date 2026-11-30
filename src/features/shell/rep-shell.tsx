@@ -64,10 +64,11 @@ const IMMERSIVE = [/\/rep\/onboarding/, /\/rep\/course\/[^/]+\/(screening|call|l
 const TAB_ROOTS = ["/rep", "/rep/learn", "/rep/practice", "/rep/me"];
 
 /** A detail screen's way back up, named after where it goes (the page keeps its own title). */
-function detailOf(pathname: string) {
+function detailOf(pathname: string, from: string) {
   const course = pathname.match(/^\/rep\/course\/([^/]+)(\/results)?/);
-  if (course?.[2]) return { back: `/rep/course/${course[1]}`, label: "Training" };
-  if (course) return { back: "/rep/learn", label: "Practice" };
+  if (course?.[2]) return { back: `/rep/course/${course[1]}`, label: "Practice" };
+  /* A practice page goes back to the tab it was opened from: Home's road, or the Practice list. */
+  if (course) return from === "/rep" ? { back: "/rep", label: "Home" } : { back: "/rep/learn", label: "Practice" };
   if (pathname.startsWith("/rep/me/")) return { back: "/rep/me", label: "You" };
   if (pathname === "/rep/leaderboard") return { back: "/rep/me", label: "You" };
   if (pathname.startsWith("/rep/practice/")) return { back: "/rep/practice", label: "Rehearse" };
@@ -106,7 +107,15 @@ export function RepShell({ children }: { children: ReactNode }) {
   const unread = useApp((s) => s.notifications.filter((n) => n.userId === me.id && !n.read).length);
   const immersive = IMMERSIVE.some((r) => r.test(pathname));
   const tabs = !immersive && TAB_ROOTS.includes(pathname);
-  const detail = !immersive && !tabs ? detailOf(pathname) : null;
+  /* The last of Home or the Practice list the rep was on: where a practice page's back goes. */
+  const [from, setFrom] = useState("/rep/learn");
+  useEffect(() => {
+    try {
+      if (pathname === "/rep" || pathname === "/rep/learn") sessionStorage.setItem("rep-from", pathname);
+      setFrom(sessionStorage.getItem("rep-from") ?? "/rep/learn");
+    } catch { /* fine */ }
+  }, [pathname]);
+  const detail = !immersive && !tabs ? detailOf(pathname, from) : null;
   const copilot = !NO_COPILOT.some((r) => r.test(pathname));
   const openCopilot = useCopilot((s) => s.setOpen);
   const copilotOpen = useCopilot((s) => s.open);

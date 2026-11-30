@@ -49,7 +49,7 @@ export function DirectTopBar() {
       <div className="flex min-w-0 flex-col">
         {/* The name, edited in place: there's no separate details page. */}
         {editable && mode === "edit"
-          ? <input aria-label="Training name" value={course.title} onChange={(e) => updateCourse(course.id, { title: e.target.value })} title="Rename the training" size={Math.max(12, Math.min(48, course.title.length + 1))}
+          ? <input aria-label="Practice name" value={course.title} onChange={(e) => updateCourse(course.id, { title: e.target.value })} title="Rename the practice" size={Math.max(12, Math.min(48, course.title.length + 1))}
               className="-mx-1 max-w-[46vw] truncate rounded-glyph bg-transparent px-1 text-body-lg font-extrabold leading-tight text-ink outline-none transition-colors hover:bg-subtle focus:bg-subtle focus:ring-1 focus:ring-brand/40" />
           : <Text as="h1" size="body-lg" weight="extrabold" truncate className="leading-tight">{course.title}</Text>}
         <span className="hidden items-center gap-1.5 truncate text-micro font-semibold text-ink-3 sm:flex">
@@ -68,7 +68,7 @@ export function DirectTopBar() {
               className={cn("grid size-9 place-items-center rounded-control border transition-colors", open ? "border-hair-2 bg-black/5 text-ink" : "border-tint-line bg-tint text-brand-deep hover:bg-tint/70")}>
               {open ? <PanelRight className="size-4" /> : <AgentIcon className="size-4" />}
             </button>
-            <Button size="sm" variant="secondary" onClick={() => router.push(`${base}?preview=1`)} title="See the training the way it will look once it's live"><Eye className="size-4" aria-hidden="true" />Preview</Button>
+            <Button size="sm" variant="secondary" onClick={() => router.push(`${base}?preview=1`)} title="See the practice the way it will look once it's live"><Eye className="size-4" aria-hidden="true" />Preview</Button>
             <NextStage />
           </>
         )}
@@ -81,12 +81,12 @@ export function DirectTopBar() {
         {mode === "view" && (
           <>
             <VersionHistoryButton course={course} />
-            <Button size="sm" variant="secondary" onClick={() => { startNewVersion(course.id); router.push(`${base}/roleplay`); }}><PencilLine className="size-4" aria-hidden="true" />Edit as v{cur.version + 1}</Button>
+            <Button size="sm" variant="secondary" onClick={() => { startNewVersion(course.id); router.push(`${base}/material`); }}><PencilLine className="size-4" aria-hidden="true" />Edit as v{cur.version + 1}</Button>
             <Button size="sm" onClick={() => router.push(`${base}/assign`)}><Users className="size-4" aria-hidden="true" />Assign</Button>
           </>
         )}
         <span className="mx-0.5 h-5 w-px bg-hair-2" aria-hidden="true" />
-        <button type="button" onClick={() => (cur.state === "published" ? router.push("/trainer/courses") : setLeaving(true))} aria-label="Close training" title="Close training"
+        <button type="button" onClick={() => (cur.state === "published" ? router.push("/trainer/courses") : setLeaving(true))} aria-label="Close practice" title="Close practice"
           className="grid size-9 place-items-center rounded-control text-ink-3 transition-colors hover:bg-subtle hover:text-ink"><X className="size-4.5" /></button>
       </div>
       {files && <MaterialsDialog course={course} editable={editable} onClose={() => setFiles(false)} />}
@@ -187,7 +187,7 @@ export function StepperRail({ course }: { course: Course }) {
   const done: Record<number, boolean> = { 1: files > 0, 2: obs > 0, 3: scs.length > 0, 4: been(4) && obs > 0, 5: been(5) && obs > 0, 6: false };
   const steps = STAGES.map((st) => ({ n: st.n, href: `${base}${st.path}`, label: st.label, short: st.short, sub: sub[st.n], done: done[st.n] }));
   return (
-    <nav aria-label="Build your training" className="hidden w-[84px] shrink-0 flex-col border-r border-hair bg-canvas px-1.5 py-4 md:flex xl:w-[208px] xl:px-3">
+    <nav aria-label="Build your practice" className="hidden w-[84px] shrink-0 flex-col border-r border-hair bg-canvas px-1.5 py-4 md:flex xl:w-[208px] xl:px-3">
       {/* v1-hidden: the rail's heading. <Text size="micro" tone="subtle" weight="bold" uppercase tracking="wider" className="hidden px-2 pb-3 xl:block">Build your training</Text> */}
       <ol className="flex flex-col">
         {steps.map((st, i) => {
@@ -226,14 +226,14 @@ export function ViewRail({ course }: { course: Course }) {
   const lv = useCourse(course.id)?.lv;
   const items = [
     { href: base, label: "Overview", icon: LayoutGrid, on: pathname === base },
-    { href: `${base}/material`, label: "Material", icon: Paperclip, on: pathname.startsWith(`${base}/material`), count: course.modules.length + (course.roleplaySourceIds?.length ?? 0) },
+    { href: `${base}/material`, label: "Info & material", icon: Paperclip, on: pathname.startsWith(`${base}/material`), count: course.modules.length + (course.roleplaySourceIds?.length ?? 0) },
     { href: `${base}/situations`, label: "Objectives", icon: Target, on: pathname.startsWith(`${base}/situations`) || (pathname.startsWith(`${base}/roleplay`) && !pathname.startsWith(`${base}/roleplay/test`)), count: course.objectives?.length },
     { href: `${base}/test`, label: "Test the calls", icon: Mic, on: pathname.startsWith(`${base}/test`) || pathname.startsWith(`${base}/roleplay/test`) },
     { href: `${base}/settings`, label: "Settings", icon: Settings2, on: pathname.startsWith(`${base}/settings`) },
     { href: `${base}/people`, label: "People", icon: Users, on: pathname.startsWith(`${base}/people`) || pathname.startsWith(`${base}/assign`), count: assigned },
   ];
   return (
-    <nav aria-label="Training" className="hidden w-[84px] shrink-0 flex-col border-r border-hair bg-canvas px-1.5 py-4 md:flex xl:w-[208px] xl:px-3">
+    <nav aria-label="Practice" className="hidden w-[84px] shrink-0 flex-col border-r border-hair bg-canvas px-1.5 py-4 md:flex xl:w-[208px] xl:px-3">
       <ul className="flex flex-col gap-1">
         {items.map((it) => (
           <li key={it.label}>

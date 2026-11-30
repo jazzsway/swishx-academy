@@ -44,7 +44,7 @@ export const COURSE_TYPE = { // v1-hidden: only read by the commented-out course
 /** Sets depth and tone of what SwishX writes. Who must take it is decided later, at assignment. */
 const WRITTEN_FOR = {
   reps: { label: "Field reps", hint: "Experienced reps. Assumes they know the disease area." },
-  new_hires: { label: "New hires", hint: "Starts from the basics. Pairs with foundation trainings." },
+  new_hires: { label: "New hires", hint: "Starts from the basics. Pairs with foundation practices." },
   managers: { label: "Managers", hint: "The coaching angle: what to listen for in the field." },
 } as const;
 
@@ -135,7 +135,7 @@ export function NewCourseWizard() {
     const pr = product(productId);
     setSourceIds(productId === "p-cardexa" ? ["src-cdx-pi", "src-cdx-va", "src-code"] : productId === "p-lumora" ? ["src-lum-pi", "src-lum-obj", "src-lum-payer", "src-code"] : pr ? [pr.piSourceId, "src-code"] : scope.mode === "area" ? ["src-ad-guide", "src-code"] : ["src-code"]);
     if (productId === "p-cardexa") {
-      setTitle("Cardexa: updated label in practice");
+      setTitle("Cardexa: the updated label in the field");
       setObjective("Reps know what changed in the October 2026 Cardexa label and deliver the updated safety information in balance.");
     } else if (productId === "p-lumora") {
       setTitle("Lumora: handling access & cost objections");
@@ -236,10 +236,10 @@ export function NewCourseWizard() {
         <Card>
           <div className="flex flex-col gap-1">
             <Text as="h1" size="display-lg" weight="extrabold" tracking="tight">What should reps be able to do?</Text>
-            <Text tone="subtle" size="body-lg">Describe the outcome. SwishX builds the training from your materials.</Text>
+            <Text tone="subtle" size="body-lg">Describe the outcome. SwishX builds the practice from your materials.</Text>
           </div>
           <div className="flex flex-col gap-2">
-            <Text size="label" weight="semibold" tone="muted">What is this training about?</Text>
+            <Text size="label" weight="semibold" tone="muted">What is this practice about?</Text>
             <ProductPicker value={scope} onChange={setScope} />
           </div>
           <Field label="Objective" multiline rows={3} value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="What reps should be able to do by the end, e.g. handle the cost objection without promising coverage." />
@@ -247,7 +247,7 @@ export function NewCourseWizard() {
             className="-mt-2 flex items-center gap-1.5 self-start text-body font-semibold text-brand-deep hover:underline">
             <Wand2 className="size-4" aria-hidden="true" />Make it measurable
           </button>
-          <Field label="Training title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lumora: handling access & cost objections" />
+          <Field label="Practice name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lumora: handling access & cost objections" />
           <ScreeningPicker value={screening && form !== "short"} onChange={setScreening} kind={form === "short" ? "short" : "long"} />
           <div className="flex flex-col gap-2">
             <Text size="label" weight="semibold" tone="muted">Type of content</Text>
@@ -303,12 +303,12 @@ export function NewCourseWizard() {
         <Card>
           <div className="flex flex-col gap-1">
             <Text as="h1" size="display-lg" weight="extrabold" tracking="tight">What do you already have?</Text>
-            <Text tone="subtle" size="body-lg">Add the materials you already have, and the source material SwishX should build the rest of the training from.</Text>
+            <Text tone="subtle" size="body-lg">Add the materials you already have, and the source material SwishX should build the rest of the practice from.</Text>
           </div>
 
           <section className="flex flex-col gap-3" aria-labelledby="in-course-h">
             <div className="flex flex-col gap-0.5">
-              <Text as="h2" id="in-course-h" size="title" weight="bold">Put in the training{showItems.length ? <span className="font-semibold text-ink-3"> · {showItems.length}</span> : null}</Text>
+              <Text as="h2" id="in-course-h" size="title" weight="bold">Put in the practice{showItems.length ? <span className="font-semibold text-ink-3"> · {showItems.length}</span> : null}</Text>
               <Text size="body" tone="subtle">Ready-made materials reps see as they are. SwishX also analyses them to write questions and assessments.</Text>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
@@ -320,13 +320,13 @@ export function NewCourseWizard() {
           <section className="flex flex-col gap-3 border-t border-hair pt-5" aria-labelledby="source-h">
             <div className="flex flex-col gap-0.5">
               <Text as="h2" id="source-h" size="title" weight="bold">Source material for SwishX<span className="font-semibold text-ink-3"> · {background.length}</span></Text>
-              <Text size="body" tone="subtle">SwishX uses these to create the rest of the training: lessons, questions and media. Reps don&apos;t see them directly.</Text>
+              <Text size="body" tone="subtle">SwishX uses these to create the rest of the practice: lessons, questions and media. Reps don&apos;t see them directly.</Text>
             </div>
-            {!hasPI && <div className="squircle rounded-panel border border-danger-line bg-danger-bg px-4 py-3 text-body font-semibold text-danger">Add the Prescribing Information. SwishX needs it for any product training.</div>}
+            {!hasPI && <div className="squircle rounded-panel border border-danger-line bg-danger-bg px-4 py-3 text-body font-semibold text-danger">Add the Prescribing Information. SwishX needs it for any product practice.</div>}
             <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
               {background.map((s) => {
                 const pi = s.id === prod?.piSourceId;
-                return <MaterialTile key={`s-${s.id}`} s={s} sub={pi ? "Always included for a product training" : `${s.uploaded ? FORMAT_LABEL[s.uploaded.format] : s.type}${s.pages ? ` · ${s.pages} pages` : ""}`} locked={pi}
+                return <MaterialTile key={`s-${s.id}`} s={s} sub={pi ? "Always included for a product practice" : `${s.uploaded ? FORMAT_LABEL[s.uploaded.format] : s.type}${s.pages ? ` · ${s.pages} pages` : ""}`} locked={pi}
                   place={placeOf(s)} onPlace={(p) => setPlaces({ ...places, [s.id]: p })} onPreview={() => setPreview(s)} onRemove={pi ? undefined : () => unpick(s)} />;
               })}
               <Dropzone label="Add your own source material" kinds="PDF, documents or data" onFiles={(files) => addFiles(files, "background")} />
@@ -348,7 +348,7 @@ export function NewCourseWizard() {
           </section>
 
           <Text size="caption" tone="subtle" className="flex items-start gap-1.5 border-t border-hair pt-3">
-            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />In one go: your ready-made materials go straight into the training, and SwishX uses the source material to create whatever else the training needs.
+            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />In one go: your ready-made materials go straight into the practice, and SwishX uses the source material to create whatever else the practice needs.
           </Text>
           {preview && <SourcePreview s={preview} onClose={() => setPreview(null)} />}
         </Card>
@@ -415,7 +415,7 @@ export function NewCourseWizard() {
           {outlineLoading && (
             <div className="flex flex-col gap-2.5">
               {[0, 1, 2, 3].map((i) => <div key={i} className="shimmer h-[72px] rounded-panel border border-hair bg-subtle" />)}
-              <Text size="body" tone="subtle" className="dot-cycle">Reading {learnIds.length} files and placing {showItems.length} of yours in the training<span>.</span><span>.</span><span>.</span></Text>
+              <Text size="body" tone="subtle" className="dot-cycle">Reading {learnIds.length} files and placing {showItems.length} of yours in the practice<span>.</span><span>.</span><span>.</span></Text>
             </div>
           )}
           {outline && (
@@ -462,7 +462,7 @@ export function NewCourseWizard() {
 
       {step === 4 && outline && (
         <Card>
-          <Text as="h1" size="display-lg" weight="extrabold" tracking="tight">Writing your training</Text>
+          <Text as="h1" size="display-lg" weight="extrabold" tracking="tight">Writing your practice</Text>
           <Text tone="subtle" size="body-lg">{form === "short" ? "Breaking every lesson into cards, each one cited to a source page. Quick checks come next." : "Every sentence is cited to a source page. Questions and the roleplay rubric come next."}</Text>
           <ol className="flex flex-col gap-2">
             {outline.map((m, i) => (
@@ -487,12 +487,12 @@ export function NewCourseWizard() {
           <div className="flex items-center gap-3 rounded-control bg-ink px-4 py-2.5 text-white shadow-float">
             <Text size="body" tone="inverse" className="hidden opacity-75 sm:inline">
               {step === 0 && "Next: add your materials"}
-              {step === 1 && `${showItems.length} in the training · ${background.length} source material${background.length === 1 ? "" : "s"}`}
+              {step === 1 && `${showItems.length} in the practice · ${background.length} source material${background.length === 1 ? "" : "s"}`}
               {step === 2 && `${comps.length} criteria`}
-              {step === 3 && (outline ? "Ready to write the training" : "Draft the outline first")}
+              {step === 3 && (outline ? "Ready to write the practice" : "Draft the outline first")}
             </Text>
             <Button disabled={!canNext} onClick={() => (step === 3 ? generate() : setStep(nextStep(step)))}>
-              {step === 3 ? <><AgentIcon className="size-4" aria-hidden="true" />Generate training</> : <>Continue<ArrowRight className="size-4" aria-hidden="true" /></>}
+              {step === 3 ? <><AgentIcon className="size-4" aria-hidden="true" />Generate practice</> : <>Continue<ArrowRight className="size-4" aria-hidden="true" /></>}
             </Button>
           </div>
         </div>
@@ -534,7 +534,7 @@ function MaterialTile({ s, sub, place, onPlace, onPreview, onRemove, locked }: {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="line-clamp-2 text-body font-semibold leading-snug text-ink" title={s.title}>{s.title}</span>
           <span className="text-caption text-ink-3">{sub}</span>
-          {place === "both" && <span className="pt-1"><Chip size="xs" tone="brand">In the training and source</Chip></span>}
+          {place === "both" && <span className="pt-1"><Chip size="xs" tone="brand">In the practice and source</Chip></span>}
           {locked && <span className="flex items-center gap-1 pt-1 text-caption text-ink-3"><Lock className="size-3" aria-hidden="true" />Required</span>}
         </span>
         <div className="relative -mr-1 shrink-0">

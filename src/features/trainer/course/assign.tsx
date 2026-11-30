@@ -62,8 +62,8 @@ export function AssignCourse() {
         <Card title="What they do">
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What they do">
             {([
-              { v: "learn", label: direct ? "Lessons + call" : "Learn + practice", hint: direct ? "Screening, the lessons, then the call. For new hires and anyone new to the product." : "The lessons, then practice calls and the final test. For new hires and anyone new to the product." },
-              { v: "practice", label: direct ? "Call only" : "Practice only", hint: direct ? "No lessons. Straight to the call. For experienced reps." : "No lessons. Straight to practice calls and the final test. For experienced reps." },
+              { v: "learn", label: direct ? "Lessons + call" : "Learn + rehearse", hint: direct ? "Screening, the lessons, then the call. For new hires and anyone new to the product." : "The lessons, then rehearsal calls and the final test. For new hires and anyone new to the product." },
+              { v: "practice", label: direct ? "Call only" : "Calls only", hint: direct ? "No lessons. Straight to the call. For experienced reps." : "No lessons. Straight to rehearsal calls and the final test. For experienced reps." },
             ] as const).map((o) => (
               <button key={o.v} type="button" role="radio" aria-checked={mode === o.v} onClick={() => setMode(o.v)}
                 className={`squircle flex flex-col gap-1 rounded-panel border p-4 text-left transition-colors ${mode === o.v ? "border-brand bg-tint/60 ring-1 ring-brand" : "border-hair-2 bg-card hover:bg-subtle"}`}>
@@ -72,7 +72,7 @@ export function AssignCourse() {
               </button>
             ))}
           </div>
-          {mode === "practice" && !course.scenarioIds.length && <Text size="body" tone="danger">This training has no roleplay yet. Add one in the training before assigning practice only.</Text>}
+          {mode === "practice" && !course.scenarioIds.length && <Text size="body" tone="danger">This practice has no roleplay yet. Add one before assigning calls only.</Text>}
           <Text size="caption" tone="subtle">Different groups need different modes? Assign once per group.</Text>
         </Card>
         <Card title="How">
@@ -105,7 +105,7 @@ export function AssignCourse() {
       </div>
       <aside className="flex flex-col gap-4 xl:sticky xl:top-[84px] xl:self-start">
         <Card title={`${fresh.length} new assignment${fresh.length === 1 ? "" : "s"}`} padded>
-          <Text size="body" tone="subtle" className="-mt-2">{matched.length - fresh.length} already have this training and are skipped.</Text>
+          <Text size="body" tone="subtle" className="-mt-2">{matched.length - fresh.length} already have this practice and are skipped.</Text>
           <ul className="flex flex-col gap-2">
             {fresh.slice(0, 8).map((u) => (
               <li key={u.id} className="flex items-center gap-2.5"><Avatar initials={u.initials} size={30} /><div className="flex min-w-0 flex-col"><Text size="body" weight="semibold" truncate>{u.name}</Text><Text size="micro" tone="subtle" truncate>{u.title}</Text></div></li>
@@ -115,9 +115,9 @@ export function AssignCourse() {
           {start > today && <Text size="body" weight="semibold" className="text-brand-deep">Opens {new Date(start).toLocaleDateString("en-US", { month: "short", day: "numeric" })}{type !== "recommended" && due ? ` · due ${new Date(due).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}</Text>}
           <Button size="lg" fullWidth disabled={!fresh.length || badDates || (mode === "practice" && !course.scenarioIds.length)} onClick={() => {
             const n = assign(course.id, targetRules(rules), type, type === "recommended" ? undefined : due, campaignId || undefined, start, mode);
-            showToast(`Assigned ${mode === "practice" ? "practice only " : ""}to ${n} ${n === 1 ? "person" : "people"}`);
+            showToast(`Assigned ${mode === "practice" ? "calls only " : ""}to ${n} ${n === 1 ? "person" : "people"}`);
             window.setTimeout(() => router.push(campaignId ? `/trainer/campaigns/${campaignId}` : "/trainer/records"), 900);
-          }}>{mode === "practice" ? "Assign practice to" : "Assign to"} {fresh.length}</Button>
+          }}>{mode === "practice" ? "Assign calls only to" : "Assign to"} {fresh.length}</Button>
         </Card>
       </aside>
       <Toast message={message} open={open} />
@@ -299,7 +299,7 @@ function DirectAssign() {
                   </Line>
                 )}
               </ul>
-              <Text size="caption" tone="subtle" className="pt-1">Anyone whose training changes gets a notification.</Text>
+              <Text size="caption" tone="subtle" className="pt-1">Anyone whose practice changes gets a notification.</Text>
             </div>
           )}
         </Card>

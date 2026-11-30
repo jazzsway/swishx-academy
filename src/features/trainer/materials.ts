@@ -10,7 +10,7 @@ import { audioBlock, documentBlock, videoFromModule, visualAidBlock } from "./co
 export type Place = "course" | "background" | "both";
 
 export const PLACE_OPTIONS: { id: Place; label: string; hint: string }[] = [
-  { id: "course", label: "In the training", hint: "Reps see it as it is" },
+  { id: "course", label: "In the practice", hint: "Reps see it as it is" },
   { id: "background", label: "Source material only", hint: "SwishX builds from it; reps don't see it" },
   { id: "both", label: "Both", hint: "Reps see it, and SwishX builds from it too" },
 ];

@@ -30,7 +30,7 @@ export type CallOutcome = ReturnType<typeof scoreCall>;
 const MODE: Record<CallMode, { label: string; tone: string }> = {
   screening: { label: "Screening call · sets your baseline", tone: "bg-white/10 text-white" },
   assessment: { label: "Scored call · recorded", tone: "bg-brand text-white" },
-  practice: { label: "Practice · only you can see this", tone: "bg-white/10 text-white" },
+  practice: { label: "Rehearsal · only you can see this", tone: "bg-white/10 text-white" },
   test: { label: "Trainer test call · not saved", tone: "bg-white/10 text-white" },
 };
 

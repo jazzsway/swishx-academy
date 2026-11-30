@@ -53,7 +53,7 @@ export function TrainerHome() {
     const last = stuck.filter((p) => courseOf(p).settings.attempts - p.attempts.length <= 1);
     if (stuck.length) out.push({ tone: last.length ? "danger" : "warn", title: `${stuck.length} rep${stuck.length === 1 ? "" : "s"} didn't pass their final`, sub: last.length ? `${last.length} on their last attempt. A coaching note before the retake helps.` : "Each has a retake path built from what held them back.", cta: "See who", href: "/trainer/analytics" });
     const overdue = s.progress.filter(isOverdue);
-    if (overdue.length) out.push({ tone: "warn", title: `${overdue.length} reps overdue across ${new Set(overdue.map((p) => p.courseId)).size} trainings`, sub: `${overdue.filter((p) => p.state === "not_started").length} haven't started`, cta: "Nudge all",
+    if (overdue.length) out.push({ tone: "warn", title: `${overdue.length} reps overdue across ${new Set(overdue.map((p) => p.courseId)).size} practices`, sub: `${overdue.filter((p) => p.state === "not_started").length} haven't started`, cta: "Nudge all",
       onClick: () => { let n = 0; for (const p of overdue) if (s.nudge(p.id, "u-maya")) n++; showToast(n ? `Nudged ${n} reps` : "Already nudged in the last 48 hours"); } });
     const idle = s.progress.filter((p) => p.state === "not_started" && !opensLater(p) && !isOverdue(p) && -daysFromToday(p.assignedAt) >= WEEK);
     if (idle.length) out.push({ tone: "faint", title: `${idle.length} assigned a week ago and not started`, sub: "Not overdue yet. A reminder now keeps them on track.", cta: "Nudge",
@@ -93,7 +93,7 @@ export function TrainerHome() {
           <Text as="h1" size="hero" weight="extrabold" tracking="tight">Good morning, Maya</Text>
           <Text as="p" size="subhead" tone="muted">{summary}.</Text>
         </div>
-        <Button size="lg" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Create training</Button>
+        <Button size="lg" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Create a practice</Button>
         <NewCourseModal open={creating} onClose={() => setCreating(false)} />
       </div>
 
@@ -133,7 +133,7 @@ export function TrainerHome() {
         </Card>
       </div>
 
-      <Card title="Deadlines" eyebrow="Trainings rolling out, soonest due first">
+      <Card title="Deadlines" eyebrow="Practices rolling out, soonest due first">
         {deadlines.length === 0 ? <Text tone="subtle">No upcoming deadlines.</Text> : (
           <ul className="-mx-2 flex flex-col">
             {deadlines.map((r) => <RolloutRow key={r.id} r={r} />)}

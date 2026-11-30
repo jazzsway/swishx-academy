@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { lookForsOf } from "@/lib/objectives";
 import { materialOptional, noMaterial } from "@/lib/direct-material";
 import { fileLength } from "@/features/media/file-view";
-import { modulesOf } from "./use-rep";
+import { modulesOf, pathModules } from "./use-rep";
 import { cn } from "@/lib/cn";
 import { allScenarios } from "@/data/scenarios";
 import { CHARACTERS, characterOf } from "@/lib/scenario-set";
@@ -37,7 +37,7 @@ export function PracticeCalls({ c, p }: { c: Course; p: Progress }) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <Text as="h2" size="subhead" weight="bold">{practiceOnly ? "Your practice" : "Practise the call"}</Text>
+        <Text as="h2" size="subhead" weight="bold">{practiceOnly ? "Your rehearsals" : "Rehearse the call"}</Text>
         <span className="flex items-center gap-1 text-caption font-semibold text-ink-3"><Lock className="size-3" aria-hidden="true" />Only you see it</span>
       </div>
       {scs.map((sc) => (
@@ -49,10 +49,10 @@ export function PracticeCalls({ c, p }: { c: Course; p: Progress }) {
             <Text size="body-lg" weight="bold" tone="inverse" truncate>{sc.persona.name}</Text>
             <Text size="caption" tone="inverse" className="opacity-70" truncate>{sc.persona.specialty} · about {sc.durationMin} min · {sc.objectionIds.length} objections</Text>
           </span>
-          <span className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-white px-3 text-body font-bold text-ink transition-transform group-active:scale-95"><Mic className="size-4" aria-hidden="true" />Practise</span>
+          <span className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-white px-3 text-body font-bold text-ink transition-transform group-active:scale-95"><Mic className="size-4" aria-hidden="true" />Rehearse</span>
         </Link>
       ))}
-      <Text size="caption" tone="subtle">{practiceOnly ? "You're assigned practice only: skip the lessons, rehearse as often as you like, then take the final test." : "Rehearse as often as you like before the final call. Choose assisted or unassisted when you start."}</Text>
+      <Text size="caption" tone="subtle">{practiceOnly ? "You're assigned calls only: skip the lessons, rehearse as often as you like, then take the final test." : "Rehearse as often as you like before the final call. Choose assisted or unassisted when you start."}</Text>
     </section>
   );
 }
@@ -94,8 +94,8 @@ export function PracticeOnlyNote() {
     <div className="squircle flex items-start gap-3 rounded-card border border-tint-line bg-tint p-4">
       <Mic className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden="true" />
       <div className="flex flex-col gap-0.5">
-        <Text size="body-lg" weight="bold">Practice only</Text>
-        <Text size="body" tone="muted">Your trainer assigned this as practice: no lessons to work through. Rehearse the call, then take the final test.</Text>
+        <Text size="body-lg" weight="bold">Calls only</Text>
+        <Text size="body" tone="muted">Your trainer assigned this as calls only: no lessons to work through. Rehearse the call, then take the final test.</Text>
       </div>
     </div>
   );
@@ -120,6 +120,39 @@ function fileMeta(m: Module) {
   if (b?.type === "visualaid") return { ...KIND.slides, len: `${b.visualaid?.pages.length ?? 0} slides` };
   if (b?.type === "document") return { ...KIND.pdf, len: `${b.document?.pages.length ?? 0} pages` };
   return { ...KIND.other, len: `${m.minutes} min` };
+}
+
+/** A practice's optional material as a bottom sheet: every file, its kind and length, and whether it's been read. Tap one to open it. */
+export function MaterialSheet({ c, p, open, onClose }: { c: Course; p: Progress; open: boolean; onClose: () => void }) {
+  const mods = pathModules(p, c);
+  const read = (m: Module) => m.blocks.every((b) => p.completedBlocks.includes(b.id));
+  const n = mods.filter(read).length;
+  return (
+    <Sheet open={open} onClose={onClose} label="Attached material"
+      title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Optional · {n} of {mods.length} read</span><span className="text-title font-extrabold leading-snug text-ink">Team material</span></span>}>
+      <ul className="flex flex-col gap-2 pb-2">
+        {mods.map((m) => {
+          const f = fileMeta(m);
+          const done = read(m);
+          const I = f.icon;
+          return (
+            <li key={m.id}>
+              <Link href={`/rep/course/${c.id}/learn?module=${m.id}&optional=1`} onClick={onClose}
+                className={cn("flex items-center gap-3 rounded-panel p-3 transition-colors", done ? "bg-sage-bg/70" : "bg-subtle/70 hover:bg-subtle")}>
+                <span className={cn("grid size-11 shrink-0 place-items-center rounded-control", f.tile)}><I className="size-5" aria-hidden="true" /></span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-body font-bold text-ink">{m.title}</span>
+                  <span className="text-caption text-ink-3">{f.label} · {f.len}</span>
+                </span>
+                {done ? <span className="flex shrink-0 items-center gap-1 text-caption font-bold text-ok"><Check className="size-4" aria-hidden="true" />Read</span> : <ChevronRight className="size-4.5 shrink-0 text-ink-4" aria-hidden="true" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Text size="caption" tone="subtle" className="pb-2">Optional: open any of these whenever it helps. They don&apos;t hold up your calls.</Text>
+    </Sheet>
+  );
 }
 
 const ROLE: Record<Character, typeof Mic> = { doctor: Stethoscope, nurse: Syringe, manager: Briefcase, pharmacist: Pill, patient: UserRound };
@@ -165,22 +198,30 @@ function Stage({ n, title, status, done, current, locked, last, summary, childre
  * situation says where the rep stands on it (not taken, passed, to retry, waiting, out of tries) and
  * what they can do: start, retry, or open the report.
  */
-/** v1-hidden: the stage list the path replaced. */
-const V1_STAGES = false as boolean;
+/** The practice page shows its detail (progress card, materials, objective tiles); the road is Home's only. */
+const V1_STAGES = true as boolean;
+/** v1-hidden: the road on the practice page itself (now Home only). */
+const ROAD_ON_PAGE = false as boolean;
 
-export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
+/** Sheets opened from outside the practice page (Home's road): which one is open, and how to close it. */
+export interface JourneySheets { screen: boolean; ob: string | null; close: () => void }
+
+export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** Only the sheets, driven from Home. */ sheets?: JourneySheets }) {
   const view = useRepView();
   const presenter = useApp((x) => x.presenter);
   const practice = useApp((x) => x.practice);
-  const [screenOpen, setScreenOpen] = useState(false);
+  const [screenOpenOwn, setScreenOpenOwn] = useState(false);
+  const screenOpen = sheets ? sheets.screen : screenOpenOwn;
+  const setScreenOpen = (v: boolean) => (sheets ? (!v && sheets.close()) : setScreenOpenOwn(v));
   /* From Home's path (?screening=1): the screening sheet opens straight away. */
   const wantScreen = useSearchParams().get("screening") === "1";
   useEffect(() => { if (wantScreen) setScreenOpen(true); }, [wantScreen]);
   /* Back from a practice call on an objective (?ob=…): that objective opens again, with its new coverage. */
   const openOb = useSearchParams().get("ob");
   /* The objective whose sheet is open: picked on the path, or the one coming back to (?ob=…). */
-  const [obOpen, setObOpen] = useState<string | null>(null);
+  const [obOpenOwn, setObOpen] = useState<string | null>(null);
   useEffect(() => { if (openOb) setObOpen(openOb); }, [openOb]);
+  const obOpen = sheets ? sheets.ob : obOpenOwn;
   const mods = modulesOf(c);
   const base = `/rep/course/${c.id}`;
   const practiceOnly = p.mode === "practice";
@@ -209,7 +250,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
   const stages = [
     ...(screens && screen.length > 0 ? [{ t: "Screening", done: screened }] : []),
     ...(!practiceOnly && !optionalMaterial && needed.length > 0 ? [{ t: "Materials", done: filesDone }] : []),
-    ...(plan.objectives.length > 0 ? [{ t: "Practice", done }] : []),
+    ...(plan.objectives.length > 0 ? [{ t: "Rehearse", done }] : []),
     { t: "Certified", done: certified },
   ];
   const at = stages.findIndex((x) => !x.done);
@@ -235,19 +276,12 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
   };
   const rules = [...(view === "numeric" ? [`Pass ${c.settings.passRoleplay}`] : []), `${c.settings.attempts} ${c.settings.attempts === 1 ? "try" : "tries"} per final`, ...(c.settings.finalNoHints === false ? ["Hints on"] : [])];
 
-  return (
-    <section className="flex flex-col gap-3 pb-24" aria-label="Your journey">
-      {/* The training as a path, like Home's: screening, the objectives in any order, the certificate; optional material as a side quest. */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-caption font-bold text-ink-3">{passedObs} of {plan.objectives.length} objectives passed</span>
-        <span className="flex-1" />
-        {rules.map((x) => <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>)}
-      </div>
-      <PathRail items={[{ c, p }]} banners={false} dock="page" onPick={pick} />
-
+  /* From Home: just this practice's screening and objective sheets, opened over the road. */
+  if (sheets) return (
+    <>
       {screens && screen.length > 0 && !screened && (
         <Sheet open={screenOpen} onClose={() => setScreenOpen(false)} label="Screening call"
-          title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before practice</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
+          title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before rehearsing</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
           footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
           <div className="flex flex-col gap-5 pb-2">
             {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
@@ -256,6 +290,36 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
         </Sheet>
       )}
       {plan.objectives.map((o, i) => {
+        const key = o.ob?.id ?? `ob${i}`;
+        return <ObjectiveTile key={key} c={c} p={p} o={o} i={i} total={plan.objectives.length} locked={callsLocked}
+          lockNote={optionalMaterial || !needed.length ? "Opens after your screening call" : "Opens after the materials"} ctl={{ open: obOpen === key, onClose: sheets.close }} />;
+      })}
+    </>
+  );
+
+  return (
+    <section className="flex flex-col gap-3" aria-label="Your journey">
+      {/* v1-hidden: the practice as a road, like Home's. Home keeps the road; this page shows the detail below. */}
+      {ROAD_ON_PAGE && <>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-caption font-bold text-ink-3">{passedObs} of {plan.objectives.length} objectives passed</span>
+        <span className="flex-1" />
+        {rules.map((x) => <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>)}
+      </div>
+      <PathRail items={[{ c, p }]} banners={false} dock="page" onPick={pick} />
+      </>}
+
+      {screens && screen.length > 0 && !screened && (
+        <Sheet open={screenOpen} onClose={() => setScreenOpen(false)} label="Screening call"
+          title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before rehearsing</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
+          footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
+          <div className="flex flex-col gap-5 pb-2">
+            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
+            <ScreeningBrief c={c} p={p} minutes={screeningMinutes(screen.length)} />
+          </div>
+        </Sheet>
+      )}
+      {ROAD_ON_PAGE && plan.objectives.map((o, i) => {
         const key = o.ob?.id ?? `ob${i}`;
         return <ObjectiveTile key={key} c={c} p={p} o={o} i={i} total={plan.objectives.length} locked={callsLocked}
           lockNote={optionalMaterial || !needed.length ? "Opens after your screening call" : "Opens after the materials"} ctl={{ open: obOpen === key, onClose: () => setObOpen(null) }} />;
@@ -272,7 +336,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
           {screened && <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-micro font-bold">{baselineWord(view, p.screening!.overall)}</span>}
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-micro font-extrabold tabular-nums text-sage"><Zap className="size-3 fill-current" aria-hidden="true" />{overall}%</span>
         </div>
-        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're certified" : at === stages.length - 1 && done ? "Get your certificate" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practice" ? "Practise each objective" : "Get certified"}</span>
+        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're certified" : at === stages.length - 1 && done ? "Get your certificate" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Rehearse" ? "Rehearse each objective" : "Get certified"}</span>
         <div className="relative flex items-center gap-1.5" role="img" aria-label={nodes.map((x) => x.label).join(". ")}>
           {nodes.filter((x) => x.kind === "screen" || x.kind === "files").map((x) => (
             <span key={x.key} className={cn("grid size-6 shrink-0 place-items-center rounded-full", x.done ? "bg-white text-sage" : nodes[cur] === x ? "now-glow bg-white/30" : "bg-white/20")}>
@@ -341,7 +405,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
         )}
 
         {plan.objectives.length > 0 && (
-          <Stage n={++n} title="Practice and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} objective${plan.objectives.length === 1 ? "" : "s"} · practise, then the final`}
+          <Stage n={++n} title="Rehearse and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} objective${plan.objectives.length === 1 ? "" : "s"} · rehearse, then the final`}
             status={callsLocked ? <Pill_ tone="muted">{optionalMaterial || !needed.length ? "After screening" : "After the materials"}</Pill_> : <Pill_ tone={done ? "ok" : "muted"}><span className="tabular-nums" aria-label={`${passedObs} of ${plan.objectives.length} objectives complete`}>{passedObs}/{plan.objectives.length}</span></Pill_>}>
             {/* The rules, as chips rather than a sentence. */}
             <div className="flex flex-wrap gap-1.5">
@@ -360,7 +424,7 @@ export function DirectJourney({ c, p }: { c: Course; p: Progress }) {
         {/* Optional material: not a step. It sits just above the certificate, to look through any time. */}
         {!practiceOnly && optionalMaterial && mods.length > 0 && (
           <Stage n={++n} title="Materials" summary={`${mods.length} file${mods.length === 1 ? "" : "s"} · any time`} status={<Pill_ tone="muted">Optional</Pill_>}>
-            <Text size="caption" tone="subtle" className="-mt-1">Look through any of it, any time. It isn&apos;t a step, and practice doesn&apos;t wait for it.</Text>
+            <Text size="caption" tone="subtle" className="-mt-1">Look through any of it, any time. It isn&apos;t a step, and rehearsals don&apos;t wait for it.</Text>
             <ul className="flex flex-col gap-1.5">
               {mods.map((m) => {
                 const meta = fileMeta(m);
@@ -464,14 +528,14 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
         footer={passed
           ? <div className="flex w-full flex-col gap-2">
               {o.tested && <Link href={`${base}/assessment?report=${o.tested.id}`} className="flex h-12 w-full items-center justify-center rounded-full bg-cta text-body-lg font-bold text-white">See your final</Link>}
-              <Link href={practise} className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-ink-2 hover:bg-subtle"><Mic className="size-4" aria-hidden="true" />Practise again</Link>
+              <Link href={practise} className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-ink-2 hover:bg-subtle"><Mic className="size-4" aria-hidden="true" />Rehearse again</Link>
             </div>
           : locked
             ? <span aria-disabled="true" className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-subtle text-body-lg font-bold text-ink-4"><Lock className="size-4" aria-hidden="true" />{lockNote}</span>
             : <div className="flex w-full flex-col gap-2">
                 {/* Practice first; the final joins (and leads) once every situation is covered. */}
                 {canFinal && <Link href={final} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Award className="size-4.5" aria-hidden="true" />{o.state === "retry" ? "Retry the final assessment" : "Take the final assessment"}</Link>}
-                <Link href={practise} className={cn("flex w-full items-center justify-center gap-2 rounded-full font-bold", canFinal ? "h-11 text-body text-ink-2 hover:bg-subtle" : "h-12 bg-cta text-body-lg text-white")}><Mic className="size-4.5" aria-hidden="true" />{cov.pct >= 100 ? "Practise again" : cov.covered ? "Keep practising" : "Start practising"}</Link>
+                <Link href={practise} className={cn("flex w-full items-center justify-center gap-2 rounded-full font-bold", canFinal ? "h-11 text-body text-ink-2 hover:bg-subtle" : "h-12 bg-cta text-body-lg text-white")}><Mic className="size-4.5" aria-hidden="true" />{cov.pct >= 100 ? "Rehearse again" : cov.covered ? "Keep rehearsing" : "Start rehearsing"}</Link>
                 {!canFinal && <span aria-disabled="true" className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-subtle text-body font-bold text-ink-4"><Lock className="size-4" aria-hidden="true" />{note ?? `Final assessment · opens at 100%`}</span>}
               </div>}>
 
@@ -488,7 +552,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
               <div className="flex gap-1.5" aria-hidden="true">
                 {Array.from({ length: cov.total }, (_, k) => <span key={k} className={cn("h-2 flex-1 rounded-full", k < cov.covered ? "bg-brand" : "bg-black/[0.08]")} />)}
               </div>
-              <Text size="caption" tone="subtle">{passed ? "Final passed. Practise any time to stay sharp." : cov.pct >= 100 ? "Coverage complete. The final assessment is open." : "Practise to complete your coverage and unlock the final assessment."}</Text>
+              <Text size="caption" tone="subtle">{passed ? "Final passed. Rehearse any time to stay sharp." : cov.pct >= 100 ? "Coverage complete. The final assessment is open." : "Rehearse to complete your coverage and unlock the final assessment."}</Text>
             </section>
 
             {/* Past practice: opens its own list, each call with its score, coverage, recording and transcript. */}
@@ -496,14 +560,14 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
               className="flex items-center gap-3 rounded-[20px] bg-card p-3.5 text-left shadow-hair ring-1 ring-hair transition-colors hover:bg-subtle disabled:opacity-60">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-lilac text-white"><History className="size-4.5" aria-hidden="true" /></span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body font-bold text-ink">Past practice sessions</span>
-                <span className="text-caption text-ink-3">{cov.sessions.length ? `${cov.sessions.length} call${cov.sessions.length === 1 ? "" : "s"} · last ${day(cov.sessions[0].at)}` : "No practice calls yet"}</span>
+                <span className="text-body font-bold text-ink">Past rehearsals</span>
+                <span className="text-caption text-ink-3">{cov.sessions.length ? `${cov.sessions.length} call${cov.sessions.length === 1 ? "" : "s"} · last ${day(cov.sessions[0].at)}` : "No rehearsals yet"}</span>
               </span>
               {cov.sessions.length > 0 && <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
             </button>
 
             <div className="flex flex-wrap gap-1.5">
-              {[...(view === "numeric" ? [`Final: pass ${st.passRoleplay}`] : ["Final: scored"]), `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints", "Practice isn't graded"].map((x) => (
+              {[...(view === "numeric" ? [`Final: pass ${st.passRoleplay}`] : ["Final: scored"]), `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints", "Rehearsals aren't graded"].map((x) => (
                 <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>
               ))}
             </div>
@@ -531,10 +595,10 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
       </Sheet>
 
       {/* Past practice sessions: a drawer of its own, the same height for the list and for one call. */}
-      <Sheet open={open && !!hist} onClose={close} className="h-[88%]" label="Past practice sessions"
+      <Sheet open={open && !!hist} onClose={close} className="h-[88%]" label="Past rehearsals"
         title={<span className="flex flex-col gap-1">
-          <button type="button" onClick={() => setHist(hist === "list" ? null : "list")} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{hist === "list" ? "Objective" : "Past practice sessions"}</button>
-          <span className="text-title font-extrabold leading-snug text-ink">{session ? (allScenarios().find((x) => x.id === session.setup?.scenarioId)?.title ?? session.title) : "Past practice sessions"}</span>
+          <button type="button" onClick={() => setHist(hist === "list" ? null : "list")} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{hist === "list" ? "Objective" : "Past rehearsals"}</button>
+          <span className="text-title font-extrabold leading-snug text-ink">{session ? (allScenarios().find((x) => x.id === session.setup?.scenarioId)?.title ?? session.title) : "Past rehearsals"}</span>
         </span>}>
         {hist === "list" && (
           <ul className="flex flex-col gap-2 pb-2">

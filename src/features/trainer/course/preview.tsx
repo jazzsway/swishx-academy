@@ -51,8 +51,8 @@ export function PreviewAsRep() {
             </Segmented>
           </div>
         )}
-        <Card title={linear ? "Every rep takes the full training" : `${plan.moduleIds.length} of ${course.modules.length} lessons · ~${pathMinutes(course.modules, plan.moduleIds)} min`}
-          eyebrow={linear ? "Same for everyone" : `Full training ${courseMinutes(course)} min`}>
+        <Card title={linear ? "Every rep takes the full practice" : `${plan.moduleIds.length} of ${course.modules.length} lessons · ~${pathMinutes(course.modules, plan.moduleIds)} min`}
+          eyebrow={linear ? "Same for everyone" : `Full practice ${courseMinutes(course)} min`}>
           {!linear && (
             <div className="flex flex-wrap gap-2">
               {course.competencyIds.map((c) => (

@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/text";
 
 /** The models offered in the picker. A prototype: the choice is shown, not routed anywhere. */
 export const AGENT_MODELS = [
-  { id: "finsen-3.2", name: "Finsen 3.2", hint: "Best for writing and checking trainings" },
+  { id: "finsen-3.2", name: "Finsen 3.2", hint: "Best for writing and checking practices" },
   { id: "finsen-3.2-fast", name: "Finsen 3.2 Fast", hint: "Quicker for small edits and questions" },
 ];
 

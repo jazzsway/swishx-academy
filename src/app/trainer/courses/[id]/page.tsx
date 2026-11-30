@@ -18,7 +18,7 @@ function Home() {
   const direct = useCourse(id)?.course.origin === "direct";
   const mode = useDirectMode(id);
   const building = direct && !module && mode === "edit";
-  useEffect(() => { if (building) router.replace(`/trainer/courses/${id}/roleplay`); }, [building, id, router]);
+  useEffect(() => { if (building) router.replace(`/trainer/courses/${id}/material`); }, [building, id, router]);
   if (building) return null;
   return direct && !module ? <DirectOverview /> : <CourseEditor />;
 }

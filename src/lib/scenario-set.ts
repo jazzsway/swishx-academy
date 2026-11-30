@@ -203,7 +203,7 @@ export function build(o: { course: Course; character: Character; title: string; 
     persona: { name: o.name, specialty, setting: ch.setting, traits: o.traits ?? l.traits, opening: openingFor(o.character, o.title, p?.brand), closing: l.closing },
     context: ch.callType, objective: o.objective, durationMin: ch.minutes,
     objectionIds: l.obs.map((x) => x.id), rubric: rubricFor(o.weights, prefix), prohibitedIds: prs.map((x) => x.id),
-    behaviourNote: `The AI ${ch.label.toLowerCase()} stays in character, gives no medical advice, and raises only this scenario's objections. It never states product facts beyond the training's own material.`,
+    behaviourNote: `The AI ${ch.label.toLowerCase()} stays in character, gives no medical advice, and raises only this scenario's objections. It never states product facts beyond the practice's own material.`,
     use: ["practice", "assessment"],
     config: { ...cfg, callType: ch.callType, place: ch.place, difficulty: o.difficulty ?? cfg.difficulty, voice: { ...cfg.voice, gender: FEMALE.test(o.name) ? "female" : "male" } },
     custom: {

@@ -361,6 +361,8 @@ export interface CourseSettings {
 export interface Course {
   id: string;
   title: string;
+  /** Free-text tags the trainer adds beside the name (Info & material); reps see them by the name. */
+  tags?: string[];
   productId?: string;
   /** direct: built only from the trainer's own files; SwishX writes nothing and adds no questions. */
   origin?: "direct" | "swishx";

@@ -55,20 +55,18 @@ export function RepLearn() {
 
   /* v1-hidden: the Library lived here as a section; it's its own page now (/rep/library), linked below and from Home. */
   return (
-    <div className="flex flex-col gap-7 px-4 pb-6 pt-5">
+    <div className="flex flex-col gap-5 px-4 pb-6 pt-5">
       <div className="flex flex-col gap-1">
-        <Text as="h1" size="hero" weight="extrabold" tracking="tight">Trainings</Text>
+        <Text as="h1" size="hero" weight="extrabold" tracking="tight">Practice</Text>
         <Text size="body" tone={overdue ? "danger" : "subtle"}>
-          {assigned.length ? `${assigned.length} assigned to finish${overdue ? ` · ${overdue} overdue` : nextDue ? ` · next due ${fmtDate(nextDue.dueAt)}` : ""}` : "Nothing assigned right now. Pick something from the Library."}
+          {assigned.length ? `${assigned.length} to finish${overdue ? ` · ${overdue} overdue` : nextDue ? ` · next due ${fmtDate(nextDue.dueAt)}` : ""}` : "Nothing assigned right now."}
         </Text>
       </div>
 
       {assigned.length > 0 && (
         <section className="flex flex-col gap-2.5" aria-labelledby="assigned-h">
-          <div className="flex flex-col gap-0.5">
-            <Text as="h2" id="assigned-h" size="title" weight="bold">Assigned to you</Text>
-            <Text size="caption" tone="subtle">Set by your training team. Finish each by its due date.</Text>
-          </div>
+          {/* One heading is enough: the page title and its summary line say what this list is. */}
+          <Text as="h2" id="assigned-h" className="sr-only">Assigned to you</Text>
           {assigned.map((p) => <CourseRow key={p.id} p={p} c={courseOf(p)} tag={TAG[p.assignType]} />)}
         </section>
       )}
@@ -141,7 +139,7 @@ export function RepCourse() {
   const [showOut, setShowOut] = useState(false);
   const p = s.progress.find((x) => x.userId === me.id && x.courseId === id);
   const c = s.courses.find((x) => x.id === id);
-  if (!c) return <div className="p-4"><EmptyState title="Training not found" /></div>;
+  if (!c) return <div className="p-4"><EmptyState title="Practice not found" /></div>;
   if (!p) return <CourseExplore courseId={c.id} />;
   const locked = unmetPrereqs(s, me.id, c);
   const scheduled = opensLater(p);
@@ -162,6 +160,7 @@ export function RepCourse() {
     <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
       <div className="flex flex-col gap-1.5">
         <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">{c.title}</Text>
+        {(c.tags?.length ?? 0) > 0 && <span className="flex flex-wrap gap-1.5" aria-label="Tags">{c.tags!.map((t) => <Chip key={t} size="sm">{t}</Chip>)}</span>}
         {c.format === "short" && <span className="flex items-center gap-1.5 self-start rounded-chip bg-tint px-2.5 py-1 text-caption font-bold text-brand-deep"><Layers className="size-3.5" aria-hidden="true" />Quick · {modulesOf(c).reduce((a, m) => a + moduleCards(m).length, 0)} cards</span>}
         <Text size="body" tone="subtle">{ASSIGN_LABEL[p.assignType]}{p.dueAt ? ` · due ${fmtDate(p.dueAt)}` : ""}{p.dueAt && p.state !== "certified" && isOverdue(p) ? " · overdue" : ""}</Text>
         {/* v1-hidden: campaigns aren't in v1, so `campaign` is always undefined. */}
@@ -215,7 +214,7 @@ export function RepCourse() {
           <CalendarClock className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <Text size="subhead" weight="bold">Opens {fmtDate(p.startsAt, true)}</Text>
-            <Text size="body" tone="muted">Your training team scheduled this training. You can start it on that day{p.dueAt ? `, and it's due ${fmtDate(p.dueAt, true)}` : ""}.</Text>
+            <Text size="body" tone="muted">Your training team scheduled this practice. You can start it on that day{p.dueAt ? `, and it's due ${fmtDate(p.dueAt, true)}` : ""}.</Text>
           </div>
         </div>
       )}
@@ -225,7 +224,7 @@ export function RepCourse() {
           <Text size="display" weight="extrabold" tone="inverse">Get certified</Text>
           <Text size="body-lg" tone="inverse" className="opacity-80">{c.items.some((i) => i.pool === "screening") ? "A short quiz and a 5-minute call first." : "A 5-minute call first."} Your score sets your baseline and skips what you already know.</Text>
           <div className="flex flex-wrap gap-2 text-caption">
-            <span className="rounded-chip bg-white/10 px-2.5 py-1">Full training {pr.fullMinutes} min</span>
+            <span className="rounded-chip bg-white/10 px-2.5 py-1">Full practice {pr.fullMinutes} min</span>
             <span className="rounded-chip bg-white/10 px-2.5 py-1">{mods.length} lessons</span>
           </div>
           {/* v1-hidden: "Take the full training instead". Screening is required when it's on. */}
@@ -347,7 +346,7 @@ export function RepCourse() {
         p.state === "not_started" && c.settings.screening && !(c.origin === "direct" && p.mode === "practice")
           ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(`/rep/course/${c.id}/screening`); }}>Start with screening</Button></BottomActions>
           : p.state === "not_started" && step
-            ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(step.href); }}>{p.mode === "practice" ? step.cta : `Start the training · ${pr.fullMinutes} min`}</Button></BottomActions>
+            ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(step.href); }}>{p.mode === "practice" ? step.cta : `Start the practice · ${pr.fullMinutes} min`}</Button></BottomActions>
             : p.state === "certified"
               ? <BottomActions><Button size="lg" fullWidth variant="secondary" onClick={() => router.push("/rep/me")}><Award className="size-4" aria-hidden="true" />View certificate</Button></BottomActions>
               : step && <BottomActions><Button size="lg" fullWidth onClick={() => router.push(step.href)}><span className="truncate">{step.cta === "Continue" ? `Continue: ${step.title}` : step.cta}</span></Button></BottomActions>
@@ -391,7 +390,7 @@ export function ExploreModules({ courseId }: { courseId: string }) {
   const explored = s.explored[me.id] ?? [];
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between"><Text as="h2" size="subhead" weight="bold">Explore the training</Text><Text size="caption" tone="subtle">Not for credit</Text></div>
+      <div className="flex items-baseline justify-between"><Text as="h2" size="subhead" weight="bold">Explore the practice</Text><Text size="caption" tone="subtle">Not for credit</Text></div>
       <ol className="flex flex-col gap-2">
         {mods.map((m, i) => {
           const seen = m.blocks.filter((b) => explored.includes(b.id)).length;
@@ -418,7 +417,7 @@ function CourseExplore({ courseId }: { courseId: string }) {
   const me = useMe();
   const router = useRouter();
   const c = s.courses.find((x) => x.id === courseId)!;
-  if (!libraryCourses(s, me).some((x) => x.id === c.id)) return <div className="p-4"><EmptyState title="This training isn't in your Library" body="It's assigned only, or it's for another team." /></div>;
+  if (!libraryCourses(s, me).some((x) => x.id === c.id)) return <div className="p-4"><EmptyState title="This practice isn't in your Library" body="It's assigned only, or it's for another team." /></div>;
   const mods = modulesOf(c);
   const locked = unmetPrereqs(s, me.id, c);
   // v1-hidden (version line): const lv = c.versions.find((v) => v.state === "published");
@@ -426,12 +425,13 @@ function CourseExplore({ courseId }: { courseId: string }) {
     <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
       <div className="flex flex-col gap-1.5">
         <Text as="h1" size="hero" weight="extrabold" tracking="tight" className="leading-tight">{c.title}</Text>
+        {(c.tags?.length ?? 0) > 0 && <span className="flex flex-wrap gap-1.5" aria-label="Tags">{c.tags!.map((t) => <Chip key={t} size="sm">{t}</Chip>)}</span>}
         <Text size="body" tone="subtle">Optional · {mods.length} lesson{mods.length === 1 ? "" : "s"} · {mods.reduce((a, m) => a + m.minutes, 0)} min</Text>
         <Text size="body-lg" tone="muted" className="leading-relaxed">{c.objective}</Text>
       </div>
       {c.settings.screening && locked.length > 0 ? <PrereqLock courses={locked} /> : (
         <div className="squircle flex flex-col gap-3 rounded-card bg-ink p-5 text-white">
-          <Text size="title" weight="bold" tone="inverse">Take this training</Text>
+          <Text size="title" weight="bold" tone="inverse">Take this practice</Text>
           <Text size="body" tone="inverse" className="opacity-80">{c.settings.screening ? "A short screening first, then only the lessons you need. Finish it to get a certificate." : "Nobody assigned it, so there's no due date. Finish it to get a certificate."}</Text>
         </div>
       )}
@@ -447,7 +447,7 @@ function CourseExplore({ courseId }: { courseId: string }) {
       </section>
       {/* v1-hidden: {c.allowExplore && <ExploreModules courseId={c.id} />} */}
       {!(c.settings.screening && locked.length > 0) && (
-        <BottomActions><Button size="lg" fullWidth onClick={() => { s.selfEnroll(c.id, me.id); router.push(`/rep/course/${c.id}`); }}>Start the training</Button></BottomActions>
+        <BottomActions><Button size="lg" fullWidth onClick={() => { s.selfEnroll(c.id, me.id); router.push(`/rep/course/${c.id}`); }}>Start the practice</Button></BottomActions>
       )}
     </div>
   );
@@ -483,6 +483,8 @@ export function LibrarySection() {
     .map((c) => ({ c, everyone: c.visibility === "everyone", topic: product(c.productId)?.brand ?? "Company", p: mine.find((p) => p.courseId === c.id) }));
   const topics = [...new Set(library.map((x) => x.topic))].sort((a, b) => Number(a === "Company") - Number(b === "Company") || a.localeCompare(b));
   const shown = library.filter((x) => topic === "all" || x.topic === topic);
+  /* Nothing open to take beyond what's assigned: no Library section at all. */
+  if (!library.length) return null;
 
   return (
     <section id="library" aria-labelledby="library-h" className="flex scroll-mt-4 flex-col gap-3 border-t border-hair pt-6">
@@ -490,7 +492,7 @@ export function LibrarySection() {
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white"><LibraryIcon className="size-5" aria-hidden="true" /></span>
         <div className="flex min-w-0 flex-col">
           <Text as="h2" id="library-h" size="title" weight="extrabold" tracking="tight">Library</Text>
-          <Text size="caption" tone="subtle">Optional trainings open to you. Take any of them whenever you like.</Text>
+          <Text size="caption" tone="subtle">Optional practices open to you. Take any of them whenever you like.</Text>
         </div>
       </div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by topic">
@@ -499,7 +501,7 @@ export function LibrarySection() {
           <Chip key={k} size="lg" selected={topic === k} onClick={() => setTopic(k)}>{k} · {library.filter((x) => x.topic === k).length}</Chip>
         ))}
       </div>
-      {shown.length === 0 && <EmptyState title="Nothing here yet" body="Your training team adds trainings over time." />}
+      {shown.length === 0 && <EmptyState title="Nothing here yet" body="Your training team adds practices over time." />}
       <div className="flex flex-col gap-3">
         {shown.map(({ c, everyone, topic: about, p }, i) => {
           const mods = modulesOf(c);

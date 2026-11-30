@@ -22,7 +22,8 @@ import { FictionalNote } from "@/components/patterns/academy";
 import { materialOptional } from "@/lib/direct-material";
 // v1-hidden (ask bar): import { useCopilot } from "@/features/copilot/copilot-store";
 import { useRep, pathProgress, isAssigned, isStarted, modulesOf, moduleMinutes, nextStepFor, type NextStep } from "./use-rep";
-import { DoneHome, EmptyHome, PathRail, TrainingStrip, scrollToTraining, type TrainingItem } from "./home-path"; // v1-hidden: pathModules
+import { DoneHome, EmptyHome, PathRail, PracticeSwitcher, scrollToTraining, type PathNode, type TrainingItem } from "./home-path";
+import { DirectJourney, MaterialSheet } from "./course-extras"; // v1-hidden: pathModules
 // v1-hidden: import { QuickWatchRail } from "./watch";
 
 export function RepHome() {
@@ -35,6 +36,17 @@ export function RepHome() {
   const hold = useRef(0);
   const jump = (id: string) => { setInView(id); hold.current = Date.now() + 900; scrollToTraining(id); };
   const follow = (id: string) => { if (Date.now() > hold.current) setInView(id); };
+  /* A stop on the road opens its sheet right here on Home (screening, or an objective), not the practice page. */
+  const [sheet, setSheet] = useState<{ cid: string; screen: boolean; ob: string | null } | null>(null);
+  /* The header's attachment chip: the practice whose optional material is open in a sheet. */
+  const [materialOf, setMaterialOf] = useState<string | null>(null);
+  const pick = (node: PathNode) => {
+    const cid = node.href.match(/\/rep\/course\/([^/?#]+)/)?.[1];
+    if (!cid) return false;
+    if (node.kind === "screen" && node.look !== "done") { setSheet({ cid, screen: true, ob: null }); return true; }
+    if (node.kind === "ob") { setSheet({ cid, screen: false, ob: node.key }); return true; }
+    return false;
+  };
   /* Only a rep is sent to onboarding: while switching persona to the trainer, this must not race the navigation away. */
   const isRep = me.roles.includes("rep");
   useEffect(() => { if (!onboarded && isRep) router.replace("/rep/onboarding"); }, [onboarded, isRep, router]);
@@ -62,15 +74,14 @@ export function RepHome() {
 
   /* v1-hidden: below the road, Home used to carry RankTile + PractiseCard, PracticeCallsSection, FocusSection and a library rail. */
   return (
-    <div className="flex flex-col gap-4 px-4 pb-24 pt-1">
-      {items.length > 1 && (
-        <div className="sticky top-16 z-20 -mx-4 bg-canvas/90 px-4 backdrop-blur desk:top-0">
-          <TrainingStrip items={items} selected={shown.p.id} onSelect={jump} />
-        </div>
-      )}
-      <div className={cn(items.length <= 1 && "pt-3")}>
-        <PathRail items={items} active={shown.p.id} onActive={follow} />
+    <div className="flex flex-col gap-2 overflow-x-clip px-4 pb-8 pt-1">
+      <div data-practice-header className="sticky top-16 z-20 -mx-4 bg-canvas/90 px-4 backdrop-blur desk:top-0">
+        <PracticeSwitcher items={items} selected={shown.p.id} onSelect={jump} onMaterial={setMaterialOf} />
       </div>
+      {/* No bar docked over the tabs: each practice's current stop has its own Start. */}
+      <PathRail items={items} active={shown.p.id} onActive={follow} dock={false} onPick={pick} />
+      {materialOf && (() => { const it = items.find((x) => x.c.id === materialOf); return it ? <MaterialSheet c={it.c} p={it.p} open onClose={() => setMaterialOf(null)} /> : null; })()}
+      {sheet && (() => { const it = items.find((x) => x.c.id === sheet.cid); return it ? <DirectJourney c={it.c} p={it.p} sheets={{ screen: sheet.screen, ob: sheet.ob, close: () => setSheet(null) }} /> : null; })()}
       <FictionalNote className="pb-2" />
     </div>
   );
@@ -159,7 +170,7 @@ function PractiseCard({ last }: { last?: { id: string; score: number; title: str
   const view = useRepView();
   return (
     <Link href="/rep/practice" className="focus-ring relative flex min-h-[176px] flex-col justify-between overflow-hidden rounded-card bg-lilac p-4 text-white shadow-soft transition-transform active:scale-[0.98]">
-      <span className="flex items-center gap-1.5 text-body font-bold"><Mic className="size-4" aria-hidden="true" />Practice</span>
+      <span className="flex items-center gap-1.5 text-body font-bold"><Mic className="size-4" aria-hidden="true" />Rehearse</span>
       <VoiceWave bars={14} className="h-12 justify-start" barClass="bg-white/80" />
       <span className="flex flex-col">
         <span className={cn("font-extrabold leading-none", last && view === "band" ? "text-title" : "text-display-lg")}>{!last ? "Start" : view === "numeric" ? last.score : view === "band" ? BAND_LABEL[bandOf(last.score)] : "Done ✓"}</span>
@@ -178,7 +189,7 @@ function stageOf(st: NextStep): { icon: LucideIcon; label: string } {
   }
   if (st.href.includes("/assessment")) return { icon: ClipboardCheck, label: "Final assessment" };
   if (st.href.includes("/attest")) return { icon: Award, label: "Certificate" };
-  return { icon: Mic, label: "Practice" };
+  return { icon: Mic, label: "Rehearsal" };
 }
 
 function UpNext({ next }: { next: NextStep }) {
@@ -206,7 +217,7 @@ function journeyOf(p: Progress, c: Course): JourneyStep[] {
     if (pr.modules > 0 && !materialOptional(c, p)) raw.push({ label: "Materials", done: pr.modulesDone >= pr.modules, sub: `${pr.modulesDone}/${pr.modules}` });
     const plan = callPlan(c, p);
     const passed = plan.objectives.filter((o) => o.state === "passed").length;
-    raw.push({ label: "Practice", done: plan.allPassed, sub: `${passed}/${plan.objectives.length}` });
+    raw.push({ label: "Rehearse", done: plan.allPassed, sub: `${passed}/${plan.objectives.length}` });
   } else {
     if (pr.modules > 0) raw.push({ label: "Lessons", done: pr.modulesDone >= pr.modules, sub: `${pr.modulesDone}/${pr.modules}` });
     raw.push({ label: "Final", done: p.attempts.some((a) => a.passed) });
@@ -226,10 +237,10 @@ function visualOf(st: NextStep): Visual {
     const sc = allScenarios().find((x) => st.course.scenarioIds.includes(x.id) && x.character === (who ?? "doctor") && (!ob || x.objectiveId === ob));
     return { kind: "call", who: "Final assessment call", sub: `${st.minutes ?? 5} min · scored`, role: who ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") };
   }
-  if (st.href.includes("/practice/call")) { const sc = allScenarios().find((x) => x.id === st.href.match(/scenario=([^&]+)/)?.[1]); return { kind: "call", who: "Practice call", sub: `${st.minutes ?? 4} min · not graded`, role: sc?.character ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") }; }
+  if (st.href.includes("/practice/call")) { const sc = allScenarios().find((x) => x.id === st.href.match(/scenario=([^&]+)/)?.[1]); return { kind: "call", who: "Rehearsal call", sub: `${st.minutes ?? 4} min · not graded`, role: sc?.character ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") }; }
   if (st.href.includes("/learn")) return { kind: "lesson", who: stageOf(st).label, sub: st.minutes ? `${st.minutes} min left` : "Your team's material" };
   if (st.href.includes("/attest")) return { kind: "cert", who: "Every objective passed", sub: "Your certificate is ready" };
-  return { kind: "call", who: "Practice call", sub: "not graded", role: "doctor" };
+  return { kind: "call", who: "Rehearsal call", sub: "not graded", role: "doctor" };
 }
 
 type Visual = { kind: "call" | "lesson" | "cert"; who: string; sub: string; role?: Character; name?: string };
@@ -262,7 +273,7 @@ function UpNextCard({ tag, due, course, stage, title, practiceOnly, cta, href, m
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Text size="display-lg" weight="extrabold" tone="inverse" tracking="tight" className="leading-tight">{course}</Text>
             {!sameTitle && <Text size="body" weight="semibold" tone="inverse" className="line-clamp-2 opacity-80">{title}</Text>}
-            {practiceOnly && <span className="self-start rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/80">Practice only</span>}
+            {practiceOnly && <span className="self-start rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/80">Calls only</span>}
           </div>
           <ProgressRing pct={pct}><span className="flex flex-col items-center leading-none"><span className="text-subhead font-extrabold tabular-nums">{pct}%</span><span className="mt-0.5 text-[10px] font-bold text-white/60">done</span></span></ProgressRing>
         </div>

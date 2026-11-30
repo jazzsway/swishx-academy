@@ -38,7 +38,7 @@ export function RepNotifications() {
         <div className="flex flex-col items-center gap-3 rounded-card bg-card px-6 py-12 text-center shadow-hair">
           <span className="grid size-14 place-items-center rounded-full bg-subtle text-ink-3"><BellOff className="size-6" aria-hidden="true" /></span>
           <Text size="body-lg" weight="bold">Nothing yet</Text>
-          <Text size="body" tone="subtle">New trainings, due dates and results show up here.</Text>
+          <Text size="body" tone="subtle">New practices, due dates and results show up here.</Text>
         </div>
       ) : groups.map((g) => (
         <section key={g.day} className="flex flex-col gap-2">

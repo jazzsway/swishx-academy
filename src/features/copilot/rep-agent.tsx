@@ -134,7 +134,7 @@ export function RepAgent({ onClose, onGo }: { onClose: () => void; onGo: () => v
           <>
             <div className="flex flex-col gap-1 pt-2">
               <Text as="h2" size="display-lg" weight="extrabold" tracking="tight" className="leading-tight">{brief.title},<br />how can I help?</Text>
-              <Text size="body" tone="subtle">Answers come only from your approved training content.</Text>
+              <Text size="body" tone="subtle">Answers come only from the approved content in your practices.</Text>
             </div>
 
             {/* Two ways in: type it, or say it. */}

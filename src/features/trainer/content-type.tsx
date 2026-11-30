@@ -119,7 +119,7 @@ export function TemplatePicker({ value, onChange, title }: { value: ShortTemplat
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Text size="label" weight="semibold" tone="muted">Card template</Text>
-        <Text size="caption" tone="subtle">{title ? "Your training title, in each template" : "Add a training title to see it on each cover"}</Text>
+        <Text size="caption" tone="subtle">{title ? "Your practice name, in each template" : "Add a practice name to see it on each cover"}</Text>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Card template">
         {TEMPLATE_IDS.map((id) => {
@@ -167,7 +167,7 @@ export function SamplePreview({ form, at, template, title, onClose }: { form: Fo
   const [tab, setTab] = useState(at);
   return (
     <Modal open onClose={onClose} size="md" title={form === "short" ? `Short form · ${TEMPLATES[template].label}` : "Long form · Lumora launch readiness"}
-      description={form === "short" ? "Sample cards. Swipe, use the arrows, or answer the question." : "Real material from a published training, as reps see it."}>
+      description={form === "short" ? "Sample cards. Swipe, use the arrows, or answer the question." : "Real material from a published practice, as reps see it."}>
       <div className="mx-auto flex h-[min(600px,66vh)] w-full max-w-[380px] flex-col overflow-hidden rounded-[32px] border-[6px] border-ink bg-canvas">
         {form === "short" ? (
           <div className="flex h-full flex-col p-4"><SampleDeck template={template} startAt={at} title={title} /></div>

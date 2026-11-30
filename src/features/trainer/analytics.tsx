@@ -49,7 +49,7 @@ export function TrainerAnalytics() {
   const ps = s.progress.filter((p) => inScope.some((c) => c.id === p.courseId) && (region === "all" || users.get(p.userId)?.regionId === region));
   const courseOf = (p: Progress) => s.courses.find((c) => c.id === p.courseId)!;
   const coverageAvg = (xs: Progress[]) => avg(xs.map((p) => coverageFor(p, courseOf(p))));
-  const scopeName = `${scope === "all" ? "All trainings" : inScope[0]?.title}${region === "all" ? "" : ` · ${REGIONS.find((r) => r.id === region)?.name}`}`;
+  const scopeName = `${scope === "all" ? "All practices" : inScope[0]?.title}${region === "all" ? "" : ` · ${REGIONS.find((r) => r.id === region)?.name}`}`;
 
   /* 1 · Is it working: only people with a screening and a final count towards gain. */
   const measured = ps.filter((p) => p.screening && p.attempts.length);
@@ -108,10 +108,10 @@ export function TrainerAnalytics() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Analytics" description="Is training working, who's getting through, who's learning most this month, and where to act. Filter by training or region; open a person in Teams."
+      <PageHeading title="Analytics" description="Are your practices working, who's getting through, who's learning most this month, and where to act. Filter by practice or region; open a person in Teams."
         actions={<>
-          <select aria-label="Training" value={scope} onChange={(e) => setScope(e.target.value)} className="h-11 rounded-control border border-hair-2 bg-card px-3 text-body-lg">
-            <option value="all">All trainings</option>
+          <select aria-label="Practice" value={scope} onChange={(e) => setScope(e.target.value)} className="h-11 rounded-control border border-hair-2 bg-card px-3 text-body-lg">
+            <option value="all">All practices</option>
             {published.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
           <select aria-label="Region" value={region} onChange={(e) => setRegion(e.target.value)} className="h-11 rounded-control border border-hair-2 bg-card px-3 text-body-lg">
@@ -162,7 +162,7 @@ export function TrainerAnalytics() {
       {/* 3 · Skills. Coverage mode shows no scores, so this section steps aside. */}
       {mode === "coverage" ? (
         <Card title="Skills" eyebrow="Off in Coverage mode">
-          <Text tone="subtle">Your scoring mode is Coverage, so skills aren&apos;t graded here. Coverage and certification are above, and each training&apos;s coverage is in the table below. Switch to Coverage + band or Numeric under <Link href="/trainer/settings/competencies" className="font-semibold text-brand-deep hover:underline">Settings → Criteria</Link> to see skills.</Text>
+          <Text tone="subtle">Your scoring mode is Coverage, so skills aren&apos;t graded here. Coverage and certification are above, and each practice&apos;s coverage is in the table below. Switch to Coverage + band or Numeric under <Link href="/trainer/settings/competencies" className="font-semibold text-brand-deep hover:underline">Settings → Criteria</Link> to see skills.</Text>
         </Card>
       ) : <>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -228,19 +228,19 @@ export function TrainerAnalytics() {
               </div>
             ))}
           </div>
-          {practiceOnly > 0 && <Text size="caption" tone="subtle">{practiceOnly} assignment{practiceOnly === 1 ? " is" : "s are"} practice only: those reps skip the lessons, so their gain comes from practice calls alone.</Text>}
+          {practiceOnly > 0 && <Text size="caption" tone="subtle">{practiceOnly} assignment{practiceOnly === 1 ? " is" : "s are"} calls only: those reps skip the lessons, so their gain comes from the calls alone.</Text>}
         </Card>
       )}
 
       </>}
 
       {/* 4 · Courses */}
-      <Card title="Trainings" eyebrow="Lowest certification first">
+      <Card title="Practices" eyebrow="Lowest certification first">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-body">
             <thead>
               <tr className="border-b border-hair text-left text-caption text-ink-3">
-                <th scope="col" className="py-2 pr-3 font-semibold">Training</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">Practice</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Assigned</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Started</th>
                 <th scope="col" className="w-[24%] px-3 py-2 font-semibold">Certified</th>
@@ -301,10 +301,10 @@ export function TrainerAnalytics() {
             <ChevronRight className="mt-1 size-4 text-ink-4 group-hover:text-ink" aria-hidden="true" />
           </Link>
         </Card>
-        <Card title="Practice" eyebrow="Private calls, as a group" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Groups of 5+</span>}>
-          <div className="flex flex-wrap gap-6"><Stat label="Sessions this week" value={PRACTICE_AGGREGATE.sessionsThisWeek} /><Stat label="Reps practising" value={PRACTICE_AGGREGATE.practisingReps} /><Stat label="Assisted" value={`${PRACTICE_AGGREGATE.assistedShare}%`} sub="of calls used prompts" /></div>
+        <Card title="Rehearsals" eyebrow="Private calls, as a group" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Groups of 5+</span>}>
+          <div className="flex flex-wrap gap-6"><Stat label="Rehearsals this week" value={PRACTICE_AGGREGATE.sessionsThisWeek} /><Stat label="Reps rehearsing" value={PRACTICE_AGGREGATE.practisingReps} /><Stat label="Assisted" value={`${PRACTICE_AGGREGATE.assistedShare}%`} sub="of calls used prompts" /></div>
           <div className="flex flex-col gap-2.5">
-            <Text size="caption" weight="semibold" tone="subtle">Most missed on practice calls</Text>
+            <Text size="caption" weight="semibold" tone="subtle">Most missed on rehearsal calls</Text>
             {PRACTICE_AGGREGATE.missed.slice(0, 3).map((m) => (
               <div key={m.criterion} className="flex flex-col gap-1">
                 <div className="flex justify-between gap-3 text-body"><span className="truncate">{m.criterion}</span><strong className="tabular-nums">{m.hit}%</strong></div>
@@ -323,7 +323,7 @@ export function TrainerAnalytics() {
                   <li key={x.q} className="flex items-start gap-2.5 border-b border-hair py-2.5 last:border-0">
                     <SearchX className={cn("mt-0.5 size-4 shrink-0", off || cmp ? "text-danger" : "text-warn")} aria-hidden="true" />
                     <span className="flex min-w-0 flex-col"><Text size="body" weight="semibold">“{x.q}” <span className="font-normal text-ink-3">· {x.count}×</span></Text>
-                      <Text size="caption" tone="subtle">{off ? "Off-label interest. Remind reps about Medical Information requests." : cmp ? "Comparison interest. No head-to-head data; remind reps not to compare." : "Nothing covers this yet. A candidate for your next training."}</Text></span>
+                      <Text size="caption" tone="subtle">{off ? "Off-label interest. Remind reps about Medical Information requests." : cmp ? "Comparison interest. No head-to-head data; remind reps not to compare." : "Nothing covers this yet. A candidate for your next practice."}</Text></span>
                   </li>
                 );
               })}

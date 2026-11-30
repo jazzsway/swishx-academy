@@ -347,7 +347,7 @@ const RAW: Module[] = [
         question: "An HCP says: \"The prior auth paperwork kills me.\" Best first response?",
         options: ["\"Our drug is worth the paperwork.\"", "\"I understand. The Corvana Access Hub handles benefits verification and prepares PA support for your office.\"", "\"Most plans cover it anyway.\"", "\"Just prescribe it and see.\""], answer: 1,
         rationale: "Acknowledge, then describe the Hub's services. Never promise coverage.", cite: c(OBJ, 2) } },
-      { id: "lm14-b3", type: "scenario", title: "Practise it: Dr. Marcus Kim", minutes: 6, competencies: ["c-objections"], scenarioId: "sc-kim" },
+      { id: "lm14-b3", type: "scenario", title: "Rehearse it: Dr. Marcus Kim", minutes: 6, competencies: ["c-objections"], scenarioId: "sc-kim" },
     ],
   },
 ];

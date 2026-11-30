@@ -95,7 +95,7 @@ export function fieldKitCourse(settings: Course["settings"]): Course {
   const at = "2026-11-06";
   return {
     id: FIELD_KIT_ID, title: "Lumora field kit", productId: "p-lumora", format: "long", type: "linear", origin: "direct",
-    objective: "Reps go through the training team's own Lumora files, as they are, then practise the call and pass it.",
+    objective: "Reps go through the training team's own Lumora files, as they are, then rehearse the call and pass it.",
     audience: "Field reps · Immunology", writtenFor: "reps", teams: ["div-imm"], divisionId: "div-imm",
     sourceIds: [...REP_FILES.map((s) => s.id), ...ROLEPLAY_DOCS], roleplaySourceIds: ROLEPLAY_DOCS,
     competencyIds: [...new Set(FIELD_KIT_MODULES.map((m) => m.competency))],

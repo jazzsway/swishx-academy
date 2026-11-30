@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Award, BookOpen, Briefcase, Check, ChevronDown, ChevronRight, Clock, Flame, Mic, Phone, Stethoscope, Syringe, Trophy, X } from "lucide-react";
+import { Award, BookOpen, Briefcase, Check, ChevronDown, ChevronRight, Clock, Flag, Flame, Lock, Mic, Paperclip, Phone, Stethoscope, Syringe, Trophy, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useApp, nowIso } from "@/store/app-store";
 import { fmtDate, isOverdue } from "@/store/selectors";
@@ -23,12 +23,12 @@ import { nextStepFor, pathDone, pathModules, pathProgress } from "./use-rep";
  * next. The coin's colour says where it stands; scores show the way the org's scoring mode allows.
  */
 
-export type NodeLook = "done" | "now" | "final" | "open" | "wait" | "out" | "cert" | "certDone";
+export type NodeLook = "done" | "now" | "final" | "open" | "wait" | "out" | "cert" | "certDone" | "locked";
 export interface PathNode { key: string; kind: "screen" | "files" | "ob" | "cert"; look: NodeLook; n?: number; eyebrow: string; title: string; sub: string; subTone?: string; href: string; covered?: number; total?: number; star?: boolean }
 
 const W = 358;
 const XS = [80, 278, 88, 270];
-const STEP = 150;
+const STEP = 128;
 const TOP0 = 74;
 
 /** What every training's steps are read against: the scoring view, the practice log, presenter mode. */
@@ -65,8 +65,10 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
   /* A training built another way has no objectives to lay out: one step into it, then the certificate. */
   if (!plan) {
     const nx = nextStepFor(p, c);
-    nodes.push({ key: "course", kind: "files", look: certified ? "done" : "open", eyebrow: certified ? "Done" : "Training", title: nx?.title ?? c.title, sub: nx?.why ?? "", href: nx?.href ?? base });
+    nodes.push({ key: "course", kind: "files", look: certified ? "done" : "open", eyebrow: certified ? "Done" : "Practice", title: nx?.title ?? c.title, sub: nx?.why ?? "", href: nx?.href ?? base });
   }
+  /* Objectives stay locked until the screening call (and any required material) is done. */
+  const obsLocked = (screens && !screened) || (files.length > 0 && !filesDone);
   plan?.objectives.forEach((o, k) => {
     const cov = coverageOf(c, p.userId, o.bank, practice);
     const finalOpen = cov.pct >= 100 || o.state !== "todo";
@@ -75,11 +77,12 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
     const score = o.tested ? p.scenarioRuns?.[o.tested.id]?.score : undefined;
     const when = o.retryAt?.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
     const base_ = { key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, title, href, covered: cov.covered, total: cov.total };
-    if (o.state === "passed") nodes.push({ ...base_, look: "done", star: true, eyebrow: `Objective ${k + 1}`, sub: noScore(view) || score === undefined ? "Passed" : `Passed · ${scoreWord(view, score, true)}`, subTone: "text-[#4E6B22]" });
+    if (obsLocked) nodes.push({ ...base_, look: "locked", eyebrow: `Objective ${k + 1}`, sub: screens && !screened ? "After the screening call" : "After the material" });
+    else if (o.state === "passed") nodes.push({ ...base_, look: "done", star: true, eyebrow: `Objective ${k + 1}`, sub: noScore(view) || score === undefined ? "Passed" : `Passed · ${scoreWord(view, score, true)}`, subTone: "text-[#4E6B22]" });
     else if (o.state === "waiting") nodes.push({ ...base_, look: "wait", eyebrow: `Objective ${k + 1}`, sub: `Retry from ${when}` });
     else if (o.state === "out") nodes.push({ ...base_, look: "out", eyebrow: `Objective ${k + 1}`, sub: "No tries left" });
     else if (finalOpen) nodes.push({ ...base_, look: "final", eyebrow: `Objective ${k + 1}`, sub: `Final open · ${o.triesLeft} ${o.triesLeft === 1 ? "try" : "tries"}`, subTone: "text-[#5B47C2]" });
-    else nodes.push({ ...base_, look: "open", eyebrow: `Objective ${k + 1}`, sub: cov.covered ? `${cov.covered}/${cov.total} practised` : `${cov.total} situation${cov.total === 1 ? "" : "s"}` });
+    else nodes.push({ ...base_, look: "open", eyebrow: `Objective ${k + 1}`, sub: cov.covered ? `${cov.covered}/${cov.total} rehearsed` : `${cov.total} situation${cov.total === 1 ? "" : "s"}` });
   });
   nodes.push({ key: "cert", kind: "cert", look: certified ? "certDone" : "cert", eyebrow: certified ? "Done" : "Finish", title: certified ? "Certified" : "Certificate", sub: certified ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : "When all objectives pass", subTone: certified ? "text-[#4E6B22]" : undefined, href: certified ? "/rep/me" : plan?.allPassed ? `${base}/attest` : base });
 
@@ -88,8 +91,11 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
   if (cur < 0) cur = nodes.findIndex((x) => x.kind === "files" && x.look !== "done");
   if (cur < 0) cur = nodes.findIndex((x) => x.kind === "ob" && ["open", "final"].includes(x.look));
   if (cur < 0 && !certified && plan?.allPassed) cur = nodes.length - 1;
-  if (cur >= 0 && nodes[cur].look === "open") nodes[cur] = { ...nodes[cur], look: "now", eyebrow: nodes[cur].kind === "files" ? (plan ? "Materials" : "Training") : `Objective ${nodes[cur].n}` };
-  return { nodes, cur, screened, screens, side: nodes.length > 1 ? side : undefined };
+  if (cur >= 0 && nodes[cur].look === "open") nodes[cur] = { ...nodes[cur], look: "now", eyebrow: nodes[cur].kind === "files" ? (plan ? "Materials" : "Practice") : `Objective ${nodes[cur].n}` };
+  /* Optional material isn't on the road (it read as a broken branch and pushed the stops down): Home's header
+     carries it as an attachment chip instead. Required material stays a stop on the road. */
+  void side;
+  return { nodes, cur, screened, screens, side: undefined as PathNode | undefined };
 }
 
 /** The road through the coins, as one smooth curve. */
@@ -107,10 +113,11 @@ function CoinFace({ node }: { node: PathNode }) {
   if (node.look === "final") return <Award className="size-7 text-white" strokeWidth={2.3} aria-hidden="true" />;
   if (node.look === "wait") return <Clock className="size-6 text-ink" strokeWidth={2.3} aria-hidden="true" />;
   if (node.look === "out") return <X className="size-6 text-[#A8968A]" strokeWidth={2.6} aria-hidden="true" />;
+  if (node.look === "locked") return <Lock className="size-5.5 text-[#A8968A]" strokeWidth={2.4} aria-hidden="true" />;
   return <span className="text-[22px] leading-none">{node.n}</span>;
 }
 
-const COIN: Record<NodeLook, string> = { done: "coin-done", now: "coin-now", final: "coin-final", open: "coin-open", wait: "coin-wait", out: "coin-out", cert: "coin-open", certDone: "coin-gold" };
+const COIN: Record<NodeLook, string> = { done: "coin-done", now: "coin-now", final: "coin-final", open: "coin-open", wait: "coin-wait", out: "coin-out", cert: "coin-open", certDone: "coin-gold", locked: "coin-out" };
 
 /* ── The rail: every training on one road ────────────────────────────────────────────────────── */
 
@@ -121,10 +128,10 @@ const COIN: Record<NodeLook, string> = { done: "coin-done", now: "coin-now", fin
  * the same road for that one training, without the banner.
  */
 
-const BH = 100;   // banner height
-const GAP = 112;  // banner bottom → first coin centre: room for the "You're here" bubble
+const BH = 72;    // a practice's section heading on Home (not the first: the header names it)
+const GAP = 108;  // banner bottom → first coin centre: room for the "You're here" bubble
 const HEAD = 96;  // no banner: top → first coin centre
-const TAIL = 100; // last coin → the next banner
+const TAIL = 96;  // last coin → the next practice's section
 const SIDE = 144; // a side quest gets its own row after the first coin
 const SIDE_Y = 104; // where it sits, below the first coin
 
@@ -140,8 +147,8 @@ function barFor({ c, p, nodes, cur }: RailItem & Built) {
   const left = node.kind === "ob" && node.total !== undefined ? node.total - (node.covered ?? 0) : 0;
   return {
     screen: node.kind === "screen",
-    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Get your certificate" : node.look === "final" ? `Final assessment · objective ${node.n}` : `Practise objective ${node.n}`,
-    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more practice call${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
+    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Get your certificate" : node.look === "final" ? `Final assessment · objective ${node.n}` : `Rehearse objective ${node.n}`,
+    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more rehearsal${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
     href: node.kind === "screen" ? `/rep/course/${c.id}?screening=1` : next.href,
   };
 }
@@ -154,11 +161,48 @@ function scrollRoot() {
 
 /** Scroll Home to a training's banner. */
 export function scrollToTraining(id: string) {
-  document.getElementById(`train-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  /* Vertical only (scrollIntoView also slid the road sideways), and just past the practice's own heading,
+     since the sticky header already names it. */
+  const el = document.getElementById(`train-${id}`);
+  if (!el) return;
+  const root = scrollRoot();
+  const hdr = document.querySelector<HTMLElement>("[data-practice-header]");
+  const under = hdr ? hdr.getBoundingClientRect().bottom : root ? root.getBoundingClientRect().top : 0;
+  const box = root ?? document.scrollingElement ?? document.documentElement;
+  /* The desk's device mock is drawn scaled: on-screen distances are scrollTop × scale. */
+  const scale = root ? root.getBoundingClientRect().height / root.clientHeight || 1 : 1;
+  const dy = (el.getBoundingClientRect().bottom - under + 6) / scale;
+  const from = box.scrollTop;
+  box.scrollLeft = 0;
+  box.scrollBy({ top: dy, behavior: "smooth" });
+  /* Where smooth scrolling doesn't run (a hidden tab, some webviews), land there anyway. */
+  window.setTimeout(() => { if (Math.abs(box.scrollTop - from) < 2 && Math.abs(dy) > 2) box.scrollTop = from + dy; }, 500);
+}
+
+/** A start or finish gate across the road: two posts, the banner, a chequered strip. Centred on x, top at y. */
+function Gate({ x, y, label, color }: { x: number; y: number; label: string; color: string }) {
+  const W2 = 96, H = 42;
+  return (
+    <g transform={`translate(${x - W2 / 2} ${y})`}>
+      <rect x={0} y={0} width={6} height={H} rx={2} fill="#F2B33D" stroke="#C98A16" strokeWidth={1} />
+      <rect x={W2 - 6} y={0} width={6} height={H} rx={2} fill="#F2B33D" stroke="#C98A16" strokeWidth={1} />
+      <rect x={6} y={4} width={W2 - 12} height={18} fill={color} />
+      <text x={W2 / 2} y={17} textAnchor="middle" fontSize={11} fontWeight={900} letterSpacing={1} fill="#fff" style={{ fontFamily: "inherit" }}>{label}</text>
+      <rect x={6} y={24} width={W2 - 12} height={8} fill="url(#gate-check)" />
+    </g>
+  );
+}
+
+/** A stop's one-line name on the road: what it is, not the whole title. */
+function shortName(node: PathNode) {
+  if (node.kind === "screen") return "Screening";
+  if (node.kind === "cert") return "Certificate";
+  if (node.kind === "files") return node.key === "side" ? "Side quest" : "Material";
+  return node.n ? `Objective ${node.n}` : node.eyebrow;
 }
 
 /** A coin, its label, and the bubble over the one to do. */
-function Stop({ node, x, y, w, now, bubble, onPick }: { node: PathNode; x: number; y: number; w: number; now: boolean; bubble?: string; onPick?: (node: PathNode) => boolean }) {
+function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x: number; y: number; w: number; now: boolean; bubble?: string; onPick?: (node: PathNode) => boolean; start?: { href: string; screen: boolean; sub: string } }) {
   const pick = (e: React.MouseEvent) => { if (onPick?.(node)) e.preventDefault(); };
   const big = now && node.kind !== "cert";
   const small = node.key === "side";
@@ -194,36 +238,50 @@ function Stop({ node, x, y, w, now, bubble, onPick }: { node: PathNode; x: numbe
           <span className="absolute -right-1.5 bottom-2 flex h-[22px] items-center rounded-full bg-card px-2 text-micro font-extrabold text-brand-deep shadow-[0_3px_8px_rgba(79,52,34,.25)]">{node.covered}/{node.total}</span>
         ) : null}
       </Link>
-      <Link href={node.href} onClick={pick} className={cn("path-tag -translate-y-1/2", onRight ? "text-left" : "items-end text-right")}
-        style={onRight ? { left: x + reach, top: y + 2, maxWidth: Math.min(240, w - x - reach - 2) } : { right: w - x + reach, top: y + 2, maxWidth: Math.min(small ? 172 : 240, x - reach - 2) }}>
-        <span className={cn("max-w-full truncate text-micro font-extrabold uppercase tracking-wider", now ? "text-brand-deep" : node.look === "final" ? "text-[#5B47C2]" : node.look === "done" ? "text-[#4E6B22]" : small ? "text-[#B5461A]" : "text-ink-3")}>{node.eyebrow}</span>
-        <span className={cn("max-w-full truncate font-extrabold leading-snug text-ink", small ? "text-caption" : "text-body")}>{node.title}</span>
-        {node.sub && <span className={cn("max-w-full truncate text-caption font-bold", node.subTone ?? "text-ink-3")}>{node.sub}</span>}
-      </Link>
+      {/* Only the stop to do now gets the full card; the rest keep a one-line tag. Tap any stop for its details. */}
+      {!now ? (
+        <Link href={node.href} onClick={pick} className={cn("absolute flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-card/90 px-2.5 py-1 text-caption font-extrabold shadow-[0_6px_14px_-10px_rgba(79,52,34,.6)]",
+          node.look === "done" || node.look === "certDone" ? "text-[#4E6B22]" : node.look === "final" ? "text-[#5B47C2]" : node.look === "wait" || node.look === "out" || node.look === "locked" ? "text-ink-4" : small ? "text-[#B5461A]" : "text-ink-2")}
+          style={onRight ? { left: x + reach - 6, top: y + 2 } : { right: w - x + reach - 6, top: y + 2 }}>
+          {shortName(node)}
+        </Link>
+      ) : (
+        <div className={cn("path-tag z-[6] -translate-y-1/2", onRight ? "text-left" : "items-end text-right")}
+          style={onRight ? { left: x + reach, top: y + (start ? 22 : 2), maxWidth: Math.min(240, w - x - reach - 2) } : { right: w - x + reach, top: y + (start ? 22 : 2), maxWidth: Math.min(small ? 172 : 240, x - reach - 2) }}>
+          <Link href={node.href} onClick={pick} className={cn("flex max-w-full flex-col gap-0.5", onRight ? "items-start" : "items-end")}>
+            <span className={cn("max-w-full truncate text-micro font-extrabold uppercase tracking-wider", now ? "text-brand-deep" : node.look === "final" ? "text-[#5B47C2]" : node.look === "done" ? "text-[#4E6B22]" : small ? "text-[#B5461A]" : "text-ink-3")}>{node.eyebrow}</span>
+            <span className={cn("max-w-full truncate font-extrabold leading-snug text-ink", small ? "text-caption" : "text-body")}>{node.title}</span>
+            {node.sub && <span className={cn("max-w-full truncate text-caption font-bold", node.subTone ?? "text-ink-3")}>{node.sub}</span>}
+          </Link>
+          {/* The step to do now starts from its own card, instead of a bar docked over the tabs. */}
+          {start && (
+            <Link href={start.href} onClick={pick} aria-label={`Start: ${node.title}`}
+              className="focus-ring mt-1.5 flex h-9 items-center gap-1.5 self-stretch justify-center rounded-full bg-cta px-4 text-caption font-extrabold text-white transition-transform active:scale-95">
+              {start.screen ? <Phone className="size-3.5" aria-hidden="true" /> : <Mic className="size-3.5" aria-hidden="true" />}Start
+            </Link>
+          )}
+        </div>
+      )}
     </>
   );
 }
 
-/** A training's banner on the road: its name, where it stands, how far along. */
+/**
+ * Where one practice begins on Home: after the first, a divider and a section heading (which practice, its
+ * status, its name), so each road reads as its own practice, not the next stretch of one long road.
+ */
 function Banner({ s, i, n }: { s: Section; i: number; n: number }) {
   const st = statusOf(s.p);
-  const done = s.nodes.filter((x) => x.look === "done" || x.look === "certDone").length;
-  const pct = Math.round((done / s.nodes.length) * 100);
   return (
-    <div id={`train-${s.p.id}`} className="absolute inset-x-0 z-[5] scroll-mt-[150px] desk:scroll-mt-[90px]" style={{ top: s.bannerTop, height: BH }}>
-      <Link href={`/rep/course/${s.c.id}`} className={cn("flex h-full flex-col justify-center gap-1.5 rounded-[24px] bg-card px-4 shadow-[0_16px_30px_-20px_rgba(79,52,34,.55)] ring-1", st.late ? "ring-2 ring-danger/35" : "ring-hair")}>
-        <span className="flex items-center gap-2">
-          <span className="text-micro font-extrabold uppercase tracking-wider text-ink-4">Training {i + 1} of {n}</span>
-          <span className={cn("ml-auto flex h-[22px] items-center gap-1 rounded-full px-2 text-micro font-extrabold", st.late ? "bg-danger-bg text-danger" : "bg-sun-bg text-warn")}>
-            {st.late && <span className="size-1.5 rounded-full bg-danger" />}{st.late && s.p.dueAt ? `Overdue since ${fmtDate(s.p.dueAt)}` : st.text}
+    <div id={`train-${s.p.id}`} className="absolute inset-x-0 z-[5] scroll-mt-[120px] desk:scroll-mt-[64px]" style={{ top: s.bannerTop, height: i > 0 ? BH : 0 }}>
+      {i > 0 && (
+        <Link href={`/rep/course/${s.c.id}`} className="flex h-full flex-col justify-end gap-0.5 border-t border-hair-2 pb-1">
+          <span className={cn("flex items-center gap-1.5 text-micro font-extrabold uppercase tracking-wider", st.late ? "text-danger" : "text-ink-4")}>
+            Practice {i + 1} of {n}<span aria-hidden="true">·</span>{st.late && <span className="size-1.5 rounded-full bg-danger" />}{st.text}
           </span>
-        </span>
-        <span className="flex min-w-0 items-center gap-1 text-ink"><span className="truncate text-title font-extrabold tracking-tight">{s.c.title}</span><ChevronRight className="size-4.5 shrink-0 text-ink-3" aria-hidden="true" /></span>
-        <span className="flex items-center gap-2.5">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.07]"><span className="block h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></span>
-          <span className="shrink-0 text-caption font-extrabold text-ink-3">{done} of {s.nodes.length} steps</span>
-        </span>
-      </Link>
+          <span className="flex min-w-0 items-center gap-1 text-ink"><span className="truncate text-title font-extrabold tracking-tight">{s.c.title}</span><ChevronRight className="size-4.5 shrink-0 text-ink-3" aria-hidden="true" /></span>
+        </Link>
+      )}
     </div>
   );
 }
@@ -255,10 +313,11 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
 
   /* Lay the trainings out one after another down the road. */
   let y = banners ? 8 : 0;
-  const sections: Section[] = items.map((it) => {
+  const sections: Section[] = items.map((it, idx) => {
     const b = buildNodes(it.c, it.p, ctx);
     const bannerTop = y;
-    const top = banners ? y + BH + GAP : y + (b.cur === 0 ? HEAD + 30 : HEAD);
+    /* Each practice is its own road: a section heading (after the first), its START gate, its stops, its FINISH. */
+    const top = banners ? y + (idx > 0 ? BH : 0) + GAP : y + (b.cur === 0 ? HEAD + 70 : HEAD + 30);
     const pts = b.nodes.map((_, i) => ({ x: Math.round(XS[i % XS.length] * w / W), y: top + i * STEP + (b.side && i >= 1 ? SIDE : 0) }));
     const bottom = pts[pts.length - 1].y + TAIL;
     y = bottom;
@@ -266,7 +325,8 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
   });
   const height = y - (banners ? 0 : TAIL - 70);
   /* One road through it all: under each banner, then its coins. */
-  const road = sections.flatMap((s) => (banners ? [{ x: w / 2, y: s.bannerTop + BH / 2 }, ...s.pts] : s.pts));
+  /* A road per practice: it stops at the finish, and the next practice starts its own. */
+  const roads = sections.map((s) => s.pts);
 
   /* The training in view is the one the strip and the bar follow. */
   const ranges = useRef<Record<string, HTMLDivElement | null>>({});
@@ -307,8 +367,13 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
             </pattern>
           </defs>
           <rect x={-24} y={-20} width={w + 48} height={height + 40} fill="url(#path-doodles)" />
-          <path d={roadPath(road)} fill="none" stroke="#ECE4DE" strokeWidth={22} strokeLinecap="round" />
-          <path d={roadPath(road)} fill="none" stroke="#D6CAC1" strokeWidth={4} strokeLinecap="round" strokeDasharray="0 14" />
+          {roads.map((r, k) => <path key={`r${k}`} d={roadPath(r)} fill="none" stroke="#ECE4DE" strokeWidth={22} strokeLinecap="round" />)}
+          {roads.map((r, k) => <path key={`d${k}`} d={roadPath(r)} fill="none" stroke="#D6CAC1" strokeWidth={4} strokeLinecap="round" strokeDasharray="0 14" />)}
+          <defs>
+            <pattern id="gate-check" width="8" height="8" patternUnits="userSpaceOnUse">
+              <rect width="8" height="8" fill="#fff" /><rect width="4" height="4" fill="#1F3A5F" /><rect x="4" y="4" width="4" height="4" fill="#1F3A5F" />
+            </pattern>
+          </defs>
           {sections.map((s) => {
             const doneTo = s.cur < 0 ? s.pts.length - 1 : s.cur;
             /* A side quest hangs off the road after the first coin, on a dashed trail. */
@@ -327,6 +392,16 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
               </g>
             );
           })}
+          {/* The start gate before each practice's first stop (its screening call), the finish gate before its certificate. */}
+          {sections.map((s) => {
+            const ci = s.nodes.findIndex((nd) => nd.kind === "cert");
+            return (
+              <g key={`gates-${s.p.id}`}>
+                {s.pts[0] && <Gate x={s.pts[0].x} y={s.pts[0].y - (s.cur === 0 ? 104 : 92)} label="START" color="#2E9E4F" />}
+                {ci >= 0 && <Gate x={s.pts[ci].x} y={s.pts[ci].y - 82} label="FINISH" color="#D62839" />}
+              </g>
+            );
+          })}
         </svg>
 
         {sections.map((s, si) => (
@@ -338,7 +413,8 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
             </>}
             {s.nodes.map((node, i) => (
               <Stop key={node.key} node={node} x={s.pts[i].x} y={s.pts[i].y} w={w} now={i === s.cur} onPick={onPick}
-                bubble={s.p.id === shown?.p.id ? "You're here" : s.p.state === "not_started" ? "Start here" : "Up next"} />
+                start={!dock && i === s.cur ? (() => { const b = barFor(s); return b ? { href: b.href, screen: b.screen, sub: b.sub } : undefined; })() : undefined}
+                bubble={node.kind === "cert" || i === 0 ? undefined : s.p.id === shown?.p.id ? "You're here" : s.p.state === "not_started" ? "Start here" : "Up next"} />
             ))}
             {s.side && <Stop node={s.side} w={w} x={w - 34} y={s.pts[0].y + SIDE_Y} now={false} onPick={onPick} />}
           </div>
@@ -349,7 +425,7 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
           <div className="absolute left-0 right-0 z-10 flex flex-col gap-1.5 rounded-[20px] bg-ink px-4 py-3.5 text-white shadow-float" style={{ top: sections[0].pts[0].y + 70 }}>
             <span className="absolute -top-2 left-[92px] size-4 rotate-45 rounded-[3px] bg-ink" />
             <span className="text-body font-extrabold">Each circle is a step</span>
-            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every objective. Practise each one, pass its final, and the certificate is yours.</span>
+            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every objective. Rehearse each one, pass its final, and the certificate is yours.</span>
             <button type="button" onClick={closeTip} className="self-end text-caption font-extrabold text-[#F2C9B5]">Got it</button>
           </div>
         )}
@@ -397,7 +473,81 @@ function Ring({ pct, size = 40, dark }: { pct: number; size?: number; dark?: boo
   );
 }
 
-/** Every training on the list as a chip, the one showing lifted and dark; past three, a "+N" opens them all. */
+/**
+ * Home's header: the practice in view, how far along, and ▾ to jump to another. One slim row in place of the
+ * old chip strip and banner card, so the road gets the screen.
+ */
+export function PracticeSwitcher({ items, selected, onSelect, onMaterial }: { items: TrainingItem[]; selected: string; onSelect: (id: string) => void; /** Open the practice's attached material. */ onMaterial?: (courseId: string) => void }) {
+  const [all, setAll] = useState(false);
+  const cur = items.find((x) => x.p.id === selected) ?? items[0];
+  const st = statusOf(cur.p);
+  const many = items.length > 1;
+  const late = items.filter((x) => isOverdue(x.p)).length;
+  const at = Math.max(0, items.findIndex((x) => x.p.id === cur.p.id));
+  const optMods = materialOptional(cur.c, cur.p) ? pathModules(cur.p, cur.c) : [];
+  const extra = optMods.length ? { total: optMods.length, done: pathProgress(cur.p, cur.c).modulesDone } : null;
+  return (
+    <>
+      <div className="flex flex-col gap-1 py-2.5">
+        {/* Which practice this is, of how many: a dot each (the one showing is long, overdue ones red). Tap to jump. */}
+        {many && (
+          <div className="flex items-center gap-2">
+            <span className="text-micro font-extrabold uppercase tracking-wider text-ink-4">Practice {at + 1} of {items.length}</span>
+            <span className="flex items-center gap-1" role="tablist" aria-label="Your practices">
+              {items.map((x, k) => (
+                <button key={x.p.id} type="button" role="tab" aria-selected={k === at} aria-label={`${x.c.title}${isOverdue(x.p) ? ", overdue" : ""}`} onClick={() => onSelect(x.p.id)}
+                  className={cn("h-1.5 rounded-full transition-all", k === at ? "w-5 bg-ink" : "w-1.5", k !== at && (isOverdue(x.p) ? "bg-danger" : x.pct >= 100 ? "bg-[#7FB069]" : "bg-black/20"))} />
+              ))}
+            </span>
+            {late - (st.late ? 1 : 0) > 0 && <span className="text-micro font-bold text-danger">{late - (st.late ? 1 : 0)} {st.late ? "more " : ""}overdue</span>}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={!many} onClick={() => setAll(true)} aria-label={many ? `Showing ${cur.c.title}. See all practices` : cur.c.title}
+            className="flex min-w-0 flex-1 items-center gap-1 text-left disabled:cursor-default">
+            <span className="truncate text-title font-extrabold tracking-tight text-ink">{cur.c.title}</span>
+            {many && <ChevronDown className="size-5 shrink-0 text-ink-3" aria-hidden="true" />}
+          </button>
+          <span className={cn("flex shrink-0 items-center gap-1 text-caption font-extrabold", st.late ? "text-danger" : "text-ink-3")}>{st.late && <span className="size-1.5 rounded-full bg-danger" />}{st.text}</span>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.07]"><span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${cur.pct}%` }} /></span>
+          <span className="shrink-0 text-micro font-extrabold tabular-nums text-ink-3">{cur.pct}% done</span>
+          {/* Optional material: an attachment on the practice, not a step on the road. */}
+          {extra && (
+            <button type="button" onClick={() => onMaterial?.(cur.c.id)} aria-haspopup="dialog" aria-label={`Optional material: ${extra.done} of ${extra.total} read`}
+              className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-card px-2 text-micro font-extrabold text-ink-2 ring-1 ring-hair-2 hover:bg-subtle">
+              <Paperclip className="size-3" aria-hidden="true" />{extra.total} file{extra.total === 1 ? "" : "s"}{extra.done ? ` · ${extra.done} read` : ""}
+            </button>
+          )}
+        </div>
+      </div>
+      <Sheet open={all} onClose={() => setAll(false)} title="Your practices">
+        <ul className="flex flex-col gap-2.5 pb-2">
+          {items.map(({ p, c, pct }) => {
+            const on = p.id === cur.p.id;
+            const s2 = statusOf(p);
+            return (
+              <li key={p.id}>
+                <button type="button" onClick={() => { onSelect(p.id); setAll(false); }}
+                  className={cn("flex w-full items-center gap-3 rounded-[22px] p-3 text-left", on ? "ring-2 ring-ink" : s2.late ? "bg-danger-bg/60 ring-2 ring-danger/30" : "bg-subtle/70")}>
+                  <Ring pct={pct} size={46} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-body-lg font-extrabold text-ink">{c.title}</span>
+                    <span className={cn("text-caption font-bold", s2.late ? "text-danger" : "text-ink-3")}>{s2.text} · {pct}%</span>
+                  </span>
+                  {on && <span className="rounded-full bg-ink px-2.5 py-1 text-micro font-extrabold text-white">Showing</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Sheet>
+    </>
+  );
+}
+
+/** v1-hidden: the chip strip Home used before the slim switcher. Every training on the list as a chip, the one showing lifted and dark; past three, a "+N" opens them all. */
 export function TrainingStrip({ items, selected, onSelect }: { items: TrainingItem[]; selected: string; onSelect: (id: string) => void }) {
   const [all, setAll] = useState(false);
   /* The first three, always including the one showing. */
@@ -414,7 +564,7 @@ export function TrainingStrip({ items, selected, onSelect }: { items: TrainingIt
   }, [selected]);
   return (
     <>
-      <div ref={strip} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3.5 pt-3 [&>:first-child]:ml-auto [&>:last-child]:mr-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Your trainings">
+      <div ref={strip} className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3.5 pt-3 [&>:first-child]:ml-auto [&>:last-child]:mr-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Your practices">
         {shown.map(({ p, c, pct }) => {
           const on = p.id === selected;
           const st = statusOf(p);
@@ -434,12 +584,12 @@ export function TrainingStrip({ items, selected, onSelect }: { items: TrainingIt
           );
         })}
         {items.length > 3 && (
-          <button type="button" onClick={() => setAll(true)} aria-label={`All ${items.length} trainings`} className="flex h-12 shrink-0 items-center rounded-[18px] bg-card/70 px-1.5 ring-1 ring-hair">
+          <button type="button" onClick={() => setAll(true)} aria-label={`All ${items.length} practices`} className="flex h-12 shrink-0 items-center rounded-[18px] bg-card/70 px-1.5 ring-1 ring-hair">
             <span className="grid size-9 place-items-center rounded-full bg-subtle text-caption font-extrabold text-ink-2">+{items.length - 3}</span>
           </button>
         )}
       </div>
-      <Sheet open={all} onClose={() => setAll(false)} title="Your trainings">
+      <Sheet open={all} onClose={() => setAll(false)} title="Your practices">
         <ul className="flex flex-col gap-2.5 pb-2">
           {items.map(({ p, c, pct }) => {
             const on = p.id === selected;
@@ -523,7 +673,7 @@ export function EmptyHome({ first, streak, library }: { first: string; streak: n
       <div className="flex flex-col gap-3">
         <span className="flex flex-col gap-0.5">
           <span className="text-[27px] font-extrabold leading-tight tracking-tight text-ink">{greeting()}, {first}</span>
-          <span className="text-body text-ink-3">No trainings due. A good day to sharpen up.</span>
+          <span className="text-body text-ink-3">No practices due. A good day to sharpen up.</span>
         </span>
         <WeekStreak days={streak} />
       </div>
@@ -605,7 +755,7 @@ export function DoneHome({ first, last }: { first: string; last?: { c: Course; p
     <div className="flex flex-col gap-5">
       <span className="flex flex-col gap-0.5">
         <span className="text-[27px] font-extrabold leading-tight tracking-tight text-ink">All caught up, {first}</span>
-        <span className="text-body text-ink-3">Every assigned training is done.</span>
+        <span className="text-body text-ink-3">Every assigned practice is done.</span>
       </span>
       <div className="relative mx-auto h-[330px]" style={{ width: W }}>
         <svg width={W} height="330" viewBox={`0 0 ${W} 330`} className="absolute inset-0" aria-hidden="true">

@@ -88,7 +88,7 @@ export function CourseEditor() {
               <div className="flex flex-wrap items-center gap-2">
                 {course.origin === "direct" ? <Chip size="md" tone="brand">Your file · shown as uploaded</Chip> : <Chip size="md" tone="brand">{competency(mod.competency)?.name}</Chip>}
                 <Chip size="md">{course.format === "short" ? `${moduleCards(mod).length} cards · ${TEMPLATES[course.template ?? "essentials"].label}` : `${mod.minutes} min`}</Chip>
-                {course.type === "personalised" && <Chip size="md" iconLeft={mod.required ? <Lock className="size-3.5" aria-hidden="true" /> : undefined}>{mod.required ? "Required for everyone" : `Personalisable · ${mod.tier === "core" ? "core" : "extra practice"}`}</Chip>}
+                {course.type === "personalised" && <Chip size="md" iconLeft={mod.required ? <Lock className="size-3.5" aria-hidden="true" /> : undefined}>{mod.required ? "Required for everyone" : `Personalisable · ${mod.tier === "core" ? "core" : "extra lesson"}`}</Chip>}
                 {/* v1-hidden: the Required / Personalisable toggle. Ask the agent: "Make this module required".
                 {course.type === "personalised" && (
                   <Segmented aria-label="Personalisation">
@@ -97,7 +97,7 @@ export function CourseEditor() {
                     </SegmentedButton>
                     <SegmentedButton active={!mod.required} disabled={!editable || mod.competency === "c-safety"} onClick={() => patchModule(mod.id, { required: false })}
                       title={mod.competency === "c-safety" ? "Safety modules can't be personalised away" : undefined}>
-                      Personalisable · {mod.tier === "core" ? "core" : "extra practice"}
+                      Personalisable · {mod.tier === "core" ? "core" : "extra lesson"}
                     </SegmentedButton>
                   </Segmented>
                 )}
@@ -184,7 +184,7 @@ export function CourseEditor() {
                 className="squircle flex items-center gap-3 rounded-card border border-dashed border-hair-3 p-4 text-left transition-colors hover:bg-subtle">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control bg-tint text-brand-deep"><AgentIcon className="size-4.5" /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <Text size="body-lg" weight="semibold">{course.origin === "direct" ? "Arrange the training with the agent" : "Change this lesson with the SwishX AI Agent"}</Text>
+                  <Text size="body-lg" weight="semibold">{course.origin === "direct" ? "Arrange the practice with the agent" : "Change this lesson with the SwishX AI Agent"}</Text>
                   <Text size="caption" tone="subtle">{course.origin === "direct" ? "Move, rename or remove this lesson, or attach another file as a new lesson. Your files are never rewritten." : "Add a video, audio or PDF pages, split a recording into clips, rename it, or remove something. Attach your own files in the chat."}</Text>
                 </span>
               </button>
@@ -248,10 +248,10 @@ export function ChatPanel({ courseId, moduleId, editable, fresh, issues, onApply
     text: direct
       ? fresh
         ? `I placed your ${data?.course.modules.length ?? 0} files as ${data?.course.modules.length ?? 0} lessons, in your order, exactly as uploaded. No questions added. I also drafted a roleplay${roleplay ? ` with ${roleplay.persona.name}` : ""} from your ${data?.course.roleplaySourceIds?.length || "course"} ${data?.course.roleplaySourceIds?.length === 1 ? "document" : "documents"}. Open it under AI roleplay on the left to shape the call.`
-        : editable ? "I can reorder, rename or remove lessons, and add your files. I don't write content into a direct training." : "This version is locked. To change it, start a new version."
+        : editable ? "I can reorder, rename or remove lessons, and add your files. I don't write content into a practice built from your own files." : "This version is locked. To change it, start a new version."
       : fresh
       ? `I wrote ${data?.course.modules.length ?? 0} lessons from ${data?.course.sourceIds.length ?? 0} sources, plus ${data?.course.items.length ?? 0} questions. ${issues ? `${issues} finding${issues > 1 ? "s" : ""} need${issues > 1 ? "" : "s"} your attention before review.` : "Everything is cited."}`
-      : editable ? "Ask me to change this training. I'll only use its sources, and every change waits for your OK." : "This version is locked. I can answer questions about it; to change it, start a new version.",
+      : editable ? "Ask me to change this practice. I'll only use its sources, and every change waits for your OK." : "This version is locked. I can answer questions about it; to change it, start a new version.",
   }]);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -353,7 +353,7 @@ export function ChatPanel({ courseId, moduleId, editable, fresh, issues, onApply
         {started && <Suggestions items={suggestions.slice(0, 4)} onPick={send} variant="row" />}
         <Composer id="course-chat" value={text} onChange={setText} onSend={() => send(text)} busy={thinking} onAttach={attach}
           placeholder={direct ? "Move, rename or remove a lesson, or attach a file" : moduleId ? "Ask for a change, e.g. add a short video to this lesson" : "Ask for a change"}
-          hint={direct ? "Nothing is written into your files. Changes wait for your OK." : `Uses only this training's ${data.course.sourceIds.length} sources. Changes wait for your OK.`} />
+          hint={direct ? "Nothing is written into your files. Changes wait for your OK." : `Uses only this practice's ${data.course.sourceIds.length} sources. Changes wait for your OK.`} />
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { TODAY_ISO } from "@/data/org";
 export const POINTS: Record<PointKind, { points: number; label: string }> = {
   module: { points: 20, label: "Finish a lesson" },
   check: { points: 10, label: "Pass a quick check (+5 on the first try)" },
-  practice: { points: 15, label: "Finish a practice call (quizzes 10, flashcards 5)" },
+  practice: { points: 15, label: "Finish a rehearsal call (quizzes 10, flashcards 5)" },
   assessment: { points: 50, label: "Pass a final assessment" },
   certified: { points: 100, label: "Get certified" },
   streak: { points: 5, label: "Learn on another day in a row" },
@@ -71,14 +71,14 @@ function rng(seed: string) {
 
 const PRIYA: Omit<PointEvent, "id" | "userId">[] = [
   { at: "2026-11-01T08:12:00", kind: "streak", points: 5, label: "Day 2 of your streak" },
-  { at: "2026-11-01T08:30:00", kind: "practice", points: 15, label: "Practice call · Lumora call check" },
+  { at: "2026-11-01T08:30:00", kind: "practice", points: 15, label: "Rehearsal call · Dr. Lena Kim" },
   { at: "2026-11-02T18:12:00", kind: "streak", points: 5, label: "Day 3 of your streak" },
   { at: "2026-11-03T07:50:00", kind: "streak", points: 5, label: "Day 4 of your streak" },
   { at: "2026-11-03T08:05:00", kind: "module", points: 20, label: "Watched How Colivant works" },
   { at: "2026-11-04T12:30:00", kind: "streak", points: 5, label: "Day 5 of your streak" },
   { at: "2026-11-04T12:44:00", kind: "module", points: 20, label: "Finished Lumora field kit · Lumora mechanism explainer" },
   { at: "2026-11-05T19:02:00", kind: "streak", points: 5, label: "Day 6 of your streak" },
-  { at: "2026-11-05T19:20:00", kind: "practice", points: 15, label: "Practice call · Dr. Lena Kim" },
+  { at: "2026-11-05T19:20:00", kind: "practice", points: 15, label: "Rehearsal call · Dr. Lena Kim" },
 ];
 
 const SEED_DAYS = 5; // November 1st to 5th; today (the 6th) is still open.
@@ -107,8 +107,8 @@ export function seedPoints(users: User[]): PointEvent[] {
         push(day, "module", 20, "Finished a module");
         if (r() < 0.7) push(day, "check", r() < 0.6 ? 15 : 10, "Passed a quick check");
       }
-      if (r() < drive * 0.8) push(day, "practice", 15, "Practice call");
-      if (r() < drive * 0.5) push(day, "practice", 10, "Practice quiz");
+      if (r() < drive * 0.8) push(day, "practice", 15, "Rehearsal call");
+      if (r() < drive * 0.5) push(day, "practice", 10, "Rehearsal quiz");
     }
     if (r() < drive * 0.35) push(1 + Math.floor(r() * SEED_DAYS), "assessment", 50, "Passed a final assessment");
     if (r() < drive * 0.2) push(1 + Math.floor(r() * SEED_DAYS), "certified", 100, "Certified");

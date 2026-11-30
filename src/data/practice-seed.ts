@@ -72,7 +72,7 @@ export const PRIYA_PRACTICE: PracticeSession[] = [
   },
   {
     id: "ps-priya-kim", userId: "u-priya", at: "2026-11-04T12:44:00", kind: "roleplay", title: "First call with a busy dermatologist", deletesAt: "2026-12-04",
-    setup: { specialty: "Dermatologist", traits: ["Time-pressed", "Sceptical", "Happy with current treatment"], objectionIds: [], callType: "First call", assisted: false, role: "doctor", persona: "Dr. Lena Kim", minutes: 5, source: "training", courseId: "c-callcheck", scenarioId: "sc-cc-doc" },
+    setup: { specialty: "Dermatologist", traits: ["Time-pressed", "Sceptical", "Happy with current treatment"], objectionIds: [], callType: "First call", assisted: false, role: "doctor", persona: "Dr. Lena Kim", minutes: 5, source: "rehearsal" },
     result: result([
       ["hcp", "I've got about five minutes before my next patient. Go on, tell me about Lumora."],
       ["rep", "I'll be quick. Which of your adult patients with atopic dermatitis are still not where you'd like them on topicals?"],

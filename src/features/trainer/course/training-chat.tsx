@@ -33,7 +33,7 @@ const SUGGEST = {
 const HELP = {
   material: "Add files on this page: each one either shows to reps or only builds the calls. Whether the ones reps see are mandatory is set in Settings. Say “next” for the objectives.",
   test: "Start any call here and take it as a rep would, or open its flow to see how it goes. Nothing is saved. Say “next” to publish.",
-  objectives: "Describe an objective and I'll add it, drawn from your material: what reps should be able to do, and who it involves. Say “remove objective 2” to drop one, or open one to sharpen it. Attach a file to use it as information for the training.",
+  objectives: "Describe an objective and I'll add it, drawn from your material: what reps should be able to do, and who it involves. Say “remove objective 2” to drop one, or open one to sharpen it. Attach a file to use it as information for the practice.",
   objective: "Tell me what good looks like (“good looks like: …”), who it involves, a new name, or how much a criterion counts, like “put 40% on objection handling”.",
   situations: "Describe a situation and I'll add it to the open objective's tab: who the rep meets (one person) and what happens. Switch tabs to pick the objective. Say “next” for the settings.",
   settings: "Here I can turn hints on the scored call on or off, turn the screening call on or off, and set how often reps recertify. Say “next” to publish and assign.",
@@ -120,7 +120,7 @@ export function TrainingChat({ course }: { course: Course }) {
     const situations = c.scenarioIds.length, obs = c.objectives?.length ?? 0;
     const files = c.modules.length + (c.roleplaySourceIds?.length ?? 0);
     const of = `Stage ${n} of ${STAGES.length}`;
-    if (n === 1) return `${of} · Material. ${files} file${files === 1 ? "" : "s"}: ${c.modules.length} reps see, ${files - c.modules.length} only build the calls. Add more any time, or say “next”.`;
+    if (n === 1) return `${of} · Info & material. ${c.title}${c.tags?.length ? ` (${c.tags.join(", ")})` : ""}, ${files} file${files === 1 ? "" : "s"}: ${c.modules.length} reps see, ${files - c.modules.length} only build the calls. Add more any time, or say “next”.`;
     if (n === 5) return `${of} · Test the calls. Take any call as a rep would, or open its flow to see how it goes. Nothing is saved. Say “next” to publish.`;
     n -= 1;
     if (n === 1) return obs ? `${of} · Objectives. ${obs} objective${obs === 1 ? "" : "s"}. Tell me what to add, change or remove, or open one to sharpen it. Say “next” for the situations.` : `${of} · Objectives. Describe what reps should be able to do and I'll add it, tied to your files.`;
@@ -190,7 +190,7 @@ export function TrainingChat({ course }: { course: Course }) {
     if (pending === "objective" || /\b(add|create|new|another)\b.{0,12}\bobjective\b/.test(l)) return addObjective(prompt);
     if (pending === "situation" || (/\b(add|create|new|another|draft)\b.{0,12}\b(situation|scenario|case|question)s?\b/.test(l) && !/screening/.test(l))) return draftSituation(prompt, open);
 
-    const name = prompt.match(/(?:rename|call)\s+(?:the\s+|this\s+)?training\s+(?:to\s+)?["“]?(.+?)["”]?\.?$/i)?.[1];
+    const name = prompt.match(/(?:rename|call)\s+(?:the\s+|this\s+)?(?:training|practice)\s+(?:to\s+)?["“]?(.+?)["”]?\.?$/i)?.[1];
     if (name) {
       const prev = c.title;
       updateCourse(c.id, { title: name.trim() });
@@ -317,7 +317,7 @@ export function TrainingChat({ course }: { course: Course }) {
     if (step <= 2) {
       const prev = c.roleplaySourceIds ?? [];
       updateCourse(c.id, { roleplaySourceIds: [...prev, ...added.map((a) => a.id)], sourceIds: [...new Set([...c.sourceIds, ...added.map((a) => a.id)])] });
-      return say(`Added ${added.length === 1 ? "it" : "them"} as information for the training: new objectives and situations draw on ${added.length === 1 ? "it" : "them"}, and reps don't see ${added.length === 1 ? "it" : "them"}. To show ${added.length === 1 ? "it" : "them"} to reps, switch ${added.length === 1 ? "it" : "them"} on under Files.`, { undo: () => updateCourse(c.id, { roleplaySourceIds: prev }) });
+      return say(`Added ${added.length === 1 ? "it" : "them"} as information for the practice: new objectives and situations draw on ${added.length === 1 ? "it" : "them"}, and reps don't see ${added.length === 1 ? "it" : "them"}. To show ${added.length === 1 ? "it" : "them"} to reps, switch ${added.length === 1 ? "it" : "them"} on under Files.`, { undo: () => updateCourse(c.id, { roleplaySourceIds: prev }) });
     }
     const mods = directModules(added, `d${Date.now().toString(36).slice(-4)}`);
     chat.push(course.id, { id: turnId("a"), from: "ai", text: `I'll add ${added.length === 1 ? "it as a new lesson" : `them as ${added.length} new lessons`} at the end, exactly as uploaded.`, changes: mods.map((m) => ({ kind: "addModule" as const, module: m })), status: "pending" });

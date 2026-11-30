@@ -209,12 +209,12 @@ export function ScreeningResults() {
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-1.5 text-caption font-bold text-[#7ee2b0]"><Check className="size-3.5" aria-hidden="true" />Screening done</span>
             <Text size="title" weight="extrabold" tone="inverse" className="leading-tight">Your baseline</Text>
-            <Text size="caption" tone="inverse" className="opacity-60">Where you start. Your practice shows how far you&apos;ve come.</Text>
+            <Text size="caption" tone="inverse" className="opacity-60">Where you start. Your rehearsals show how far you&apos;ve come.</Text>
           </div>
         </div>
         {/* No material, or optional material: no path to show; the assessments come next. */}
         {(noMaterial(c) || materialOptional(c, p) || !mods.length) ? (
-          <Text size="body" tone="inverse" className="border-t border-white/10 pt-4 opacity-80">Next: practise each objective, then take its final.</Text>
+          <Text size="body" tone="inverse" className="border-t border-white/10 pt-4 opacity-80">Next: rehearse each objective, then take its final.</Text>
         ) : (
         <div className="flex flex-col gap-2.5 border-t border-white/10 pt-4">
           <div className="flex items-baseline justify-between gap-3">
@@ -296,7 +296,7 @@ export function ScreeningResults() {
         </section>
       )}
       <Text size="caption" tone="subtle" className="text-center">{view === "numeric" ? "Your trainer sees these scores, not your call recording." : "Your trainer sees your results, not your call recording."}</Text>
-      <BottomActions><Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}`)}><AgentIcon className="size-4" aria-hidden="true" />{noMaterial(c) || materialOptional(c, p) || !mods.length ? "On to practice" : "Start my path"}</Button></BottomActions>
+      <BottomActions><Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}`)}><AgentIcon className="size-4" aria-hidden="true" />{noMaterial(c) || materialOptional(c, p) || !mods.length ? "On to rehearsals" : "Start my path"}</Button></BottomActions>
     </div>
   );
 }
@@ -332,7 +332,7 @@ export function ScreeningBrief({ c, p, minutes }: { c: Course; p: Progress; minu
 
       <section className="flex flex-col gap-2">
         <Text size="caption" weight="bold" tone="subtle" uppercase tracking="wider">Why this call</Text>
-        <Text size="body" tone="muted" className="leading-relaxed">It sets your baseline: where you start before practice.{shortens ? " Your path then skips the lessons you already know." : ""} Your final assessments later show how far you&apos;ve come.</Text>
+        <Text size="body" tone="muted" className="leading-relaxed">It sets your baseline: where you start before rehearsing.{shortens ? " Your path then skips the lessons you already know." : ""} Your final assessments later show how far you&apos;ve come.</Text>
       </section>
 
       {covers.length > 0 && (

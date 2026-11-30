@@ -198,32 +198,6 @@ const SPECS: Spec[] = [
         ] },
     ],
   },
-  {
-    id: "c-cardexa-label", short: "cdx", title: "Cardexa label update: what changed", productId: "p-cardexa", divisionId: "div-cm", teams: ["div-cm"],
-    audience: "Field reps · Cardiometabolic", visibility: "audience", createdAt: "2026-10-26", publishedAt: "2026-10-28",
-    brief: "Reps explain the new renal dosing and share the updated data exactly as the revised label states it.",
-    repFiles: [lib("src-cdx-pi"), lib("src-cdx-va")], contextIds: ["src-selling"],
-    objectives: [
-      { id: "ob-cdx-renal", title: "Explain the new dosing in kidney disease", people: ["doctor", "pharmacist", "nurse"],
-        description: "Reps explain the revised dose adjustment for kidney disease exactly as the October label states it.",
-        weights: [{ competency: "c-dosing", pct: 60 }, { competency: "c-safety", pct: 40 }],
-        lookFors: ["States the new adjustment exactly", "Says when it applies", "Mentions the monitoring the label asks for"],
-        situations: [
-          ["doctor", "Dr. Daniel Cho", "A cardiologist with many CKD patients", "Dr. Cho asks what changed for his patients with kidney disease."],
-          ["pharmacist", "Sam Patel, PharmD", "The pharmacist updates the protocol", "Sam is updating the hospital protocol and wants the new dosing exactly."],
-          ["nurse", "Nurse Tom Becker", "A patient's dose needs changing", "Nurse Becker asks how to explain the dose change to a patient."],
-        ] },
-      { id: "ob-cdx-data", title: "Share the new data, exactly as labelled", people: ["doctor"],
-        description: "Reps share the updated results the way the revised label states them, and nothing beyond.",
-        weights: [{ competency: "c-efficacy", pct: 60 }, { competency: "c-compliance", pct: 40 }],
-        lookFors: ["Quotes the endpoint and population", "Keeps to the revised label", "Doesn't extrapolate"],
-        situations: [
-          ["doctor", "Dr. Marcus Hale", "“What does the new data actually show?”", "Dr. Hale wants the headline result. Give it exactly as labelled."],
-          ["doctor", "Dr. Lena Kim", "Asked about a subgroup", "Dr. Kim asks about a subgroup the label doesn't cover. Say so, and offer Medical Information."],
-          ["doctor", "Dr. Owen Brooks", "Rounding up the numbers", "Dr. Brooks summarises the result more generously than the label. Correct it politely."],
-        ] },
-    ],
-  },
 ];
 
 export const DIRECT_DEMO_IDS = SPECS.map((s) => s.id);

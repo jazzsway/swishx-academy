@@ -28,8 +28,8 @@ function useNav(role: DeskRole): { label?: string; items: NavItem[] }[] {
   if (role === "Trainer")
     return [
       { items: [{ label: "Home", href: "/trainer", icon: <Home {...I} />, exact: true }] },
-      { label: "Training", items: [
-        { label: "Trainings", href: "/trainer/courses", icon: <BookOpen {...I} /> },
+      { label: "Practice", items: [
+        { label: "Practices", href: "/trainer/courses", icon: <BookOpen {...I} /> },
         // v1-hidden: { label: "Campaigns", href: "/trainer/campaigns", icon: <Flag {...I} /> },
         // v1-hidden: { label: "Library", href: "/trainer/library", icon: <Library {...I} /> },
       ] },

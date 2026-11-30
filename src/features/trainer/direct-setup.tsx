@@ -33,7 +33,7 @@ function nameFrom(brief: string, brand?: string) {
   const first = brief.split(/[.!?\n]/)[0].replace(/^\s*(train |teach |help )?reps?\s+(to\s+|can\s+|should\s+|will\s+)?(be able to\s+)?/i, "").trim();
   const phrase = first.split(/,|;|\s+(?:on the|without|so that|then)\s+/i)[0];
   const words = phrase.split(/\s+/).slice(0, 9).join(" ").replace(/[,;:]$/, "");
-  const name = words ? words.charAt(0).toUpperCase() + words.slice(1) : "New training";
+  const name = words ? words.charAt(0).toUpperCase() + words.slice(1) : "New practice";
   return brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand}: ${name}` : name;
 }
 
@@ -88,8 +88,8 @@ export function DirectSetup() {
       /* The agent drafts in front of the trainer, in the editor's chat; the objectives land when it's done. */
       { id: "s-set", from: "ai", text: "", at: 0,
         steps: [`Reading your brief`, ...(items.length ? [`Reading ${items.length} file${items.length === 1 ? "" : "s"}${items.length > 1 ? `: ${items.slice(0, 2).map((f) => f.src.title).join(", ")}${items.length > 2 ? "…" : ""}` : ""}`] : []), `Drafting objectives, each tied to where it comes from`],
-        pending: { objectives: obs, text: `I named it “${title}” and drafted ${obs.length} objectives from your brief${items.length ? " and files" : ""}, ${me.first}: ${obs.map((o, i) => `${i + 1}. ${o.title}`).join("; ")}. Each shows where it comes from. Tell me what to add, change or remove, or open one to sharpen it. Say “next” and I'll write the situations that test them.${shown.length || info.length ? ` Reps see ${shown.length} file${shown.length === 1 ? "" : "s"}; ${info.length} ${info.length === 1 ? "is" : "are"} information only. Change that under Files.` : ""}` } });
-    router.push(`/trainer/courses/${id}/roleplay`);
+        pending: { objectives: obs, text: `I named it “${title}” and drafted ${obs.length} objectives from your brief${items.length ? " and files" : ""}, ${me.first}: ${obs.map((o, i) => `${i + 1}. ${o.title}`).join("; ")}. Each shows where it comes from. First check the name, tags and files here, then say “next” to go through the objectives.${shown.length || info.length ? ` Reps see ${shown.length} file${shown.length === 1 ? "" : "s"}; ${info.length} ${info.length === 1 ? "is" : "are"} information only. Change that under Files.` : ""}` } });
+    router.push(`/trainer/courses/${id}/material`);
   }
 
   const header = (
@@ -97,7 +97,7 @@ export function DirectSetup() {
       <span className="grid size-8 shrink-0 place-items-center rounded-control border border-tint-line bg-gradient-to-br from-tint to-white"><LogoMark size={17} className="text-brand" /></span>
       <span className="h-5 w-px shrink-0 bg-hair-2" aria-hidden="true" />
       <div className="flex min-w-0 flex-col">
-        <Text as="h1" size="body-lg" weight="extrabold" truncate className="leading-tight text-ink-3">New training</Text>
+        <Text as="h1" size="body-lg" weight="extrabold" truncate className="leading-tight text-ink-3">New practice</Text>
         <span className="flex items-center gap-1.5 text-micro font-semibold text-ink-3">{prod?.brand ?? "Company"}<span className="rounded-glyph bg-info-bg px-1.5 py-px text-info">With my material</span></span>
       </div>
       <div className="relative ml-auto">
@@ -133,12 +133,12 @@ export function DirectSetup() {
             <div className="flex flex-col items-center gap-1.5 pb-2 text-center">
               <span className="grid size-10 place-items-center rounded-panel border border-tint-line bg-gradient-to-br from-tint to-white shadow-hair"><AgentIcon className="size-5 text-brand" aria-hidden="true" /></span>
               <Text as="h1" size="display-lg" weight="extrabold" tracking="tight" className="leading-tight">What should reps be able to do?</Text>
-              <Text size="body-lg" tone="subtle">Describe the training, add your material, and SwishX drafts the objectives and the calls.</Text>
+              <Text size="body-lg" tone="subtle">Describe the practice, add your material, and SwishX drafts the objectives and the calls.</Text>
             </div>
 
             {/* 1 · The prompt. */}
             <section className="flex flex-col rounded-[26px] border border-hair bg-card shadow-soft transition-[border-color,box-shadow] focus-within:border-brand/50 focus-within:shadow-float">
-              <label htmlFor="brief" className="flex items-center gap-2 px-6 pt-5 text-caption font-bold uppercase tracking-wider text-ink-3"><span className="grid size-5 place-items-center rounded-full bg-brand text-micro font-extrabold text-white">1</span>The training</label>
+              <label htmlFor="brief" className="flex items-center gap-2 px-6 pt-5 text-caption font-bold uppercase tracking-wider text-ink-3"><span className="grid size-5 place-items-center rounded-full bg-brand text-micro font-extrabold text-white">1</span>The practice</label>
               <textarea id="brief" rows={4} value={brief} onChange={(e) => setBrief(e.target.value)} autoFocus
                 onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start(); }}
                 placeholder="e.g. Reps can present the new trial results exactly as approved, keep fair balance, and handle doctors who are happy with what they prescribe."
@@ -180,7 +180,7 @@ export function DirectSetup() {
                       onSet={(v) => setFiles(files.map((x) => (x.id === f.id ? { ...x, visible: v } : x)))} onRemove={() => setFiles(files.filter((x) => x.id !== f.id))} />)}
                   </ul>
                   {seen === 0
-                    ? <Text size="caption" tone="subtle"><strong className="text-ink-2">Calls only.</strong> Reps see no material: {items.length === 1 ? "this file builds" : "these files build"} the calls, and the training is a screening call, the scored calls and the certificate.</Text>
+                    ? <Text size="caption" tone="subtle"><strong className="text-ink-2">Calls only.</strong> Reps see no material: {items.length === 1 ? "this file builds" : "these files build"} the calls, and the practice is a screening call, the scored calls and the certificate.</Text>
                     : <Text size="caption" tone="subtle">Reps see {seen} as lessons, in this order. {items.length - seen ? `${items.length - seen} ${items.length - seen === 1 ? "is" : "are"} context only: SwishX reads ${items.length - seen === 1 ? "it" : "them"} to write the objectives and calls; reps don't see ${items.length - seen === 1 ? "it" : "them"}.` : ""}</Text>}
                 </>
               )}
@@ -188,8 +188,8 @@ export function DirectSetup() {
 
             {/* The way on, after both. */}
             <div className="flex items-center justify-end gap-3">
-              <Text size="caption" tone="subtle" className="hidden sm:block">{ready ? "⌘↵" : "Describe the training to continue"}</Text>
-              <Button size="lg" disabled={!ready} onClick={start}>Create the training<ArrowRight className="size-4" aria-hidden="true" /></Button>
+              <Text size="caption" tone="subtle" className="hidden sm:block">{ready ? "⌘↵" : "Describe the practice to continue"}</Text>
+              <Button size="lg" disabled={!ready} onClick={start}>Create the practice<ArrowRight className="size-4" aria-hidden="true" /></Button>
             </div>
 
           </div>

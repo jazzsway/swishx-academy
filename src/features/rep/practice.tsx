@@ -110,7 +110,7 @@ export function PracticeHub() {
     <div className="flex flex-col gap-6 px-4 pb-4 pt-5">
       <header className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
-          <Text as="h1" size="hero" weight="extrabold" tracking="tight">Practice</Text>
+          <Text as="h1" size="hero" weight="extrabold" tracking="tight">Rehearse</Text>
           <Text size="body" tone="subtle">Voice calls to rehearse before the real one.</Text>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-caption font-bold text-white"><Lock className="size-3" aria-hidden="true" />Private</span>
@@ -120,7 +120,7 @@ export function PracticeHub() {
 
       {EXTRAS && fromTrainings.length > 0 && (
         <section className="flex flex-col gap-2.5">
-          <div className="flex items-baseline justify-between"><Text as="h2" size="title" weight="bold">From your trainings</Text><Text size="caption" tone="subtle">Not scored for the record</Text></div>
+          <div className="flex items-baseline justify-between"><Text as="h2" size="title" weight="bold">From your practices</Text><Text size="caption" tone="subtle">Not scored for the record</Text></div>
           <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {fromTrainings.map(({ sc, course, objective }) => {
               const I = ROLE_ICON[sc.character ?? "doctor"] ?? Stethoscope;
@@ -132,7 +132,7 @@ export function PracticeHub() {
                   </span>
                   <Text size="body-lg" weight="bold" className="line-clamp-2 leading-snug">{objective ?? sc.title}</Text>
                   <Text size="caption" tone="subtle" className="line-clamp-2">{sc.title} · {sc.persona.name.replace(/,.*$/, "")}</Text>
-                  <span className="mt-auto flex items-center gap-1.5 text-caption font-bold text-brand-deep"><Mic className="size-3.5" aria-hidden="true" />Practise it · {sc.durationMin} min</span>
+                  <span className="mt-auto flex items-center gap-1.5 text-caption font-bold text-brand-deep"><Mic className="size-3.5" aria-hidden="true" />Rehearse it · {sc.durationMin} min</span>
                 </Link>
               );
             })}
@@ -140,7 +140,7 @@ export function PracticeHub() {
         </section>
       )}
 
-      {EXTRAS && <section aria-label="Your practice" className="grid grid-cols-3 gap-2.5">
+      {EXTRAS && <section aria-label="Your rehearsals" className="grid grid-cols-3 gap-2.5">
         {[
           { label: "This week", value: thisWeek, sub: thisWeek === 1 ? "call" : "calls", tile: "bg-lilac" },
           ...(view === "numeric" ? [
@@ -151,7 +151,7 @@ export function PracticeHub() {
             { label: "Best", value: best === undefined ? "–" : BAND_LABEL[bandOf(best)], sub: best !== undefined ? "band" : "no calls yet", tile: "bg-peach" },
           ] : [
             { label: "Calls", value: calls.length, sub: "in total", tile: "bg-sage" },
-            { label: "Minutes", value: Math.round(scored.reduce((a, x) => a + x.result!.durationSec, 0) / 60), sub: "practised", tile: "bg-peach" },
+            { label: "Minutes", value: Math.round(scored.reduce((a, x) => a + x.result!.durationSec, 0) / 60), sub: "rehearsed", tile: "bg-peach" },
           ]),
         ].map((t) => (
           <div key={t.label} className={cn("flex flex-col gap-1 rounded-panel px-3.5 py-3.5 text-white shadow-soft", t.tile)}>
@@ -182,7 +182,7 @@ export function PracticeHub() {
         <div className="flex items-baseline justify-between"><Text as="h2" size="title" weight="bold">Past calls</Text>{calls.length > 0 && <Text size="caption" tone="subtle">{calls.length} · private</Text>}</div>
         {EXTRAS && calls.length > 0 && (
           <div className="flex gap-2">
-            {([["all", "All"], ["rehearsal", "Rehearsals"], ["training", "From trainings"]] as const).map(([k, l]) => (
+            {([["all", "All"], ["rehearsal", "Rehearsals"], ["training", "From practices"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k}
                 className={cn("h-9 rounded-full px-3.5 text-caption font-bold transition-colors", show === k ? "bg-ink text-white" : "bg-card text-ink-2 shadow-hair")}>{l}</button>
             ))}
@@ -208,13 +208,13 @@ export function PracticeHub() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <Text size="body" weight="bold" truncate>{x.title}</Text>
                     <Text size="caption" tone="subtle" truncate>
-                      {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{x.result ? ` · ${mmss(x.result.durationSec)}` : ""}{x.setup?.source === "training" ? " · from a training" : ""}{x.setup?.assisted ? " · assisted" : ""}
+                      {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{x.result ? ` · ${mmss(x.result.durationSec)}` : ""}{x.setup?.source === "training" ? " · from a practice" : ""}{x.setup?.assisted ? " · assisted" : ""}
                     </Text>
                   </div>
                   {x.result
                     ? view === "numeric" ? <Ring value={score} size={42} stroke={4} tone={score >= 75 ? "ok" : "brand"} label={`${score}%`}><Text size="caption" weight="bold" tabular>{score}</Text></Ring>
                       : view === "band" ? <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", score >= 75 ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep")}>{BAND_LABEL[bandOf(score)]}</span>
-                      : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Practised" /></span>
+                      : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Rehearsed" /></span>
                     : <span className="text-caption text-ink-4">Not finished</span>}
                 </Link>
               );
@@ -271,7 +271,7 @@ export function PrepMeeting() {
   const base = getScenario("sc-kim");
 
   if (live)
-    return <CallScreen scenario={{ ...base, objective: own ? "Practise the conversation you described. Nothing is graded." : "Practise the conversation you're expecting. Nothing is graded.", durationMin: minutes }} objectionIds={callObjs} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]}
+    return <CallScreen scenario={{ ...base, objective: own ? "Rehearse the conversation you described. Nothing is graded." : "Rehearse the conversation you're expecting. Nothing is graded.", durationMin: minutes }} objectionIds={callObjs} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]}
       personaOverride={persona} onExit={() => setLive(false)} assisted={assisted}
       onComplete={(r, meta) => {
         const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: `${persona.name.replace(/,.*$/, "")} · ${callType.toLowerCase()}`, setup: { ...setup, assisted: meta.assisted, persona: persona.name }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
@@ -283,7 +283,7 @@ export function PrepMeeting() {
     <div className="flex min-h-full flex-1 flex-col gap-5 px-5 pt-5">
       <ScreenTop title="Set up your call"
         leading={<Link href="/rep/practice" aria-label="Close" className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-hair-3 bg-card/60"><X className="size-5" /></Link>}
-        eyebrow={<span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Private practice</span>}
+        eyebrow={<span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Private rehearsal</span>}
         sub={<Text size="body" tone="subtle" className="-mt-2">Describe the type of person, not a real one. No names or notes about real HCPs.</Text>} />
       <Group label="Who are you meeting?">{ROLES.map((r) => { const I = ROLE_ICON[r.id]; return <Chip key={r.id} size="lg" selected={role === r.id} onClick={() => setRole(r.id)} iconLeft={<I className="size-4" aria-hidden="true" />}>{r.label}</Chip>; })}</Group>
       {role === "doctor" && <Group label="Specialty">{PREP_SPECIALTIES.map((x) => <Chip key={x} size="lg" selected={specialty === x} onClick={() => setSpecialty(x)}>{x}</Chip>)}</Group>}
@@ -364,7 +364,7 @@ export function PracticeSessionView() {
   const st = x.setup;
   const who = st?.persona ?? x.title.split(" · ")[0];
   const course = st?.courseId ? s.courses.find((c) => c.id === st.courseId) : undefined;
-  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : "Keep practising") : "Practised";
+  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : "Keep rehearsing") : "Rehearsed";
   /* From a training's objective: where it stands now, and the next situation to practise. */
   const back = search.get("back");
   const obj = course?.objectives?.find((o) => o.id === (allScenarios().find((y) => y.id === st?.scenarioId)?.objectiveId ?? st?.scenarioId?.replace(`sc-ob-${course?.id}-`, "")));
@@ -394,7 +394,7 @@ export function PracticeSessionView() {
         {back && course && obj ? (
           <>
             <Button size="lg" fullWidth onClick={() => router.push(back)}>Back to the objective</Button>
-            <Button variant="ghost" fullWidth onClick={() => router.push(again)}><RotateCcw className="size-4" aria-hidden="true" />{cov && cov.pct < 100 ? "Practise the next situation" : "Practise again"}</Button>
+            <Button variant="ghost" fullWidth onClick={() => router.push(again)}><RotateCcw className="size-4" aria-hidden="true" />{cov && cov.pct < 100 ? "Rehearse the next situation" : "Rehearse again"}</Button>
           </>
         ) : (
           <>
@@ -420,23 +420,23 @@ export function QuickQuiz() {
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
-  if (!pool.length) return <div className="p-4"><EmptyState title="No practice questions yet" /></div>;
+  if (!pool.length) return <div className="p-4"><EmptyState title="No quiz questions yet" /></div>;
   const q = pool[i];
   if (done)
     return (
       <div className="flex min-h-full flex-1 flex-col items-center gap-4 px-6 pt-16 text-center">
         <Ring value={(score / pool.length) * 100} size={96} stroke={9} label="Quiz score"><Text size="hero" weight="extrabold">{score}/{pool.length}</Text></Ring>
         <Text as="h1" size="hero" weight="extrabold">{score === pool.length ? "Perfect" : "Nice work"}</Text>
-        <Text tone="muted" size="body-lg">Practice only. Nobody else sees this.</Text>
+        <Text tone="muted" size="body-lg">Just for you. Nobody else sees this.</Text>
         <BottomBar inset={6} className="self-stretch">
           <Button size="lg" fullWidth onClick={() => { setRound(round + 1); setI(0); setPicked(null); setScore(0); setDone(false); }}>Another 5</Button>
-          <Link href="/rep/practice" className="py-2 text-center text-body-lg font-semibold text-ink-2">Back to practice</Link>
+          <Link href="/rep/practice" className="py-2 text-center text-body-lg font-semibold text-ink-2">Back to Rehearse</Link>
         </BottomBar>
       </div>
     );
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-      <div className="flex items-center justify-between"><Link href="/rep/practice" className="text-body font-semibold text-ink-3">← Practice</Link><Text size="caption" tone="subtle">{i + 1} of {pool.length}</Text></div>
+      <div className="flex items-center justify-between"><Link href="/rep/practice" className="text-body font-semibold text-ink-3">← Rehearse</Link><Text size="caption" tone="subtle">{i + 1} of {pool.length}</Text></div>
       <Chip size="sm" className="self-start">{competency(q.competency)?.name}</Chip>
       <Text as="h1" size="display" weight="bold" className="leading-snug">{q.question}</Text>
       <div className="flex flex-col gap-2.5">
@@ -465,7 +465,7 @@ export function Flashcards() {
   const cards = s.courses.filter((c) => ids.includes(c.id)).flatMap((c) => c.modules.flatMap((m) => m.blocks.filter((b) => b.type === "flashcards").map((b) => ({ b, c }))));
   return (
     <div className="flex flex-col gap-5 px-4 pb-8 pt-5">
-      <Link href="/rep/practice" className="self-start text-body font-semibold text-ink-3">← Practice</Link>
+      <Link href="/rep/practice" className="self-start text-body font-semibold text-ink-3">← Rehearse</Link>
       <Text as="h1" size="hero" weight="extrabold" tracking="tight">Flashcards</Text>
       {cards.map(({ b, c }) => (
         <section key={b.id} className="flex flex-col gap-2"><Text size="body-lg" weight="bold">{b.title}</Text><BlockView block={b} sourceIds={c.sourceIds} interactive /></section>

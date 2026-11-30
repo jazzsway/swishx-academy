@@ -126,7 +126,7 @@ export function PracticeHeroClassic({ initials }: { initials: string }) {
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-caption font-bold text-white/80">
               <span className="relative grid size-2 place-items-center"><span className="pulse-ring absolute inset-0 rounded-full bg-danger" /><span className="size-2 rounded-full bg-danger" /></span>
-              Practice call
+              Rehearsal call
             </span>
             <span className="text-caption font-bold tabular-nums text-white/60">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
           </div>
@@ -282,7 +282,7 @@ export function LiveCall({ initials }: { initials: string }) {
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2 text-caption font-bold text-white/85">
               <span className="relative grid size-2 place-items-center"><span className="pulse-ring absolute inset-0 rounded-full bg-[#FF6B4A]" /><span className="size-2 rounded-full bg-[#FF6B4A]" /></span>
-              Live practice
+              Live rehearsal
             </span>
             <span className="flex flex-1 gap-1">
               {SCENES.map((x, i) => (
