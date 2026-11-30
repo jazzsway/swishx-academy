@@ -1,6 +1,8 @@
 "use client";
 
-import { screeningSet } from "@/lib/objective-call";
+import { screeningMinutes, screeningSet } from "@/lib/objective-call";
+import { scoreCall } from "@/features/roleplay/engine";
+import { chainedScenario } from "./scenario-session";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -21,10 +23,10 @@ import { ScreenTop, BottomBar } from "@/features/shell/screen-chrome";
 import { Chip } from "@/components/ui/chip";
 import { BandChip, Meter, EmptyState } from "@/components/patterns/academy";
 import { CallScreen, type CallOutcome } from "@/features/roleplay/call-screen";
-import { ScenarioRun, combineOutcomes } from "@/features/roleplay/scenario-run";
+import { combineOutcomes } from "@/features/roleplay/scenario-run";
 import { allScenarios } from "@/data/scenarios";
 import { CRITERIA } from "@/lib/scenario-set";
-import { modulesOf } from "./use-rep";
+import { modulesOf, pathDone } from "./use-rep";
 import { useRepView } from "@/components/patterns/score";
 import { materialOptional, noMaterial } from "@/lib/direct-material";
 
@@ -98,15 +100,17 @@ export function Screening() {
     router.replace(`/rep/course/${c!.id}/results?fresh=1`);
   }
 
-  if (phase === "call" && running?.length)
-    return <ScenarioRun scenarios={running} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)}
-      onScenarioDone={(x, r) => { outcomes.current.push(r); s.saveScreeningPart(p.id, x.id, r); }}
-      onFinish={(done) => {
-        /* Every situation taken: that's the baseline. Stopped early: what's done is kept for Resume. */
-        if (done < running.length) return router.push(`/rep/course/${c.id}?paused=screening`);
-        const all = [...part.map((d) => d.result), ...outcomes.current];
-        finish(answers, combineOutcomes(all));
+  /* One screening call with one person: they raise each objective's question in turn (like a final call that
+     covers several objectives). Each objective is still scored on its own situation's criteria. */
+  if (phase === "call" && running?.length) {
+    const chain = chainedScenario(running.map((sc) => ({ sc })));
+    const one: Scenario = { ...chain.sc, title: "Screening call", durationMin: screeningMinutes(running.length) };
+    return <CallScreen scenario={one} objectionIds={chain.objectionIds} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)}
+      onComplete={(r) => {
+        const each = running.map((x) => { const o = scoreCall(x, r.transcript, r.typed); s.saveScreeningPart(p.id, x.id, o); return o; });
+        finish(answers, combineOutcomes([...part.map((d) => d.result), ...each]));
       }} />;
+  }
 
   if (phase === "call" && sc)
     return <CallScreen scenario={sc} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)} onComplete={(r) => finish(answers, r)} />;
@@ -121,7 +125,7 @@ export function Screening() {
         <ScreenTop title={part.length ? "Pick up your screening" : pool.length ? "Now, a short call" : "Start with a short call"}
           leading={pool.length > 0 ? undefined : <Link href={`/rep/course/${c.id}`} aria-label="Exit" className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-hair-3 bg-card/60"><X className="size-5" /></Link>}
           eyebrow={pool.length > 0 ? <Chip tone="ok" size="md">Quiz done · {total} questions</Chip> : undefined} />
-        {part.length > 0 && <span className="flex items-center gap-1.5 self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screenAll.length} done · {screenRun.length} left</span>}
+        {part.length > 0 && <span className="flex items-center gap-1.5 self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">Part-way · saved</span>}
 
         <ScreeningBrief c={c} p={p} minutes={Math.max(1, people.reduce((n, x) => n + x.durationMin, 0) || 3)} />
         <BottomBar>
@@ -290,13 +294,21 @@ export function ScreeningResults() {
           {detail ? <CallPlayback result={call} who={screenNames} /> : (
             <button type="button" onClick={() => setDetail(true)} className="squircle flex items-center gap-3 rounded-card bg-ink p-4 text-left text-white">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand"><Play className="ml-0.5 size-5" aria-hidden="true" /></span>
-              <span className="flex min-w-0 flex-col"><Text size="body" weight="bold" tone="inverse" truncate>Your call with {screenNames}</Text><Text size="caption" tone="inverse" className="opacity-60">{call.transcript.filter((x) => x.speaker === "rep").length} turns · {call.criteria.filter((x) => x.met).length} of {call.criteria.length} criteria met</Text></span>
+              <span className="flex min-w-0 flex-col"><Text size="body" weight="bold" tone="inverse" truncate>Your screening call</Text><Text size="caption" tone="inverse" className="opacity-60">{call.transcript.filter((x) => x.speaker === "rep").length} turns · {call.criteria.filter((x) => x.met).length} of {call.criteria.length} criteria met</Text></span>
             </button>
           )}
         </section>
       )}
       <Text size="caption" tone="subtle" className="text-center">{view === "numeric" ? "Your trainer sees these scores, not your call recording." : "Your trainer sees your results, not your call recording."}</Text>
-      <BottomActions><Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}`)}><AgentIcon className="size-4" aria-hidden="true" />{noMaterial(c) || materialOptional(c, p) || !mods.length ? "On to rehearsals" : "Start my path"}</Button></BottomActions>
+      {/* What comes next, by name: the required material first, else the first objective (its sheet opens). */}
+      {(() => {
+        const readFirst = !noMaterial(c) && !materialOptional(c, p) && mods.length > 0 && !pathDone(p, c);
+        const ob1 = c.objectives?.[0];
+        const next = readFirst ? { label: "Read the material", href: `/rep/course/${c.id}/learn` }
+          : ob1 ? { label: "Start objective 1", href: `/rep/course/${c.id}?ob=${ob1.id}` }
+          : { label: "Start my path", href: `/rep/course/${c.id}` };
+        return <BottomActions><Button size="lg" fullWidth onClick={() => router.push(next.href)}><AgentIcon className="size-4" aria-hidden="true" />{next.label}</Button></BottomActions>;
+      })()}
     </div>
   );
 }
@@ -320,7 +332,7 @@ export function ScreeningBrief({ c, p, minutes }: { c: Course; p: Progress; minu
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-peach text-white"><Phone className="size-5" aria-hidden="true" /></span>
           <span className="flex min-w-0 flex-col">
             <Text size="body-lg" weight="bold">Screening call</Text>
-            <Text size="caption" tone="subtle">{covers.length > 1 ? `A short question on each of your ${covers.length} objectives, back to back` : "One short call with an AI doctor"}</Text>
+            <Text size="caption" tone="subtle">{covers.length > 1 ? `One call: a short question on each of your ${covers.length} objectives` : "One short call"}</Text>
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">

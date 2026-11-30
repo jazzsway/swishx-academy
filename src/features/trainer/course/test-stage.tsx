@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ChevronDown, GitBranch, Layers, Mic, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, GitBranch, Layers, Mic, ShieldCheck } from "lucide-react";
+import { lookForsOf } from "@/lib/objectives";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
 import { allScenarios } from "@/data/scenarios";
@@ -38,7 +39,6 @@ export function TestStage() {
   const pass = course.settings.passRoleplay;
   const calls = obs.length;
   const callBtn = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 text-caption font-bold text-white shadow-brand-lift transition-colors hover:bg-brand-deep";
-  const ghostBtn = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-hair-2 bg-card px-3 text-caption font-bold text-ink-2 transition-colors hover:border-brand hover:text-brand-deep";
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,35 +62,24 @@ export function TestStage() {
             <span className="grid size-6 shrink-0 place-items-center rounded-glyph bg-brand text-micro font-extrabold tabular-nums text-white">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <Text size="body-lg" weight="bold" className="leading-snug">{ob.title}</Text>
-              <Text size="caption" tone="subtle">{list.length > 1 ? `One of ${list.length} situations, drawn` : list.length ? "Its one situation" : "No situations: the call is on the objective itself"} · pass {pass}%</Text>
+              <Text size="caption" tone="subtle">One call · a situation drawn for each rep · pass {pass}%</Text>
             </span>
-            {/* The call flow is for viewing a live training, not for building or editing one. */}
-            {!data.editable && (
-              <button type="button" onClick={() => setOpen(open === ob.id ? null : ob.id)} aria-expanded={open === ob.id} className={cn(ghostBtn, open === ob.id && "border-brand text-brand-deep")}>
-                <GitBranch className="size-3.5" aria-hidden="true" />Call flow<ChevronDown className={cn("size-3.5 transition-transform", open === ob.id && "rotate-180")} aria-hidden="true" />
-              </button>
-            )}
+
             <Link href={`${test}?run=objective&obj=${ob.id}&from=test`} className={callBtn}><Mic className="size-3.5" aria-hidden="true" />Call</Link>
           </div>
-          {!data.editable && open === ob.id && <div className="border-b border-hair bg-canvas/40"><ObjectiveFlow scs={bank} passMark={pass} /></div>}
-          {/* No situations: the objective's own call stands in. Situations add specific moments and edge cases. */}
-          {!list.length && <Text size="caption" tone="subtle" className="px-4 py-3">Add situations for specific moments and edge cases. Until then, reps get a call on the objective itself.</Text>}
-          <ul className="flex flex-col divide-y divide-hair">
-            {list.map((sc) => {
-              const Icon = ROLE_ICON[characterOf(sc)];
-              return (
-                <li key={sc.id} className="flex flex-col">
-                  <div className="flex flex-wrap items-center gap-3 py-2.5 pl-6 pr-4">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-subtle text-ink-3"><Icon className="size-3.5" aria-hidden="true" /></span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <Text size="body" weight="medium" className="leading-snug">{sc.title}</Text>
-                      <Text size="caption" tone="subtle">{sc.persona.name} · {CHARACTERS[characterOf(sc)].label} · about {sc.durationMin} min</Text>
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          {/* What the call checks: the points reps see before it. */}
+          <div className="flex flex-col gap-3.5 px-4 py-3.5">
+            {lookForsOf(ob).length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <Text size="micro" weight="bold" tone="subtle" uppercase tracking="wider">What the call checks</Text>
+                <ul className="flex flex-col gap-1">
+                  {lookForsOf(ob).map((x) => <li key={x} className="flex items-start gap-2 text-body text-ink-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />{x}</li>)}
+                </ul>
+              </div>
+            )}
+            {!list.length && <Text size="caption" tone="subtle">No situations yet: reps get a call on the objective itself. Add situations for specific moments and edge cases.</Text>}
+          </div>
+
         </section>
       ))}
     </div>

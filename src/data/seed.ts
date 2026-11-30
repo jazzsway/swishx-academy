@@ -4,6 +4,12 @@ import type {
 import { COMPETENCIES, DISTRICTS, REGIONS } from "./org";
 import { SWISHX_WRITTEN, seedCourses } from "./courses";
 import { DEMO_REPS, directProgress } from "./direct-progress";
+
+/** Demo practices' tags: the drug for a single-drug practice; the topic where it isn't about a drug. */
+export const DEMO_TAGS: Record<string, string[]> = {
+  "c-switch": ["Psorivex"], "c-callcheck": ["Lumora"], "c-fieldkit": ["Lumora"], "c-lumora-drills": ["Lumora"],
+  "c-colivant": ["Colivant"], "c-arthelis": ["Arthelis"], "c-ae-refresher": ["Drug safety", "Adverse events"],
+};
 import { PRIYA_PRACTICE } from "./practice-seed";
 import { buildPath } from "@/lib/learning";
 
@@ -93,7 +99,7 @@ export function seed(): SeedState {
   const priyaU = users.find((u) => u.id === "u-priya")!;
   for (const d of DEMO_REPS) users.push({ ...priyaU, id: d.id, name: d.name, first: d.name.split(" ")[0], initials: initials(d.name), email: email(d.name), territory: d.territory, hireDate: d.onboarded ? "2023-05-15" : "2026-11-03" });
 
-  const courses = seedCourses();
+  const courses = seedCourses().map((c) => (DEMO_TAGS[c.id] && !c.tags?.length ? { ...c, tags: DEMO_TAGS[c.id] } : c));
   const lumora = courses.find((c) => c.id === "c-lumora-launch")!; // v1-hidden: SwishX-written
   const reps = users.filter((u) => u.roles.includes("rep"));
   const progress: Progress[] = [];

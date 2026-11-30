@@ -7,7 +7,7 @@ import type {
   Module, Notification, PointEvent, PointKind, PracticeSession, Progress, RoleplayResult, Scenario, Source, Transition, User,
 } from "@/data/types";
 import { SEED_LIBRARY_VIEWS, SEED_MATERIALS, SEED_SEARCHES } from "@/data/library";
-import { seed } from "@/data/seed";
+import { DEMO_TAGS, seed } from "@/data/seed";
 import { TODAY, product, registerUploads } from "@/data/org";
 import { registerScenarios } from "@/data/scenarios";
 import { FIELD_KIT_MANAGER, FIELD_KIT_SAFETY, FIELD_KIT_OBJECTIVES, FIELD_KIT_SCENARIO, FIELD_KIT_SCREENER, FIELD_KIT_ID } from "@/data/courses/field-kit";
@@ -741,11 +741,11 @@ export const useApp = create<AppState>()(
     {
       name: "swishx-academy-v1",
       /* Bump when seed content changes shape; older demo state is replaced with a fresh seed. */
-      version: 49,
+      version: 50,
       /* From v29: keep everything a trainer made. To v33: give the field kit its objectives, the practice manager and assisted mode.
          To v35: the people in situations speak in their own voice: an opening written for the situation, a patient's own side-effect line, no "our product". */
       migrate: (persisted, from) => {
-        if (from < 29 || from > 48) return initial() as unknown as AppState;
+        if (from < 29 || from > 49) return initial() as unknown as AppState;
         let st = persisted as AppState;
         if (from <= 32) {
           const scenarios = [...st.scenarios.filter((x) => x.courseId !== FIELD_KIT_ID), FIELD_KIT_SCREENER, FIELD_KIT_SCENARIO, FIELD_KIT_MANAGER, FIELD_KIT_SAFETY];
@@ -852,6 +852,8 @@ export const useApp = create<AppState>()(
           const cc = (initial() as unknown as AppState).courses.find((c) => c.id === CALL_CHECK_ID);
           if (cc) st = { ...st, courses: st.courses.map((c) => (c.id === CALL_CHECK_ID && c.modules.length < cc.modules.length ? { ...c, modules: cc.modules, sourceIds: cc.sourceIds, versions: c.versions.map((v) => (v.state === "published" ? { ...v, modules: cc.modules } : v)) } : c)) };
         }
+        /* v50: the demo practices get their tags (drug, or the topic); tags a trainer already set are kept. */
+        if (from <= 49) st = { ...st, courses: st.courses.map((c) => (DEMO_TAGS[c.id] && !c.tags?.length ? { ...c, tags: DEMO_TAGS[c.id] } : c)) };
         return { ...st, scenarios: st.scenarios.map((sc) => ownVoice(sc, st.courses)) };
       },
       storage: createJSONStorage(() => localStorage),

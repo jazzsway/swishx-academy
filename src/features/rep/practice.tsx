@@ -46,8 +46,23 @@ function personaFor(setup: NonNullable<PracticeSession["setup"]>, brand: string)
     ? `Hi. I don't have long. What's ${brand} and why should I care?`
     : setup.callType === "Follow-up" ? `Back again. I've thought about ${brand} since last time. I still have questions.`
       : `So ${brand}'s been out a few weeks. Tell me what you're hearing from other offices.`;
-  return { name, specialty: role.id === "doctor" ? setup.specialty : role.specialty!, setting: "Practice you're visiting this week (simulated)", traits: setup.traits, opening };
+  return { name, specialty: setup.specialty || role.specialty!, setting: "Practice you're visiting this week (simulated)", traits: setup.traits, opening };
 }
+
+/** Who they are, from the product's therapy area and the role: a dermatologist for Lumora, a rheumatologist for Arthelis… */
+const AREA_DOCTOR: Record<string, string> = { Dermatology: "Dermatologist", Rheumatology: "Rheumatologist", Gastroenterology: "Gastroenterologist", Cardiology: "Cardiologist", Endocrinology: "Endocrinologist", Nephrology: "Nephrologist", Oncology: "Oncologist", Hematology: "Hematologist", Neurology: "Neurologist" };
+function specialtyFor(role: Role, area?: string) {
+  if (role === "doctor") return AREA_DOCTOR[area ?? ""] ?? "Physician";
+  if (role === "nurse") return `${area ?? "Clinic"} nurse`;
+  if (role === "pharmacist") return "Specialty pharmacist";
+  return "Practice manager";
+}
+/** Their mood, in one tap: what they're like and what they'll push on (in the product's name). */
+const MOODS = [
+  { id: "friendly", label: "Friendly", traits: ["Data-driven"], objs: ["ob-cost"] },
+  { id: "busy", label: "Busy", traits: ["Time-pressed"], objs: ["ob-speed"] },
+  { id: "sceptical", label: "Sceptical", traits: ["Sceptical", "Loyal to a competitor"], objs: ["ob-cost", "ob-speed"] },
+] as const;
 
 /** The usual objections, in the chosen product's name. Lumora's are the originals; others are copies with the name swapped. */
 function objectionsFor(ids: string[], brand: string) {
@@ -249,16 +264,21 @@ export function PrepMeeting() {
   /* "Try again" and "Harder" come back here with the earlier session's setup and start straight away. */
   const from = s.practice.find((p) => p.id === search.get("from") && p.userId === me.id)?.setup;
   const start = from && (search.get("harder") === "1" ? harden(from) : from);
-  const products = PRODUCTS.filter((p) => p.divisionId === (me.divisionId ?? "div-imm") && p.status !== "Awaiting approval");
+  /* Only the products on your practices (else your division's). */
+  const mineIds = [...new Set(s.progress.filter((x) => x.userId === me.id).map((x) => s.courses.find((c) => c.id === x.courseId)?.productId).filter((x): x is string => !!x))];
+  const products = mineIds.length ? PRODUCTS.filter((p) => mineIds.includes(p.id)) : PRODUCTS.filter((p) => p.divisionId === (me.divisionId ?? "div-imm") && p.status !== "Awaiting approval");
   const [role, setRole] = useState<Role>((start?.role as Role) ?? "doctor");
-  const [productId, setProductId] = useState(start?.productId ?? products[0]?.id ?? "p-lumora");
-  const [specialty, setSpecialty] = useState(start?.specialty ?? PREP_SPECIALTIES[0]);
-  const [traits, setTraits] = useState<string[]>(start?.traits ?? ["Sceptical", "Cost-focused"]);
-  const [callType, setCallType] = useState(start?.callType ?? PREP_CALL_TYPES[1]);
-  const [objs, setObjs] = useState<string[]>(start?.objectionIds.filter((x) => x !== "ob-own").map((x) => x.split("@")[0]) ?? ["ob-cost", "ob-eyes"]);
+  const [productId, setProductId] = useState(start?.productId && products.some((p) => p.id === start.productId) ? start.productId : products[0]?.id ?? "p-lumora");
+  const [mood, setMood] = useState<(typeof MOODS)[number]["id"]>(start?.traits.includes("Sceptical") ? "sceptical" : start?.traits.includes("Time-pressed") ? "busy" : start ? "friendly" : "sceptical");
   const [situation, setSituation] = useState(start?.situation ?? "");
-  const [minutes, setMinutes] = useState(start?.minutes ?? 5);
-  const [assisted, setAssisted] = useState(start?.assisted ?? true);
+  const area = PRODUCTS.find((p) => p.id === productId)?.therapyArea;
+  const specialty = specialtyFor(role, area);
+  const m = MOODS.find((x) => x.id === mood)!;
+  const traits = [...m.traits];
+  const objs = start?.objectionIds.filter((x) => x !== "ob-own").map((x) => x.split("@")[0]) ?? [...m.objs];
+  const callType = start?.callType ?? "First call";
+  const minutes = start?.minutes ?? 5;
+  const assisted = start?.assisted ?? true;
   const [live, setLive] = useState(!!start);
   const brand = PRODUCTS.find((p) => p.id === productId)?.brand ?? "Lumora";
   /* The rep's own situation becomes the person's first objection, for this call only; the rest speak the product's name. */
@@ -285,37 +305,23 @@ export function PrepMeeting() {
         leading={<Link href="/rep/practice" aria-label="Close" className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-hair-3 bg-card/60"><X className="size-5" /></Link>}
         eyebrow={<span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Private rehearsal</span>}
         sub={<Text size="body" tone="subtle" className="-mt-2">Describe the type of person, not a real one. No names or notes about real HCPs.</Text>} />
-      <Group label="Who are you meeting?">{ROLES.map((r) => { const I = ROLE_ICON[r.id]; return <Chip key={r.id} size="lg" selected={role === r.id} onClick={() => setRole(r.id)} iconLeft={<I className="size-4" aria-hidden="true" />}>{r.label}</Chip>; })}</Group>
-      {role === "doctor" && <Group label="Specialty">{PREP_SPECIALTIES.map((x) => <Chip key={x} size="lg" selected={specialty === x} onClick={() => setSpecialty(x)}>{x}</Chip>)}</Group>}
       {products.length > 1 && <Group label="Product">{products.map((p) => <Chip key={p.id} size="lg" selected={productId === p.id} onClick={() => setProductId(p.id)}>{p.brand}</Chip>)}</Group>}
-      <Group label="What are they like?">{PREP_TRAITS.map((x) => <Chip key={x} size="lg" selected={traits.includes(x)} onClick={() => setTraits(traits.includes(x) ? traits.filter((t) => t !== x) : [...traits, x])}>{x}</Chip>)}</Group>
-      <Group label="Call">{PREP_CALL_TYPES.map((x) => <Chip key={x} size="lg" selected={callType === x} onClick={() => setCallType(x)}>{x}</Chip>)}</Group>
-      <Group label={`Objections you expect (${objs.length}/3)`}>
-        {OBJECTIONS.map((o) => <Chip key={o.id} size="lg" selected={objs.includes(o.id)} onClick={() => setObjs(objs.includes(o.id) ? objs.filter((x) => x !== o.id) : objs.length < 3 ? [...objs, o.id] : objs)}>{o.label}</Chip>)}
-      </Group>
       <div className="flex flex-col gap-2">
-        <label htmlFor="own-situation" className="text-label font-semibold text-ink-2">Bring your own situation <span className="font-normal text-ink-3">(optional)</span></label>
-        <textarea id="own-situation" rows={3} value={situation} onChange={(e) => setSituation(e.target.value)}
-          placeholder="e.g. She only gives me two minutes at the door and says she's happy with what she prescribes."
-          className="squircle min-h-[84px] resize-none rounded-control border border-hair-2 bg-card px-3.5 py-3 text-body-lg outline-none transition-colors placeholder:text-ink-4 focus:border-brand" />
-        {own && <Text size="caption" tone="brand-deep" weight="semibold">They open with this: “{own.line}”</Text>}
+        <Group label="Who are you meeting?">{ROLES.map((r) => { const I = ROLE_ICON[r.id]; return <Chip key={r.id} size="lg" selected={role === r.id} onClick={() => setRole(r.id)} iconLeft={<I className="size-4" aria-hidden="true" />}>{r.label}</Chip>; })}</Group>
+        <Text size="caption" tone="subtle">↳ {specialty}</Text>
       </div>
-      <Group label="How long?">{LENGTHS.map((m) => <Chip key={m} size="lg" selected={minutes === m} onClick={() => setMinutes(m)}>{m} min</Chip>)}</Group>
+      <Group label="Their mood">{MOODS.map((x) => <Chip key={x.id} size="lg" selected={mood === x.id} onClick={() => setMood(x.id)}>{x.label}</Chip>)}</Group>
       <div className="flex flex-col gap-2">
-        <Text size="label" weight="semibold" tone="muted">How much help?</Text>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Assisted or unassisted">
-          {[{ on: true, label: "Assisted", hint: "Prompts while you talk" }, { on: false, label: "Unassisted", hint: "A clean call, scored after" }].map((o) => (
-            <button key={o.label} type="button" role="radio" aria-checked={assisted === o.on} onClick={() => setAssisted(o.on)}
-              className={cn("squircle flex flex-col gap-0.5 rounded-panel border p-3 text-left transition-colors", assisted === o.on ? "border-brand bg-tint ring-1 ring-brand" : "border-hair-2 bg-card hover:bg-subtle")}>
-              <span className="text-body-lg font-bold text-ink">{o.label}</span><span className="text-caption text-ink-3">{o.hint}</span>
-            </button>
-          ))}
-        </div>
+        <label htmlFor="own-situation" className="text-label font-semibold text-ink-2">Anything specific? <span className="font-normal text-ink-3">(optional)</span></label>
+        <input id="own-situation" value={situation} onChange={(e) => setSituation(e.target.value)}
+          placeholder="e.g. won't give me time, happy with what she prescribes"
+          className="squircle h-12 rounded-control border border-hair-2 bg-card px-3.5 text-body-lg outline-none transition-colors placeholder:text-ink-4 focus:border-brand" />
+        {own && <Text size="caption" tone="brand-deep" weight="semibold">They open with this: “{own.line}”</Text>}
       </div>
       {/* Who picks up, before you call. */}
       <div className="flex items-center gap-3 rounded-card bg-card p-3.5 shadow-hair">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-peach text-body font-extrabold text-white">{initialsOf(persona.name)}</span>
-        <span className="flex min-w-0 flex-1 flex-col"><Text size="body" weight="bold" truncate>{persona.name}</Text><Text size="caption" tone="subtle" truncate>{persona.specialty} · {traits.join(", ").toLowerCase() || "no particular mood"} · {minutes} min</Text></span>
+        <span className="flex min-w-0 flex-1 flex-col"><Text size="body" weight="bold" truncate>{persona.name}</Text><Text size="caption" tone="subtle" truncate>{persona.specialty} · {m.label.toLowerCase()} · about {minutes} min · hints on</Text></span>
       </div>
       <BottomBar><Button size="lg" fullWidth disabled={!callObjs.length} onClick={() => setLive(true)}><Mic className="size-4" aria-hidden="true" />Start the call</Button></BottomBar>
     </div>

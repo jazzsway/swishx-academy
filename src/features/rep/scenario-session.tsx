@@ -46,7 +46,7 @@ function settle(courseId: string, progressId: string) {
  * One call with one person that covers several situations: the first situation's person hosts, and
  * raises each situation's moments in turn. Scoring still happens per situation, against its own rubric.
  */
-function chainedScenario(items: PlannedCall["items"]): { sc: Scenario; objectionIds: string[] } {
+export function chainedScenario(items: PlannedCall["items"]): { sc: Scenario; objectionIds: string[] } {
   const host = items[0].sc;
   const uniq = <T,>(xs: T[], key: (x: T) => string) => xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i);
   if (items.length === 1) return { sc: host, objectionIds: callQueue(host, "assessment") };

@@ -997,6 +997,8 @@ mark.cite-missing { background: transparent; color: inherit; text-decoration: un
 /* ── Home's training path: glossy coins on a soft road ─────────────────────────────────────────── */
 .coin { position: absolute; display: grid; place-items: center; border-radius: 999px; }
 .coin-done { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #B4CF7E, #7FA04B); box-shadow: 0 6px 0 #5F7D33, 0 14px 20px -10px rgba(70,95,30,.7), inset 0 -3px 0 rgba(0,0,0,.08); }
+/* A done stop on the road: faded grey-green, flat, so the current stop leads. */
+.coin-past { background: linear-gradient(160deg, #E3E8DA, #C9D2BC); box-shadow: 0 3px 0 #B3BDA6, 0 8px 14px -10px rgba(90,100,70,.4); opacity: .85; }
 .coin-now { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #FF9A6A, #E2551F); box-shadow: 0 7px 0 #A93F14, 0 18px 26px -10px rgba(200,70,20,.75), inset 0 -3px 0 rgba(0,0,0,.08); }
 .coin-final { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.6), rgba(255,255,255,0) 40%), linear-gradient(160deg, #C9BCFF, #8C76E6); box-shadow: 0 7px 0 #6551C4, 0 18px 26px -10px rgba(100,80,200,.7), inset 0 -3px 0 rgba(0,0,0,.08); }
 .coin-open { background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.95), rgba(255,255,255,0) 42%), linear-gradient(160deg, #FFF5EE, #F2DED0); box-shadow: 0 6px 0 #D8BCA9, 0 12px 18px -10px rgba(140,90,60,.45), inset 0 -3px 0 rgba(0,0,0,.04); color: #B5461A; font-weight: 800; }

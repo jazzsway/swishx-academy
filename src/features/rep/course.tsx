@@ -98,6 +98,11 @@ function CourseRow({ p, c, tag }: { p: Progress; c: Course; tag?: { label: strin
         : <Ring value={p.state === "not_started" ? 0 : pr.overall} size={44} label={`${pr.overall}%`}><Text size="micro" weight="bold">{p.state === "not_started" ? "0" : pr.overall}%</Text></Ring>}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Text size="body-lg" weight="bold" className="leading-snug">{c.title}</Text>
+        {(c.tags?.length ?? 0) > 0 && (
+          <span className="flex flex-wrap gap-1" aria-label="Tags">
+            {c.tags!.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-subtle px-2 py-0.5 text-micro font-bold text-ink-2">{t}</span>)}
+          </span>
+        )}
         <span className="flex flex-wrap items-center gap-1.5">
           {tag && <Chip size="xs" tone={tag.tone}>{tag.label}</Chip>}
           {/* No tag for a calls-only training: practice is what every training ends in. */}
@@ -342,7 +347,8 @@ export function RepCourse() {
       )}
       {/* v1-hidden: "N days until your due date"; the due date is in the header. */}
       {/* The one thing to do next, pinned where the tab bar would be. */}
-      {!scheduled && !(p.state === "not_started" && c.settings.screening && locked.length > 0) && (
+      {/* Practices on the road have their button in the overview card; the pinned one is for the others. */}
+      {!scheduled && !(c.origin === "direct" && (c.objectives?.length ?? 0) > 0) && !(p.state === "not_started" && c.settings.screening && locked.length > 0) && (
         p.state === "not_started" && c.settings.screening && !(c.origin === "direct" && p.mode === "practice")
           ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(`/rep/course/${c.id}/screening`); }}>Start with screening</Button></BottomActions>
           : p.state === "not_started" && step

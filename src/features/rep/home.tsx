@@ -22,7 +22,7 @@ import { FictionalNote } from "@/components/patterns/academy";
 import { materialOptional } from "@/lib/direct-material";
 // v1-hidden (ask bar): import { useCopilot } from "@/features/copilot/copilot-store";
 import { useRep, pathProgress, isAssigned, isStarted, modulesOf, moduleMinutes, nextStepFor, type NextStep } from "./use-rep";
-import { DoneHome, EmptyHome, PathRail, PracticeSwitcher, scrollToTraining, type PathNode, type TrainingItem } from "./home-path";
+import { DoneHome, EmptyHome, NotStartedHome, PathRail, PracticeCards, scrollToTraining, type PathNode, type TrainingItem } from "./home-path";
 import { DirectJourney, MaterialSheet } from "./course-extras"; // v1-hidden: pathModules
 // v1-hidden: import { QuickWatchRail } from "./watch";
 
@@ -43,6 +43,7 @@ export function RepHome() {
   const pick = (node: PathNode) => {
     const cid = node.href.match(/\/rep\/course\/([^/?#]+)/)?.[1];
     if (!cid) return false;
+    if (node.key === "side") { setMaterialOf(cid); return true; }
     if (node.kind === "screen" && node.look !== "done") { setSheet({ cid, screen: true, ob: null }); return true; }
     if (node.kind === "ob") { setSheet({ cid, screen: false, ob: node.key }); return true; }
     return false;
@@ -67,8 +68,19 @@ export function RepHome() {
   if (!shown)
     return (
       <div className="flex flex-col gap-7 px-4 pb-4 pt-3">
-        {certs.length ? <DoneHome first={me.first} last={{ p: certs[0], c: courseOf(certs[0]) }} /> : <EmptyHome first={me.first} streak={streak} library={library} />}
+        {certs.length ? <DoneHome first={me.first} last={{ p: certs[0], c: courseOf(certs[0]) }} done={certs.map((p) => ({ p, c: courseOf(p) }))} /> : <EmptyHome first={me.first} streak={streak} library={library} />}
         <FictionalNote className="pb-2" />
+      </div>
+    );
+
+  /* Assigned but nothing started yet (a first day): what's waiting and where to begin, not the road. */
+  const noneStarted = items.every(({ p }) => p.state === "not_started" && !p.screening && !p.completedBlocks.length && !p.screeningPart?.length);
+  if (noneStarted)
+    return (
+      <div className="flex flex-col gap-2 px-4 pb-8 pt-3">
+        <NotStartedHome first={me.first} items={items} onPick={pick} />
+        {sheet && (() => { const it = items.find((x) => x.c.id === sheet.cid); return it ? <DirectJourney c={it.c} p={it.p} sheets={{ screen: sheet.screen, ob: sheet.ob, close: () => setSheet(null) }} /> : null; })()}
+        <FictionalNote className="pb-2 pt-4" />
       </div>
     );
 
@@ -76,7 +88,8 @@ export function RepHome() {
   return (
     <div className="flex flex-col gap-2 overflow-x-clip px-4 pb-8 pt-1">
       <div data-practice-header className="sticky top-16 z-20 -mx-4 bg-canvas/90 px-4 backdrop-blur desk:top-0">
-        <PracticeSwitcher items={items} selected={shown.p.id} onSelect={jump} onMaterial={setMaterialOf} />
+        {/* Compact practice cards, side by side and pinned: tap the one in view to open its details. */}
+        <PracticeCards items={items} selected={shown.p.id} onSelect={jump} onPick={pick} onMaterial={setMaterialOf} />
       </div>
       {/* No bar docked over the tabs: each practice's current stop has its own Start. */}
       <PathRail items={items} active={shown.p.id} onActive={follow} dock={false} onPick={pick} />

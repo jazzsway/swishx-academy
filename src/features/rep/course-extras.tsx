@@ -17,7 +17,7 @@ import { CHARACTERS, characterOf } from "@/lib/scenario-set";
 import { callPlan, coverageOf, scenarioStatus, type ObjectivePlanState, type PlannedCall } from "./situations";
 import { PracticeCallTabs } from "./session-replay";
 import { ScreeningBrief } from "./screening";
-import { PathRail, type PathNode } from "./home-path";
+import { PathRail, PracticeOverview, type PathNode } from "./home-path";
 import type { Character, Course, Module, Progress } from "@/data/types";
 import { Text } from "@/components/ui/text";
 import { useRepView } from "@/components/patterns/score";
@@ -127,9 +127,10 @@ export function MaterialSheet({ c, p, open, onClose }: { c: Course; p: Progress;
   const mods = pathModules(p, c);
   const read = (m: Module) => m.blocks.every((b) => p.completedBlocks.includes(b.id));
   const n = mods.filter(read).length;
+  const optional = materialOptional(c, p);
   return (
     <Sheet open={open} onClose={onClose} label="Attached material"
-      title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Optional · {n} of {mods.length} read</span><span className="text-title font-extrabold leading-snug text-ink">Team material</span></span>}>
+      title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">{optional ? "Optional" : "Required"} · {n} of {mods.length} read</span><span className="text-title font-extrabold leading-snug text-ink">Team material</span></span>}>
       <ul className="flex flex-col gap-2 pb-2">
         {mods.map((m) => {
           const f = fileMeta(m);
@@ -137,7 +138,7 @@ export function MaterialSheet({ c, p, open, onClose }: { c: Course; p: Progress;
           const I = f.icon;
           return (
             <li key={m.id}>
-              <Link href={`/rep/course/${c.id}/learn?module=${m.id}&optional=1`} onClick={onClose}
+              <Link href={`/rep/course/${c.id}/learn?module=${m.id}${optional ? "&optional=1" : ""}`} onClick={onClose}
                 className={cn("flex items-center gap-3 rounded-panel p-3 transition-colors", done ? "bg-sage-bg/70" : "bg-subtle/70 hover:bg-subtle")}>
                 <span className={cn("grid size-11 shrink-0 place-items-center rounded-control", f.tile)}><I className="size-5" aria-hidden="true" /></span>
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -150,7 +151,7 @@ export function MaterialSheet({ c, p, open, onClose }: { c: Course; p: Progress;
           );
         })}
       </ul>
-      <Text size="caption" tone="subtle" className="pb-2">Optional: open any of these whenever it helps. They don&apos;t hold up your calls.</Text>
+      <Text size="caption" tone="subtle" className="pb-2">{optional ? "Optional: open any of these whenever it helps. They don't hold up your calls." : "Read these first: your objectives open once they're done."}</Text>
     </Sheet>
   );
 }
@@ -199,9 +200,9 @@ function Stage({ n, title, status, done, current, locked, last, summary, childre
  * what they can do: start, retry, or open the report.
  */
 /** The practice page shows its detail (progress card, materials, objective tiles); the road is Home's only. */
-const V1_STAGES = true as boolean;
+const V1_STAGES = false as boolean;
 /** v1-hidden: the road on the practice page itself (now Home only). */
-const ROAD_ON_PAGE = false as boolean;
+const ROAD_ON_PAGE = true as boolean;
 
 /** Sheets opened from outside the practice page (Home's road): which one is open, and how to close it. */
 export interface JourneySheets { screen: boolean; ob: string | null; close: () => void }
@@ -211,6 +212,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
   const presenter = useApp((x) => x.presenter);
   const practice = useApp((x) => x.practice);
   const [screenOpenOwn, setScreenOpenOwn] = useState(false);
+  const [materialOpen, setMaterialOpen] = useState(false);
   const screenOpen = sheets ? sheets.screen : screenOpenOwn;
   const setScreenOpen = (v: boolean) => (sheets ? (!v && sheets.close()) : setScreenOpenOwn(v));
   /* From Home's path (?screening=1): the screening sheet opens straight away. */
@@ -270,6 +272,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
 
   /* The path's coins open this page's sheets rather than leaving it. */
   const pick = (node: PathNode) => {
+    if (node.key === "side") { setMaterialOpen(true); return true; }
     if (node.kind === "screen" && !screened) { setScreenOpen(true); return true; }
     if (node.kind === "ob") { setObOpen(node.key); return true; }
     return false;
@@ -284,7 +287,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
           title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before rehearsing</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
           footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
           <div className="flex flex-col gap-5 pb-2">
-            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
+            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">Part-way · saved</span>}
             <ScreeningBrief c={c} p={p} minutes={screeningMinutes(screen.length)} />
           </div>
         </Sheet>
@@ -301,12 +304,9 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
     <section className="flex flex-col gap-3" aria-label="Your journey">
       {/* v1-hidden: the practice as a road, like Home's. Home keeps the road; this page shows the detail below. */}
       {ROAD_ON_PAGE && <>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-caption font-bold text-ink-3">{passedObs} of {plan.objectives.length} objectives passed</span>
-        <span className="flex-1" />
-        {rules.map((x) => <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>)}
-      </div>
-      <PathRail items={[{ c, p }]} banners={false} dock="page" onPick={pick} />
+      <PracticeOverview c={c} p={p} rules={rules} onPick={pick} onMaterial={() => setMaterialOpen(true)} />
+      <PathRail items={[{ c, p }]} banners={false} dock={false} onPick={pick} />
+      <MaterialSheet c={c} p={p} open={materialOpen} onClose={() => setMaterialOpen(false)} />
       </>}
 
       {screens && screen.length > 0 && !screened && (
@@ -314,7 +314,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
           title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Step 1 · before rehearsing</span><span className="text-title font-extrabold leading-snug text-ink">Start with a short call</span></span>}
           footer={<Link href={`${base}/screening?start=1`} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cta text-body-lg font-bold text-white"><Mic className="size-4.5" aria-hidden="true" />{part.length ? "Resume screening" : "Start screening"}</Link>}>
           <div className="flex flex-col gap-5 pb-2">
-            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">{part.length} of {screen.length} done · saved</span>}
+            {part.length > 0 && <span className="self-start rounded-chip bg-ok-bg px-2.5 py-1 text-caption font-bold text-ok">Part-way · saved</span>}
             <ScreeningBrief c={c} p={p} minutes={screeningMinutes(screen.length)} />
           </div>
         </Sheet>
@@ -356,7 +356,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
       <ol className="flex flex-col gap-3">
         {screens && screen.length > 0 && (<>
           <Stage n={++n} title="Screening call" done={screened} current={!screened} summary={screened ? baselineWord(view, p.screening!.overall) : `${screeningMinutes(screen.length)} min · sets your baseline`}
-            status={screened ? <Pill_ tone="ok">{baselineWord(view, p.screening!.overall)}</Pill_> : part.length ? <Pill_ tone="warn">Paused · {part.length} of {screen.length}</Pill_> : <Pill_ tone="brand">Up next</Pill_>}>
+            status={screened ? <Pill_ tone="ok">{baselineWord(view, p.screening!.overall)}</Pill_> : part.length ? <Pill_ tone="warn">Paused</Pill_> : <Pill_ tone="brand">Up next</Pill_>}>
             <div onClick={() => { if (!screened) setScreenOpen(true); }} className={cn("flex items-center gap-3 rounded-panel bg-subtle/70 p-3", !screened && "cursor-pointer")}>
               {/* Like the screening screen: what the call is, not who's on it. */}
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-peach text-white"><Phone className="size-4.5" aria-hidden="true" /></span>
