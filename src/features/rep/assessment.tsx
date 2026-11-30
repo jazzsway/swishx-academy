@@ -381,7 +381,7 @@ function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, lef
             {sc && (
               <Link href={`/rep/practice/call?scenario=${sc.id}`} className="squircle flex items-center gap-3 rounded-panel border border-tint-line bg-tint p-3.5 transition-colors hover:bg-tint/70">
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white"><Mic className="size-4.5" aria-hidden="true" /></span>
-                <span className="flex min-w-0 flex-1 flex-col"><Text size="body-lg" weight="bold">Rehearse with {name}</Text><Text size="caption" tone="subtle">Assisted, private, as often as you like</Text></span>
+                <span className="flex min-w-0 flex-1 flex-col"><Text size="body-lg" weight="bold">Practise with {name}</Text><Text size="caption" tone="subtle">Assisted, private, as often as you like</Text></span>
                 <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />
               </Link>
             )}

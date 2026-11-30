@@ -224,9 +224,9 @@ export function editCall(sc: Scenario, prompt: string, focus?: CallFocus): CallE
     const target = focusOb ?? (n ? obs[n - 1] : undefined);
     if (!target) return { reply: "Which objection? Select it in the tree, or say \"hold back objection 2 for the final call\".", changed: [] };
     const hold = !/all calls|practice too|in practice|rehearsals? too|in rehearsals?|in screening/.test(l);
-    if (hold && obs.filter((o) => !o.finalOnly && o.id !== target.id).length === 0) return { reply: "Rehearsals need at least one objection. Keep another one open first.", changed: [] };
+    if (hold && obs.filter((o) => !o.finalOnly && o.id !== target.id).length === 0) return { reply: "Practice calls need at least one objection. Keep another one open first.", changed: [] };
     return set(withCustom({ objections: obs.map((o) => (o.id === target.id ? { ...o, finalOnly: hold } : o)) }),
-      hold ? `"${target.label}" is held back for the final call now. Reps won't meet it in rehearsals, so they can't rehearse it.` : `"${target.label}" comes up in rehearsals now as well as the final.`,
+      hold ? `"${target.label}" is held back for the final call now. Reps won't meet it in practice calls, so they can't practise it.` : `"${target.label}" comes up in practice calls now as well as the final.`,
       [`objection:${target.id}`]);
   }
   if (/\b(remove|drop|delete)\b/.test(l)) {

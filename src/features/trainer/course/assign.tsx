@@ -62,8 +62,8 @@ export function AssignCourse() {
         <Card title="What they do">
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What they do">
             {([
-              { v: "learn", label: direct ? "Lessons + call" : "Learn + rehearse", hint: direct ? "Screening, the lessons, then the call. For new hires and anyone new to the product." : "The lessons, then rehearsal calls and the final test. For new hires and anyone new to the product." },
-              { v: "practice", label: direct ? "Call only" : "Calls only", hint: direct ? "No lessons. Straight to the call. For experienced reps." : "No lessons. Straight to rehearsal calls and the final test. For experienced reps." },
+              { v: "learn", label: direct ? "Lessons + call" : "Learn + practise", hint: direct ? "Screening, the lessons, then the call. For new hires and anyone new to the product." : "The lessons, then practice calls and the final test. For new hires and anyone new to the product." },
+              { v: "practice", label: direct ? "Call only" : "Calls only", hint: direct ? "No lessons. Straight to the call. For experienced reps." : "No lessons. Straight to practice calls and the final test. For experienced reps." },
             ] as const).map((o) => (
               <button key={o.v} type="button" role="radio" aria-checked={mode === o.v} onClick={() => setMode(o.v)}
                 className={`squircle flex flex-col gap-1 rounded-panel border p-4 text-left transition-colors ${mode === o.v ? "border-brand bg-tint/60 ring-1 ring-brand" : "border-hair-2 bg-card hover:bg-subtle"}`}>

@@ -148,8 +148,8 @@ function barFor({ c, p, nodes, cur }: RailItem & Built) {
   const left = node.kind === "ob" && node.total !== undefined ? node.total - (node.covered ?? 0) : 0;
   return {
     screen: node.kind === "screen",
-    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Get your certificate" : node.look === "final" ? `Final assessment · objective ${node.n}` : `Rehearse objective ${node.n}`,
-    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more rehearsal${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
+    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Get your certificate" : node.look === "final" ? `Final assessment · objective ${node.n}` : `Practise objective ${node.n}`,
+    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more practice call${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
     href: node.kind === "screen" ? `/rep/course/${c.id}?screening=1` : next.href,
   };
 }
@@ -448,7 +448,7 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
           <div className="absolute left-0 right-0 z-10 flex flex-col gap-1.5 rounded-[20px] bg-ink px-4 py-3.5 text-white shadow-float" style={{ top: sections[0].pts[0].y + 70 }}>
             <span className="absolute -top-2 left-[92px] size-4 rotate-45 rounded-[3px] bg-ink" />
             <span className="text-body font-extrabold">Each circle is a step</span>
-            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every objective. Rehearse each one, pass its final, and the certificate is yours.</span>
+            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every objective. Practise each one, pass its final, and the certificate is yours.</span>
             <button type="button" onClick={closeTip} className="self-end text-caption font-extrabold text-[#F2C9B5]">Got it</button>
           </div>
         )}
@@ -588,7 +588,7 @@ function ctaRaw(c: Course, p: Progress, b: ReturnType<typeof buildNodes>): { lab
   if (n.kind === "files") return { label: "Read the material", href: n.href };
   if (n.kind === "cert") return { label: "Complete the practice", href: n.href };
   if (n.look === "final") return { label: `${n.retry ? "Retry" : "Complete"} objective ${n.n}`, node: n };
-  return { label: n.covered ? `Rehearse objective ${n.n}` : `Start objective ${n.n}`, node: n };
+  return { label: n.covered ? `Practise objective ${n.n}` : `Start objective ${n.n}`, node: n };
 }
 
 /**

@@ -450,7 +450,7 @@ export const useApp = create<AppState>()(
               if (p.state === "not_started") return next;
               if (p.state === "certified") {
                 if (plan.completed === "keep") return next;
-                tell(p, "Recertify", `${course.title} has a new version. Rehearse and take its finals again by ${day(due)} to stay certified.`);
+                tell(p, "Recertify", `${course.title} has a new version. Practise and take its finals again by ${day(due)} to stay certified.`);
                 return { ...next, ...reset, state: "not_started" as const, startedAt: undefined, dueAt: due, assignType: "required" as const };
               }
               if (plan.inProgress === "keep") { tell(p, "Practice updated", `${course.title} has a new version. Your progress carries over.`); return next; }

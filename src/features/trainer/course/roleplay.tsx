@@ -150,7 +150,7 @@ export function RoleplaySetup() {
   const canEdit = editable && !!sc.custom;
   const inCall = () => true;
   /* What each objection is in: a screening actor's are all in screening; a final actor's are in practice too, unless held back. */
-  const callsOf = (o: Objection) => direct ? [o.finalOnly ? "Not in screening" : "Every call"] : roles.screening ? ["Screening"] : roles.final ? (o.finalOnly ? ["Final only · not in rehearsals"] : ["Final", "Rehearsals"]) : [];
+  const callsOf = (o: Objection) => direct ? [o.finalOnly ? "Not in screening" : "Every call"] : roles.screening ? ["Screening"] : roles.final ? (o.finalOnly ? ["Final only · not in practice calls"] : ["Final", "Practice calls"]) : [];
   const isSel = (f: CallFocus) => !!selected && keyOf(selected) === keyOf(f);
   const flashing = (f: CallFocus) => flash.keys.includes(keyOf(f));
   const pick = (f: CallFocus) => setSelected(isSel(f) ? null : f);
@@ -177,7 +177,7 @@ export function RoleplaySetup() {
             <div className="flex flex-wrap items-center gap-2">
               <Text as="h1" size="display" weight="extrabold" tracking="tight">{sc.persona.name}</Text>
               {roles.final && <span className="rounded-chip bg-brand px-2.5 py-1 text-caption font-bold text-white">Final assessment</span>}
-              {roles.final && roles.practice && <span className="rounded-chip bg-tint px-2.5 py-1 text-caption font-bold text-brand-deep">Reps can rehearse it</span>}
+              {roles.final && roles.practice && <span className="rounded-chip bg-tint px-2.5 py-1 text-caption font-bold text-brand-deep">Reps can practise it</span>}
               {roles.screening && <span className="rounded-chip bg-info-bg px-2.5 py-1 text-caption font-bold text-info">Screening call · sets the baseline</span>}
               {!sc.custom && <Chip size="sm" iconLeft={<Lock className="size-3" aria-hidden="true" />}>Approved package</Chip>}
             </div>
@@ -604,7 +604,7 @@ function RoleplayChat({ sc, course, autoDraft, attached, onDetach, onEdited, onC
       saveScenario(d, { practice: role === "final", final: role === "final" });
       if (role === "screening") updateSettings(course.id, { screening: true, screeningCall: true, screeningScenarioId: d.id, baseline: true });
       setDrafting(null);
-      const what = role === "screening" ? "the screening call" : "the final assessment (reps can rehearse it too)";
+      const what = role === "screening" ? "the screening call" : "the final assessment (reps can practise it too)";
       setTurns((t) => t.map((x) => (x.id === id ? { ...x, steps: undefined, text: `Added ${name}, used for ${what}. Their call is open now: 3 objections, the same scorecard, and the practice's never-say rules. Tell me what to change.`, opens: d.id } : x)));
       router.push(`/trainer/courses/${course.id}/roleplay?sc=${d.id}`);
     };
@@ -717,7 +717,7 @@ function HowItWorks({ sc, course, roles, canEdit, flash, onChat, onPreview }: {
     ["Variety", variety],
     ["Voice", `${cfg.voice.gender === "male" ? "Male" : "Female"}, ${cfg.voice.accent}, ${cfg.voice.pace} pace`],
     ["Language", cfg.language],
-    ["Help", roles.screening ? "None: screening is a clean first call" : "Assisted prompts in rehearsals; never in the final call"],
+    ["Help", roles.screening ? "None: screening is a clean first call" : "Assisted prompts in practice calls; never in the final call"],
     ["Scoring", roles.screening ? "Scored · sets the rep's baseline, doesn't count toward passing" : `Pass ${st.passRoleplay} · ${st.attempts} attempts · ${st.cooldownHours} h between attempts`],
   ];
   return (

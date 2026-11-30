@@ -275,7 +275,7 @@ function Rail({ course, editable }: { course: Course; editable: boolean }) {
               {link(`${base}/roleplay?sc=${sc.id}`, on,
                 <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-extrabold text-white", on ? "bg-brand" : "bg-gradient-to-br from-brand-2 to-brand")}>{initials(sc.persona.name)}</span>,
                 sc.persona.name,
-                final ? `Final assessment${sc.use.includes("practice") ? " · rehearsals" : ""}` : course.settings.screening && course.settings.screeningCall && course.settings.screeningScenarioId === sc.id ? "Screening call" : "Not used yet",
+                final ? `Final assessment${sc.use.includes("practice") ? " · practice calls" : ""}` : course.settings.screening && course.settings.screeningCall && course.settings.screeningScenarioId === sc.id ? "Screening call" : "Not used yet",
                 !sc.custom ? <Lock className="size-3 shrink-0 text-ink-4" aria-label="Approved package, read only" /> : undefined)}
             </div>
           );
@@ -362,7 +362,7 @@ function JourneyStrip({ course, editable }: { course: Course; editable: boolean 
   useApp((s) => s.scenarios);
   const st = course.settings;
   const short = course.format === "short";
-  /* Two actor types: the screening call and the final assessment. Practice is the final call, rehearsed. */
+  /* Two actor types: the screening call and the final assessment. Practice is the final call, practised. */
   const inCourse = allScenarios().filter((x) => course.scenarioIds.includes(x.id));
   const finalSc = inCourse.find((x) => x.id === st.assessmentScenarioId);
   const screener = inCourse.find((x) => x.id === st.screeningScenarioId && x.id !== finalSc?.id);
@@ -375,7 +375,7 @@ function JourneyStrip({ course, editable }: { course: Course; editable: boolean 
       on: canScreen && st.screening, can: canScreen,
       set: (v) => updateSettings(course.id, v ? { screening: true, screeningCall: !!screener, baseline: true } : { screening: false, screeningCall: false }) },
     { key: "content", label: course.format === "short" ? "Cards" : `${course.modules.length} ${unit}${course.modules.length === 1 ? "" : "s"}`, sub: required ? `${required} for everyone` : "In order", on: true, can: false, fixed: true },
-    { key: "practice", label: "Rehearsals", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
+    { key: "practice", label: "Practice calls", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
       set: (v) => finalSc && saveScenario(finalSc, { practice: v, final: true }) },
     { key: "final", label: "Final assessment", sub: finalSc ? `${finalSc.persona.name} · pass ${st.passRoleplay} · ${st.attempts} attempts` : "Add a final-assessment actor", on: !!finalSc, can: false, fixed: true },
     { key: "cert", label: "Certificate", sub: st.completion.attestation ? "Signed attestation" : "On completion", on: true, can: false, fixed: true },

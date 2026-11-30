@@ -202,7 +202,7 @@ function stageOf(st: NextStep): { icon: LucideIcon; label: string } {
   }
   if (st.href.includes("/assessment")) return { icon: ClipboardCheck, label: "Final assessment" };
   if (st.href.includes("/attest")) return { icon: Award, label: "Certificate" };
-  return { icon: Mic, label: "Rehearsal" };
+  return { icon: Mic, label: "Practice call" };
 }
 
 function UpNext({ next }: { next: NextStep }) {
@@ -230,7 +230,7 @@ function journeyOf(p: Progress, c: Course): JourneyStep[] {
     if (pr.modules > 0 && !materialOptional(c, p)) raw.push({ label: "Materials", done: pr.modulesDone >= pr.modules, sub: `${pr.modulesDone}/${pr.modules}` });
     const plan = callPlan(c, p);
     const passed = plan.objectives.filter((o) => o.state === "passed").length;
-    raw.push({ label: "Rehearse", done: plan.allPassed, sub: `${passed}/${plan.objectives.length}` });
+    raw.push({ label: "Practise", done: plan.allPassed, sub: `${passed}/${plan.objectives.length}` });
   } else {
     if (pr.modules > 0) raw.push({ label: "Lessons", done: pr.modulesDone >= pr.modules, sub: `${pr.modulesDone}/${pr.modules}` });
     raw.push({ label: "Final", done: p.attempts.some((a) => a.passed) });
@@ -250,10 +250,10 @@ function visualOf(st: NextStep): Visual {
     const sc = allScenarios().find((x) => st.course.scenarioIds.includes(x.id) && x.character === (who ?? "doctor") && (!ob || x.objectiveId === ob));
     return { kind: "call", who: "Final assessment call", sub: `${st.minutes ?? 5} min · scored`, role: who ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") };
   }
-  if (st.href.includes("/practice/call")) { const sc = allScenarios().find((x) => x.id === st.href.match(/scenario=([^&]+)/)?.[1]); return { kind: "call", who: "Rehearsal call", sub: `${st.minutes ?? 4} min · not graded`, role: sc?.character ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") }; }
+  if (st.href.includes("/practice/call")) { const sc = allScenarios().find((x) => x.id === st.href.match(/scenario=([^&]+)/)?.[1]); return { kind: "call", who: "Practice call", sub: `${st.minutes ?? 4} min · not graded`, role: sc?.character ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") }; }
   if (st.href.includes("/learn")) return { kind: "lesson", who: stageOf(st).label, sub: st.minutes ? `${st.minutes} min left` : "Your team's material" };
   if (st.href.includes("/attest")) return { kind: "cert", who: "Every objective passed", sub: "Your certificate is ready" };
-  return { kind: "call", who: "Rehearsal call", sub: "not graded", role: "doctor" };
+  return { kind: "call", who: "Practice call", sub: "not graded", role: "doctor" };
 }
 
 type Visual = { kind: "call" | "lesson" | "cert"; who: string; sub: string; role?: Character; name?: string };

@@ -102,7 +102,7 @@ export function CourseSettingsTab() {
             </Row>
             <Row label="Final test without hints" hint="No prompts, no tap-to-answer lines and no going back to the content mid-test."><Toggle label="Final test without hints" on={!!s.finalNoHints} disabled={d || !s.completion.assessment} onChange={(v) => set({ finalNoHints: v })} /></Row>
             <Row label="Attempts"><Num label="Attempts" value={s.attempts} disabled={d || !s.completion.assessment} onChange={(n) => set({ attempts: Math.max(1, n) })} /></Row>
-            <Row label="Wait between attempts" hint="Time to rehearse before trying again."><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d || !s.completion.assessment} onChange={(n) => set({ cooldownHours: Math.max(0, n) })} /></Row>
+            <Row label="Wait between attempts" hint="Time to practise before trying again."><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d || !s.completion.assessment} onChange={(n) => set({ cooldownHours: Math.max(0, n) })} /></Row>
             {s.assessmentCall && <Row label="Pass mark on the call"><Num label="Pass on the call" value={s.passRoleplay} suffix="%" disabled={d} onChange={(n) => set({ passRoleplay: n })} /></Row>}
           </div>
         </Card>

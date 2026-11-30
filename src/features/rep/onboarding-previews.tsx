@@ -155,7 +155,7 @@ export function ScorePreview({ view }: { view: ScoreView }) {
         ) : view === "numeric" ? (
           <div className="flex items-center gap-3"><span className="grid size-14 place-items-center rounded-full bg-sage-bg text-title font-extrabold text-[#3E5320]">78</span><span className="text-caption font-bold text-ink-3">Pass mark 70 · a score per skill</span></div>
         ) : (
-          <div className="flex items-center gap-2"><span className="rounded-full bg-sage-bg px-3 py-1 text-caption font-extrabold text-[#3E5320]">{view === "coverage" ? "Rehearsed ✓" : "Passed"}</span><span className="text-caption font-bold text-ink-3">No grades shown</span></div>
+          <div className="flex items-center gap-2"><span className="rounded-full bg-sage-bg px-3 py-1 text-caption font-extrabold text-[#3E5320]">{view === "coverage" ? "Practised ✓" : "Passed"}</span><span className="text-caption font-bold text-ink-3">No grades shown</span></div>
         )}
         <div className="flex flex-col gap-2">
           {ticks.map((t) => <span key={t} className="flex items-start gap-2 text-caption font-semibold leading-snug text-ink"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-sage"><Check className="size-3 text-white" strokeWidth={3.6} /></span>{t}</span>)}
@@ -174,5 +174,5 @@ export function ScorePreview({ view }: { view: ScoreView }) {
 export const scoreLine = (view: ScoreView) =>
   view === "band" ? "Your team shows bands, never exact scores. Stay on label, and every call moves you up."
     : view === "numeric" ? "You'll see a score for every call and every skill. Stay on label, and watch it climb."
-      : view === "coverage" ? "You'll see your progress, not grades. Rehearse every objective, and stay on label."
+      : view === "coverage" ? "You'll see your progress, not grades. Practise every objective, and stay on label."
         : "You'll see passed or not yet. Your trainer sees the detail. Stay on label, always.";

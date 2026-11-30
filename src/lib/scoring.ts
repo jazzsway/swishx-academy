@@ -11,7 +11,7 @@ export type ScoringMode = "coverage" | "band" | "numeric";
 export type ScoreView = ScoringMode | "hidden";
 
 export const SCORING_MODES: { id: ScoringMode; label: string; tag: string; measures: string; repSees: string; bestFor: string }[] = [
-  { id: "coverage", label: "Coverage", tag: "Lightest touch", measures: "Did the rep rehearse every objective and situation?", repSees: "Progress only. No grades.", bestFor: "Maximum adoption, early rollout" },
+  { id: "coverage", label: "Coverage", tag: "Lightest touch", measures: "Did the rep practise every objective and situation?", repSees: "Progress only. No grades.", bestFor: "Maximum adoption, early rollout" },
   { id: "band", label: "Coverage + band", tag: "No one feels judged", measures: "Coverage plus correctness.", repSees: "A band (Developing, Proficient…), never an exact percentage.", bestFor: "Readiness without judgement" },
   { id: "numeric", label: "Numeric", tag: "Most detail", measures: "A full score per call and per skill.", repSees: "Their scores, or none if you hide them.", bestFor: "Launch readiness and detailed coaching" },
 ];

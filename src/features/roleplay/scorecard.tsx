@@ -37,11 +37,11 @@ export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTrans
             </Ring>
           ) : (
             <span className={cn("grid size-[72px] shrink-0 place-items-center rounded-full px-1 text-center font-extrabold leading-tight", result.score >= 75 ? "bg-ok-bg text-ok" : "bg-tint text-brand-deep")}>
-              {view === "band" ? <span className="text-caption">{BAND_LABEL[bandOf(result.score)]}</span> : <Check className="size-7" aria-label="Rehearsed" />}
+              {view === "band" ? <span className="text-caption">{BAND_LABEL[bandOf(result.score)]}</span> : <Check className="size-7" aria-label="Done" />}
             </span>
           )}
           <div className="flex flex-col gap-0.5">
-            <Text size="title" weight="bold">{view === "numeric" || view === "band" ? `${met.length} of ${result.criteria.length} criteria met` : "Rehearsed"}</Text>
+            <Text size="title" weight="bold">{view === "numeric" || view === "band" ? `${met.length} of ${result.criteria.length} criteria met` : "Call done"}</Text>
             <Text size="body" tone="subtle">{mmss(result.durationSec)} · {result.typed ? "typed" : "voice"}{mode === "practice" ? " · private" : ""}</Text>
           </div>
         </div>

@@ -354,7 +354,7 @@ function stepHint(b: Block) {
   if (b.type === "audio") return "Listen";
   if (b.type === "graphic") return "At a glance";
   if (b.type === "flashcards") return `${b.cards?.length} cards to flip`;
-  if (b.type === "scenario") return "Rehearse the call";
+  if (b.type === "scenario") return "Practise the call";
   return "Read";
 }
 

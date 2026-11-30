@@ -125,7 +125,7 @@ export function directNext(p: Progress, c: Course): NextStep | null {
     const cov = coverageOf(c, p.userId, o.bank, useApp.getState().practice);
     if (o.ob && o.state === "todo" && cov.pct < 100) {
       const pm = Math.max(3, cov.next.durationMin);
-      return step(o.ob.title, `Objective ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · rehearsal, not graded`, `Rehearse objective ${k + 1} · ${o.ob.title}`, `/rep/practice/call?scenario=${cov.next.id}&course=${c.id}&ob=${o.ob.id}`, pm);
+      return step(o.ob.title, `Objective ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · practice call, not graded`, `Practise objective ${k + 1} · ${o.ob.title}`, `/rep/practice/call?scenario=${cov.next.id}&course=${c.id}&ob=${o.ob.id}`, pm);
     }
     return step(o.ob?.title ?? sc.title, `Final assessment ${k + 1} of ${plan.objectives.length} · a ${min}-minute call with a ${who} · scored`, `${o.state === "retry" ? "Retry" : "Take"} final assessment ${k + 1} · ${o.ob?.title ?? sc.title}`, `${base}/assessment?call=${characterOf(sc)}${o.ob ? `&ob=${o.ob.id}` : ""}`, min);
   }
@@ -144,8 +144,8 @@ export function nextStepFor(p: Progress, c: Course): NextStep | null {
     return { progress: p, course: c, eyebrow: p.mode === "practice" ? `${c.title} · scenarios only` : c.title, title: "Take the scenario call", why: `${c.scenarioIds.length} people, back to back in one call. Stop and continue any time.`, cta: p.state === "assessment" ? "Continue the call" : "Start the call", href: `${base}/assessment`, minutes: 15 };
   if (p.mode === "practice" && !p.attempts.at(-1)?.passed)
     return c.settings.completion.assessment
-      ? { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Take the final assessment", why: "You're assigned calls only. Rehearse the call first, as often as you like.", cta: "Start the final", href: `${base}/assessment`, minutes: 10 }
-      : { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Rehearse the call", why: "You're assigned calls only. Rehearsals are private and unlimited.", cta: "Rehearse", href: "/rep/practice", minutes: 5 };
+      ? { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Take the final assessment", why: "You're assigned calls only. Practise the call first, as often as you like.", cta: "Start the final", href: `${base}/assessment`, minutes: 10 }
+      : { progress: p, course: c, eyebrow: `${c.title} · calls only`, title: "Practise the call", why: "You're assigned calls only. Practice calls are private and unlimited.", cta: "Practise", href: "/rep/practice", minutes: 5 };
   if (p.state === "not_started")
     return c.settings.screening
       ? (c.items.some((i) => i.pool === "screening")
