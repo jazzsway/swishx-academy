@@ -304,7 +304,7 @@ export function seed(): SeedState {
       startAt: "2026-09-15", dueAt: "2026-12-18", target: 90, ownerId: "u-maya", status: "active",
     },
     {
-      id: "cmp-annual", name: "2027 annual compliance recertification", type: "annual", courseIds: SWISHX_WRITTEN ? ["c-compliance"] : ["c-ae-refresher"],
+      id: "cmp-annual", name: "2027 annual compliance re-check-in", type: "annual", courseIds: SWISHX_WRITTEN ? ["c-compliance"] : ["c-ae-refresher"],
       audience: { divisionIds: [], regionIds: [], districtIds: [], roles: ["rep", "manager"], userIds: [] },
       startAt: "2027-01-04", dueAt: "2027-01-29", target: 100, ownerId: "u-maya", status: "scheduled",
     },
@@ -322,8 +322,8 @@ export function seed(): SeedState {
   const notifications: Notification[] = [
     { id: "n1", userId: "u-priya", at: "2026-11-05T08:00:00", title: "New required practice", body: "Psorivex switch conversations is due 20 Nov.", href: "/rep/course/c-switch", read: false },
     { id: "n5", userId: "u-priya", at: "2026-11-05T09:00:00", title: "Overdue", body: "Lumora call check was due 4 Nov. You haven't started it yet.", href: "/rep/course/c-callcheck", read: false },
-    { id: "n6", userId: "u-priya", at: "2026-11-04T09:00:00", title: "Certificate expiring", body: "Adverse event reporting refresher expires 18 Nov. Retake it to stay certified.", href: "/rep/course/c-ae-refresher", read: false },
-    { id: "n7", userId: "u-priya", at: "2026-10-14T16:20:00", title: "You're certified", body: "Arthelis safety essentials. It's on your record.", href: "/rep/me", read: true },
+    { id: "n6", userId: "u-priya", at: "2026-11-04T09:00:00", title: "Check-in expiring", body: "Adverse event reporting refresher expires 18 Nov. Retake it to stay checked in.", href: "/rep/course/c-ae-refresher", read: false },
+    { id: "n7", userId: "u-priya", at: "2026-10-14T16:20:00", title: "You're checked in", body: "Arthelis safety essentials. It's on your record.", href: "/rep/me", read: true },
     { id: "n2", userId: "u-david", at: "2026-11-04T10:12:00", title: "Overdue on your team", body: "3 reps are past the due date on Lumora call check.", href: "/manager", read: false },
     { id: "n3", userId: "u-maya", at: "2026-11-05T16:30:00", title: "Overdue reps", body: "Lumora call check has reps past the due date.", href: "/trainer/courses/c-callcheck/people", read: false },
   ];

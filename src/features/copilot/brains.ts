@@ -111,7 +111,7 @@ function courseRollout(s: AppState, c: Course): CoReply {
   const k = counts(ps);
   const overdue = ps.filter(isOverdue);
   return {
-    text: `${plural(k.total, "rep")} assigned. ${pct(k.certified, k.total)}% certified, ${k.in_progress} in progress, ${k.not_started} not started.`,
+    text: `${plural(k.total, "rep")} assigned. ${pct(k.certified, k.total)}% checked in, ${k.in_progress} in progress, ${k.not_started} not started.`,
     items: overdue.length ? [{ tone: "warn", title: `${plural(overdue.length, "rep")} overdue`, sub: `${overdue.filter((p) => p.state === "not_started").length} haven't started` }] : [],
     actions: overdue.length ? [nudgeAll(s, overdue, "u-maya")] : [],
   };
@@ -184,7 +184,7 @@ export const trainerBrain = {
       const exp = [] as { x: Course; lv: ReturnType<typeof live> }[]; // v1-hidden: approval expiry (no MLR in v1)
       const certs = s.progress.filter((x) => x.certExpiresAt && daysFromToday(x.certExpiresAt) <= 60 && daysFromToday(x.certExpiresAt) >= 0);
       return {
-        text: exp.length || certs.length ? `${plural(certs.length, "rep certification")} expire${certs.length === 1 ? "s" : ""} in the next 60 days.` : "Nothing expires in the next 60 days.",
+        text: exp.length || certs.length ? `${plural(certs.length, "rep check-in")} expire${certs.length === 1 ? "s" : ""} in the next 60 days.` : "Nothing expires in the next 60 days.",
         items: certs.length ? certs.slice(0, 6).map((x) => ({ tone: "warn", title: courseOf(s, x.courseId)?.title ?? "", sub: `${userOf(s, x.userId)?.name} · expires ${fmtDate(x.certExpiresAt)}`, href: `/trainer/people/${x.userId}` })) : exp.map(({ x, lv }) => ({ tone: daysFromToday(lv!.expiresAt!) <= 30 ? "danger" : "warn", title: x.title, sub: `${lv!.docNumber} expires ${fmtDate(lv!.expiresAt)}`, href: `/trainer/courses/${x.id}/review` })),
         actions: [], // v1-hidden: certs.length ? [{ label: "Plan a recert campaign", href: "/trainer/campaigns" }] : []
       };
@@ -329,9 +329,9 @@ export const managerBrain = {
       const rk = counts(region);
       const weak = weakestDomains(heatmap(s, ps, "assessment", "district"))[0];
       return {
-        text: `${pct(k.certified, k.total)}% of your team's assignments are certified, against ${pct(rk.certified, rk.total)}% across the region.${weak ? ` Your team's weakest area is ${weak.domain.name.toLowerCase()} (${weak.value}).` : ""}`,
+        text: `${pct(k.certified, k.total)}% of your team's assignments are checked in, against ${pct(rk.certified, rk.total)}% across the region.${weak ? ` Your team's weakest area is ${weak.domain.name.toLowerCase()} (${weak.value}).` : ""}`,
         items: [
-          { tone: "ok", title: `${k.certified} certified` },
+          { tone: "ok", title: `${k.certified} checked in` },
           { tone: "faint", title: `${k.in_progress} in progress` },
           { tone: k.overdue ? "warn" : "faint", title: `${k.overdue} overdue` },
         ],

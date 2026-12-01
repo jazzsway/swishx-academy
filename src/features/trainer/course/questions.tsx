@@ -23,7 +23,7 @@ const KINDS: { id: QuestionKind; label: string; when: string }[] = [
   { id: "chapter", label: "In-video questions", when: "The video pauses when the chapter ends. Reps answer before it carries on; a wrong answer offers to rewatch the chapter." },
   { id: "check", label: "Lesson check", when: "At the end of the lesson. Reps see each answer straight away, and need the pass mark to finish the lesson, or re-read and retake." },
   { id: "assessment", label: "Final assessment", when: "Drawn into the final assessment: multiple choice, plus written answers SwishX marks against the points below. Answer keys show after a pass or the last attempt." },
-  { id: "practice", label: "Rehearsal", when: "Rehearsal quizzes only. Doesn't count toward certification." },
+  { id: "practice", label: "Rehearsal", when: "Rehearsal quizzes only. Doesn't count toward check-in." },
 ];
 const LOOSE = "__course";
 

@@ -58,11 +58,11 @@ export function PersonKpis({ s, mine }: { s: AppState; mine: Progress[] }) {
   const inProgress = mine.filter((p) => p.state !== "not_started" && p.state !== "certified" && !isOverdue(p)).length;
   const breakdown = [
     overdue && `${overdue} overdue`, inProgress && `${inProgress} in progress`, notStarted && `${notStarted} not started`,
-    scheduled && `${scheduled} scheduled`, certified.length && `${certified.length} certified`,
+    scheduled && `${scheduled} scheduled`, certified.length && `${certified.length} checked in`,
   ].filter(Boolean).join(" · ");
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Card padded><Stat label="Certified" value={`${certified.length} of ${mine.length}`} sub={certified.length ? `${onTime} on time` : "None yet"} tone={certified.length ? "ok" : "default"} /></Card>
+      <Card padded><Stat label="Checked in" value={`${certified.length} of ${mine.length}`} sub={certified.length ? `${onTime} on time` : "None yet"} tone={certified.length ? "ok" : "default"} /></Card>
       {mode === "coverage" ? <Card padded><Stat label="Coverage" value={mine.length ? `${avg(mine.map((p) => coverageFor(p, courseOf(p))))}%` : "—"} sub="Average across their practices" tone="ok" /></Card>
         : mode === "band" ? <Card padded><Stat label="Moved up a band" value={gained.length ? `${gained.filter((m) => upBand(m.before, m.after)).length} of ${gained.length}` : "—"} sub={gained.length ? "Practices where the final beat the screening band" : "Shows after a screening and a final"} tone={gained.length ? "ok" : "default"} /></Card>
         : <Card padded><Stat label="Knowledge gain" value={gained.length ? `+${avg(gained.map((m) => m.after - m.before))} pts` : "—"}
@@ -96,9 +96,9 @@ export function BeforeAfter({ s, mine, first, onOpen }: { s: AppState; mine: Pro
   const unmeasured = mine.filter((p) => courseOf(p).type !== "personalised").length;
   const waiting = mine.filter((p) => courseOf(p).type === "personalised" && !p.screening).length;
   return (
-    <Card title="Before and after, by practice" eyebrow="Screening score, then the final assessment">
+    <Card title="Before and after, by practice" eyebrow="Screening score, then the final check-in score">
       {measured.length === 0 ? (
-        <Text tone="subtle">No screening yet. When {first} takes one, it sets their starting point, and the final assessment shows how far they got.</Text>
+        <Text tone="subtle">No screening yet. When {first} takes one, it sets their starting point, and the final check-in score shows how far they got.</Text>
       ) : (
         <ul className="flex flex-col gap-4">
           {measured.map(({ p, c, before, after }) => (

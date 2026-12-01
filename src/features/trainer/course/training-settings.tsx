@@ -143,7 +143,7 @@ function Rules({ course }: { course: Course }) {
   const st = course.settings;
   const set = (patch: Parameters<typeof updateSettings>[1]) => updateSettings(course.id, patch);
   return (
-    <Card title="Rules of the call" eyebrow="Passing and certification">
+    <Card title="Rules of the call" eyebrow="Passing and check-in">
       <ul className="-mt-1 flex flex-col">
         {/* v1-hidden: pass mark, retries and situations per objective. SwishX sets them.
         <Line label="Pass mark" hint="On each situation, from its weighted criteria. A critical compliance flag always fails it.">
@@ -178,12 +178,12 @@ function Rules({ course }: { course: Course }) {
         <Line label="Screening call" hint={st.screening ? `About ${screeningMinutes(course.objectives?.length ?? 0)} min, a question per objective, scored. Sets the baseline${noMaterial(course) || st.materialOptional ? "" : " and skips material reps already know"}.` : "Off. No baseline."}>
           <Toggle label="Screening" on={st.screening} onChange={(v) => { set(v ? { screening: true, screeningCall: true, baseline: true } : { screening: false, screeningCall: false, baseline: false }); updateCourse(course.id, { type: v ? "personalised" : "linear" }); }} />
         </Line>
-        <Line label="Recertify" hint="The certificate lapses unless reps pass again.">
+        <Line label="Check in again" hint="The check-in lapses unless reps pass again.">
           <Text size="caption" tone="subtle">every</Text>
-          <Stepper label="Recertify months" value={st.recertMonths} min={1} max={36} suffix="mo" onChange={(n) => set({ recertMonths: n })} />
+          <Stepper label="Check in again, months" value={st.recertMonths} min={1} max={36} suffix="mo" onChange={(n) => set({ recertMonths: n })} />
         </Line>
 {/* v1-hidden: attestation. Reps certify without signing.
-        <Line label="Attestation" hint="Reps type their full name under the statement before they certify.">
+        <Line label="Attestation" hint="Reps type their full name under the statement before they check in.">
           <Toggle label="Attestation" on={st.completion.attestation} onChange={(v) => set({ completion: { ...st.completion, attestation: v } })} />
         </Line>
         */}

@@ -77,8 +77,8 @@ export function RepLearn() {
       {certified.length > 0 && (
         <section className="flex flex-col gap-2.5" aria-labelledby="cert-h">
           <div className="flex flex-col gap-0.5">
-            <Text as="h2" id="cert-h" size="title" weight="bold">Certified</Text>
-            <Text size="caption" tone="subtle">You&apos;ll be reminded before a certificate runs out.</Text>
+            <Text as="h2" id="cert-h" size="title" weight="bold">Checked in</Text>
+            <Text size="caption" tone="subtle">You&apos;ll be reminded before a check-in runs out.</Text>
           </div>
           {certified.map((p) => <CourseRow key={p.id} p={p} c={courseOf(p)} />)}
         </section>
@@ -111,7 +111,7 @@ function CourseRow({ p, c, tag }: { p: Progress; c: Course; tag?: { label: strin
           {c.origin === "direct" && !noMaterial(c) && <span className="inline-flex items-center gap-1 rounded-chip bg-info-bg px-1.5 py-0.5 text-micro font-semibold text-info"><FileText className="size-3" aria-hidden="true" />Team material</span>}
           {opensLater(p) && <Chip size="xs" iconLeft={<CalendarClock className="size-3" aria-hidden="true" />}>Opens {fmtDate(p.startsAt)}</Chip>}
           <Text size="caption" tone={isOverdue(p) ? "danger" : "subtle"} weight={isOverdue(p) ? "semibold" : undefined}>
-            {cert ? `Certified ${fmtDate(p.certifiedAt)} · valid to ${fmtDate(p.certExpiresAt, true)}` : p.dueAt ? (isOverdue(p) ? `Overdue since ${fmtDate(p.dueAt)}` : `Due ${fmtDate(p.dueAt)}`) : "No due date"}
+            {cert ? `Checked in ${fmtDate(p.certifiedAt)} · valid to ${fmtDate(p.certExpiresAt, true)}` : p.dueAt ? (isOverdue(p) ? `Overdue since ${fmtDate(p.dueAt)}` : `Due ${fmtDate(p.dueAt)}`) : "No due date"}
           </Text>
         </span>
       </div>
@@ -183,9 +183,9 @@ export function RepCourse() {
           {celebrate && <Confetti />}
           <div className="squircle flex flex-col items-center gap-3 rounded-card border border-ok-line bg-ok-bg p-6 text-center">
             <div className="success-pop grid size-16 place-items-center rounded-full bg-ok text-white"><Award className="size-8" aria-hidden="true" /></div>
-            <Text size="display" weight="extrabold">You&apos;re certified</Text>
+            <Text size="display" weight="extrabold">You&apos;re checked in</Text>
             <Text size="body-lg" tone="muted">{c.title} · v{p.version}</Text>
-            <Text size="body" tone="subtle">Certified {fmtDate(p.certifiedAt, true)} · valid to {fmtDate(p.certExpiresAt, true)}{p.verify?.by ? ` · verified by ${s.users.find((u) => u.id === p.verify!.by)?.name}` : ""}</Text>
+            <Text size="body" tone="subtle">Checked in {fmtDate(p.certifiedAt, true)} · valid to {fmtDate(p.certExpiresAt, true)}{p.verify?.by ? ` · verified by ${s.users.find((u) => u.id === p.verify!.by)?.name}` : ""}</Text>
           </div>
         </div>
       )}
@@ -195,7 +195,7 @@ export function RepCourse() {
           <Hourglass className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden="true" />
           <div className="flex flex-col gap-1">
             <Text size="subhead" weight="bold">You passed. {manager?.first ?? "Your manager"} is reviewing your call.</Text>
-            <Text size="body" tone="muted">Score {lastAttempt?.overall}%. You'll be certified as soon as it's signed off, usually within 3 days.</Text>
+            <Text size="body" tone="muted">Score {lastAttempt?.overall}%. You'll be checked in as soon as it's signed off, usually within 3 days.</Text>
           </div>
         </div>
       )}
@@ -228,7 +228,7 @@ export function RepCourse() {
       {!scheduled && p.state === "not_started" && c.settings.screening && locked.length > 0 && <PrereqLock courses={locked} />}
       {!scheduled && p.state === "not_started" && c.settings.screening && locked.length === 0 && c.origin !== "direct" && (
         <div className="squircle flex flex-col gap-4 rounded-card bg-ink p-5 text-white">
-          <Text size="display" weight="extrabold" tone="inverse">Get certified</Text>
+          <Text size="display" weight="extrabold" tone="inverse">Check in</Text>
           <Text size="body-lg" tone="inverse" className="opacity-80">{c.items.some((i) => i.pool === "screening") ? "A short quiz and a 5-minute call first." : "A 5-minute call first."} Your score sets your baseline and skips what you already know.</Text>
           <div className="flex flex-wrap gap-2 text-caption">
             <span className="rounded-chip bg-white/10 px-2.5 py-1">Full practice {pr.fullMinutes} min</span>
@@ -355,9 +355,7 @@ export function RepCourse() {
           ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(`/rep/course/${c.id}/screening`); }}>Start with screening</Button></BottomActions>
           : p.state === "not_started" && step
             ? <BottomActions><Button size="lg" fullWidth onClick={() => { s.startCourse(p.id); router.push(step.href); }}>{p.mode === "practice" ? step.cta : `Start the practice · ${pr.fullMinutes} min`}</Button></BottomActions>
-            : p.state === "certified"
-              ? <BottomActions><Button size="lg" fullWidth variant="secondary" onClick={() => router.push("/rep/me")}><Award className="size-4" aria-hidden="true" />View certificate</Button></BottomActions>
-              : step && <BottomActions><Button size="lg" fullWidth onClick={() => router.push(step.href)}><span className="truncate">{step.cta === "Continue" ? `Continue: ${step.title}` : step.cta}</span></Button></BottomActions>
+            : p.state !== "certified" && step && <BottomActions><Button size="lg" fullWidth onClick={() => router.push(step.href)}><span className="truncate">{step.cta === "Continue" ? `Continue: ${step.title}` : step.cta}</span></Button></BottomActions>
       )}
     </div>
   );
@@ -440,7 +438,7 @@ function CourseExplore({ courseId }: { courseId: string }) {
       {c.settings.screening && locked.length > 0 ? <PrereqLock courses={locked} /> : (
         <div className="squircle flex flex-col gap-3 rounded-card bg-ink p-5 text-white">
           <Text size="title" weight="bold" tone="inverse">Take this practice</Text>
-          <Text size="body" tone="inverse" className="opacity-80">{c.settings.screening ? "A short screening first, then only the lessons you need. Finish it to get a certificate." : "Nobody assigned it, so there's no due date. Finish it to get a certificate."}</Text>
+          <Text size="body" tone="inverse" className="opacity-80">{c.settings.screening ? "A short screening first, then only the lessons you need. Finish it to check in." : "Nobody assigned it, so there's no due date. Finish it to check in."}</Text>
         </div>
       )}
       <section className="flex flex-col gap-2">

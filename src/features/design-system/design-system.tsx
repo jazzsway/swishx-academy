@@ -79,7 +79,7 @@ export function DesignSystem() {
           </Text>
         </div>
 
-        <Section n="01" title="Colour" note="Orange is the brand and the primary action. Ink is for focus surfaces (proof of progress, the rep's mission, calls). Status colours mean what they say: ok is certified or correct, warn is waiting or developing, danger is overdue, failed or non-compliant.">
+        <Section n="01" title="Colour" note="Orange is the brand and the primary action. Ink is for focus surfaces (proof of progress, the rep's mission, calls). Status colours mean what they say: ok is checked in or correct, warn is waiting or developing, danger is overdue, failed or non-compliant.">
           <div className="flex flex-col gap-5">{GROUPS.map((g) => <div key={g.label} className="flex flex-col gap-2"><Label size="micro">{g.label}</Label><div className="flex flex-wrap gap-3">{g.names.map((n) => <Swatch key={n + g.label} name={n} />)}</div></div>)}</div>
         </Section>
 
@@ -107,13 +107,13 @@ export function DesignSystem() {
         <Section n="05" title="Patterns" note="Ported composites. TabNav for places, Segmented for one choice, DataTable for every table, Toast from the top, Modal for anything that blocks.">
           <TabNav ariaLabel="Demo" activeId={tab} onSelect={setTab} items={[{ id: "one", label: "Content" }, { id: "two", label: "Questions", badge: 50 }, { id: "three", label: "Review & versions" }]} className="self-start" />
           <Segmented aria-label="Demo segmented"><SegmentedButton active={seg === "a"} onClick={() => setSeg("a")}>Latest assessment</SegmentedButton><SegmentedButton active={seg === "b"} onClick={() => setSeg("b")}>Screening</SegmentedButton></Segmented>
-          <DataTable rows={[{ n: "Priya Shah", s: "Learning", v: 45 }, { n: "Alex Nguyen", s: "Certified", v: 88 }]} rowKey={(r) => r.n} columns={[{ key: "n", header: "Rep", cell: (r) => <strong className="text-ink">{r.n}</strong> }, { key: "s", header: "Stage", cell: (r) => r.s }, { key: "v", header: "Score", numeric: true, cell: (r) => r.v }]} />
+          <DataTable rows={[{ n: "Priya Shah", s: "Learning", v: 45 }, { n: "Alex Nguyen", s: "Checked in", v: 88 }]} rowKey={(r) => r.n} columns={[{ key: "n", header: "Rep", cell: (r) => <strong className="text-ink">{r.n}</strong> }, { key: "s", header: "Stage", cell: (r) => r.s }, { key: "v", header: "Score", numeric: true, cell: (r) => r.v }]} />
           <div className="flex gap-2"><Button variant="secondary" onClick={() => setModal(true)}>Open modal</Button><Button variant="secondary" onClick={() => showToast("Assigned to 142 people")}>Show toast</Button></div>
         </Section>
 
         <Section n="06" title="Academy patterns" note="New for Academy, built only from the primitives above.">
           <div className="grid gap-4 md:grid-cols-3">
-            <Card padded><Stat label="Certified" value="58%" sub="104 of 180" /></Card>
+            <Card padded><Stat label="Checked in" value="58%" sub="104 of 180" /></Card>
             <Card tone="ink" padded><Stat label="Lift" value="+27" unit="pts" tone="inverse" sub="54 → 81" /></Card>
             <Card padded title="Card" eyebrow="Eyebrow"><Text tone="muted">Every panel is a Card.</Text></Card>
           </div>

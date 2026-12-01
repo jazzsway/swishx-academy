@@ -375,7 +375,7 @@ export function ModuleDone({ c, mod, explore, optional, nextModule, onNext, earn
     <div className="flex min-h-full flex-1 flex-col items-center gap-5 px-6 pt-16 text-center">
       <div className={cn("success-pop grid size-20 place-items-center rounded-full text-white", explore ? "bg-ink" : "bg-brand shadow-brand-lift")}><Trophy className="size-9" aria-hidden="true" /></div>
       <Text as="h1" size="hero" weight="extrabold" tracking="tight">{explore ? "Lesson explored" : allDone ? "Path complete" : "Lesson done"}</Text>
-      <Text size="subhead" tone="muted">{mod.title}{explore ? " · not for credit. It's ticked off if you get certified later." : optional ? " · optional review" : ""}</Text>
+      <Text size="subhead" tone="muted">{mod.title}{explore ? " · not for credit. It's ticked off if you check in later." : optional ? " · optional review" : ""}</Text>
       {earned > 0 && <Link href="/rep/leaderboard" className="rounded-full bg-tint px-3 py-1 text-body font-bold text-brand-deep hover:underline">+{earned} points this month</Link>}
       {/* Where this leaves you in the training. */}
       {p && !explore && (() => { const pr = pathProgress(p, c); return pr.modules > 0 && (
@@ -390,7 +390,7 @@ export function ModuleDone({ c, mod, explore, optional, nextModule, onNext, earn
           <Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}`)}><AgentIcon className="size-4" aria-hidden="true" />On to the calls</Button>
         ) : allDone ? (
           linear
-            ? <Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}/attest`)}>Get your certificate<ArrowRight className="size-4" aria-hidden="true" /></Button>
+            ? <Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}/attest`)}>Complete check-in<ArrowRight className="size-4" aria-hidden="true" /></Button>
             : <Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}/assessment`)}><AgentIcon className="size-4" aria-hidden="true" />{p?.state === "needs_coaching" ? "Resubmit your roleplay" : "Take the final assessment"}</Button>
         ) : nextModule && !optional ? (
           <Button size="lg" fullWidth onClick={() => onNext(nextModule)}><span className="truncate">Next: {nextModule.title}</span><ArrowRight className="size-4 shrink-0" aria-hidden="true" /></Button>

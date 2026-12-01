@@ -46,9 +46,9 @@ export interface OrgSettings extends ScoringSettings {
 
 const DEFAULT_SETTINGS: OrgSettings = {
   practiceRetentionDays: 30,
-  recordingRetention: "Certification validity + 1 year",
+  recordingRetention: "Check-in validity + 1 year",
   consentText:
-    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your certification period plus one year. Rehearsal recordings are visible only to you and delete after 30 days. No voiceprint is created.",
+    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your check-in period plus one year. Rehearsal recordings are visible only to you and delete after 30 days. No voiceprint is created.",
 };
 
 type Seeded = ReturnType<typeof seed>;
@@ -172,7 +172,7 @@ export const nowIso = () => {
 export interface RolloutPlan { inProgress: "keep" | "restart"; completed: "keep" | "recertify"; recertifyDays: number }
 
 export const TRANSITION_LABEL: Record<Transition, string> = {
-  minor: "Progress carries over", restart_open: "Anyone not finished restarts", restart: "Everyone restarts", recertify: "Everyone recertifies",
+  minor: "Progress carries over", restart_open: "Anyone not finished restarts", restart: "Everyone restarts", recertify: "Everyone checks in again",
 };
 
 const dayStr = (iso: string) => iso.slice(0, 10);
@@ -248,6 +248,22 @@ function matches(u: User, r: AudienceRules) {
 export function audienceMatches(users: User[], r: AudienceRules) {
   return users.filter((u) => matches(u, r));
 }
+
+/** v51 copy change, applied to saved state: exact old phrases to their check-in wording. */
+const CHECK_IN_WORDS: [string, string][] = [
+  ["Certification validity + 1 year", "Check-in validity + 1 year"],
+  ["for your certification period plus one year", "for your check-in period plus one year"],
+  ["annual compliance recertification", "annual compliance re-check-in"],
+  ["Certificate expiring", "Check-in expiring"],
+  ["Retake it to stay certified.", "Retake it to stay checked in."],
+  ["You're certified on ", "You're checked in on "],
+  ["You're certified", "You're checked in"],
+  ["Your certificate is ready.", "You're checked in."],
+  ["Time to recertify", "Time to check in again"],
+  ["to stay certified.", "to stay checked in."],
+  ["Certified · ", "Checked in · "],
+  ["\"Recertify\"", "\"Check in again\""],
+];
 
 export const useApp = create<AppState>()(
   persist(
@@ -450,7 +466,7 @@ export const useApp = create<AppState>()(
               if (p.state === "not_started") return next;
               if (p.state === "certified") {
                 if (plan.completed === "keep") return next;
-                tell(p, "Recertify", `${course.title} has a new version. Practise and take its finals again by ${day(due)} to stay certified.`);
+                tell(p, "Check in again", `${course.title} has a new version. Practise and take its finals again by ${day(due)} to stay checked in.`);
                 return { ...next, ...reset, state: "not_started" as const, startedAt: undefined, dueAt: due, assignType: "required" as const };
               }
               if (plan.inProgress === "keep") { tell(p, "Practice updated", `${course.title} has a new version. Your progress carries over.`); return next; }
@@ -523,7 +539,7 @@ export const useApp = create<AppState>()(
           const restart = p.state === "certified";
           if (restart) p = { ...p, state: "learning", completedBlocks: [], attempts: [], verify: undefined, certifiedAt: undefined, dueAt: undefined };
           const dueAt = p.dueAt && p.dueAt < cmp.dueAt ? p.dueAt : cmp.dueAt;
-          if (dueAt !== p.dueAt) notes.push({ id: uid("n"), userId: p.userId, at: nowIso(), read: false, title: restart ? "Time to recertify" : "New due date", body: `${s.courses.find((c) => c.id === p.courseId)?.title} · due ${new Date(dueAt).toLocaleDateString("en-US", { day: "numeric", month: "short" })} · ${cmp.name}`, href: `/rep/course/${p.courseId}` });
+          if (dueAt !== p.dueAt) notes.push({ id: uid("n"), userId: p.userId, at: nowIso(), read: false, title: restart ? "Time to check in again" : "New due date", body: `${s.courses.find((c) => c.id === p.courseId)?.title} · due ${new Date(dueAt).toLocaleDateString("en-US", { day: "numeric", month: "short" })} · ${cmp.name}`, href: `/rep/course/${p.courseId}` });
           return { ...p, campaignId: id, dueAt, assignType: "required" as const };
         });
         set((st) => ({ progress, notifications: [...notes, ...st.notifications], campaigns: st.campaigns.map((x) => (x.id === id ? { ...x, status: "active" as const } : x)) }));
@@ -634,7 +650,7 @@ export const useApp = create<AppState>()(
                 : { ...x, attestedAt: at, attestName: name, state: "certified", certifiedAt: dayStr(at), certExpiresAt: addDays(at, course.settings.recertMonths * 30) },
           ),
         }));
-        if (!needsManager) get().earn(user.id, "certified", `Certified · ${course.title}`, { key: `cert-${progressId}` });
+        if (!needsManager) get().earn(user.id, "certified", `Checked in · ${course.title}`, { key: `cert-${progressId}` });
         if (needsManager && user.managerId) {
           get().notify({ userId: user.managerId, title: "Waiting for your sign-off", body: `${user.name} passed ${course.title}. Review the recorded call.`, href: `/manager/verify/${progressId}` });
         }
@@ -677,11 +693,11 @@ export const useApp = create<AppState>()(
             return { ...x, verify, coachingNotes: notes, state: "needs_coaching", path, completedBlocks: x.completedBlocks.filter((b) => !redo.has(b)) };
           }),
         }));
-        if (d.approve) get().earn(p.userId, "certified", `Certified · ${course.title}`, { key: `cert-${progressId}` });
+        if (d.approve) get().earn(p.userId, "certified", `Checked in · ${course.title}`, { key: `cert-${progressId}` });
         get().notify({
           userId: p.userId,
-          title: d.approve ? `You're certified on ${course.title}` : "Your manager left coaching notes",
-          body: d.approve ? "Your certificate is ready." : `Focus areas added to your path for ${course.title}.`,
+          title: d.approve ? `You're checked in on ${course.title}` : "Your manager left coaching notes",
+          body: d.approve ? "You're checked in." : `Focus areas added to your path for ${course.title}.`,
           href: d.approve ? "/rep/me" : `/rep/course/${course.id}`,
         });
       },
@@ -741,11 +757,11 @@ export const useApp = create<AppState>()(
     {
       name: "swishx-academy-v1",
       /* Bump when seed content changes shape; older demo state is replaced with a fresh seed. */
-      version: 50,
+      version: 51,
       /* From v29: keep everything a trainer made. To v33: give the field kit its objectives, the practice manager and assisted mode.
          To v35: the people in situations speak in their own voice: an opening written for the situation, a patient's own side-effect line, no "our product". */
       migrate: (persisted, from) => {
-        if (from < 29 || from > 49) return initial() as unknown as AppState;
+        if (from < 29 || from > 50) return initial() as unknown as AppState;
         let st = persisted as AppState;
         if (from <= 32) {
           const scenarios = [...st.scenarios.filter((x) => x.courseId !== FIELD_KIT_ID), FIELD_KIT_SCREENER, FIELD_KIT_SCENARIO, FIELD_KIT_MANAGER, FIELD_KIT_SAFETY];
@@ -854,6 +870,8 @@ export const useApp = create<AppState>()(
         }
         /* v50: the demo practices get their tags (drug, or the topic); tags a trainer already set are kept. */
         if (from <= 49) st = { ...st, courses: st.courses.map((c) => (DEMO_TAGS[c.id] && !c.tags?.length ? { ...c, tags: DEMO_TAGS[c.id] } : c)) };
+        /* v51: no more certificates; saved notifications, campaign names and settings say check-in. */
+        if (from <= 50) st = JSON.parse(CHECK_IN_WORDS.reduce((j, [a, b]) => j.split(a).join(b), JSON.stringify(st))) as AppState;
         return { ...st, scenarios: st.scenarios.map((sc) => ownVoice(sc, st.courses)) };
       },
       storage: createJSONStorage(() => localStorage),

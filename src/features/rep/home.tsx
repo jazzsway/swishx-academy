@@ -198,7 +198,7 @@ function stageOf(st: NextStep): { icon: LucideIcon; label: string } {
     return { icon: BookOpen, label: pr.modules ? `Lesson ${Math.min(pr.modulesDone + 1, pr.modules)} of ${pr.modules}` : "Lessons" };
   }
   if (st.href.includes("/assessment")) return { icon: ClipboardCheck, label: "Final assessment" };
-  if (st.href.includes("/attest")) return { icon: Award, label: "Certificate" };
+  if (st.href.includes("/attest")) return { icon: Award, label: "Check-in" };
   return { icon: Mic, label: "Practice call" };
 }
 
@@ -232,7 +232,7 @@ function journeyOf(p: Progress, c: Course): JourneyStep[] {
     if (pr.modules > 0) raw.push({ label: "Lessons", done: pr.modulesDone >= pr.modules, sub: `${pr.modulesDone}/${pr.modules}` });
     raw.push({ label: "Final", done: p.attempts.some((a) => a.passed) });
   }
-  raw.push({ label: "Certified", done: p.state === "certified" });
+  raw.push({ label: "Checked in", done: p.state === "certified" });
   const now = raw.findIndex((x) => !x.done);
   return raw.map((x, i) => ({ label: x.label, sub: x.sub, state: x.done ? "done" : i === now ? "now" : "todo" }));
 }
@@ -249,7 +249,7 @@ function visualOf(st: NextStep): Visual {
   }
   if (st.href.includes("/practice/call")) { const sc = allScenarios().find((x) => x.id === st.href.match(/scenario=([^&]+)/)?.[1]); return { kind: "call", who: "Practice call", sub: `${st.minutes ?? 4} min · not graded`, role: sc?.character ?? "doctor", name: sc?.persona.name.replace(/,.*$/, "") }; }
   if (st.href.includes("/learn")) return { kind: "lesson", who: stageOf(st).label, sub: st.minutes ? `${st.minutes} min left` : "Your team's material" };
-  if (st.href.includes("/attest")) return { kind: "cert", who: "Every objective passed", sub: "Your certificate is ready" };
+  if (st.href.includes("/attest")) return { kind: "cert", who: "Every objective passed", sub: "Ready to check in" };
   return { kind: "call", who: "Practice call", sub: "not graded", role: "doctor" };
 }
 

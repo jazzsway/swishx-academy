@@ -57,7 +57,7 @@ export function DirectOverview() {
     ...(lessons.length && !optional ? [materials] : []),
     { key: "calls", icon: Mic, label: "Assessments", on: obs.length > 0, main: `${plural(obs.length, "objective")} · one call each`, sub: `Pass ${st.passRoleplay}% · ${st.attempts === 1 ? "1 try" : `${st.attempts} tries`}` },
     ...(lessons.length && optional ? [materials] : []),
-    { key: "cert", icon: Award, label: "Certified", on: true, main: `Recertify every ${st.recertMonths} months`, sub: "" },
+    { key: "cert", icon: Award, label: "Checked in", on: true, main: `Check in again every ${st.recertMonths} months`, sub: "" },
   ];
 
   return (
@@ -85,7 +85,7 @@ export function DirectOverview() {
           {[
             { label: "Assigned", value: mine.length, sub: "reps" },
             { label: "In progress", value: started, sub: `${mine.length - started - certified} not started` },
-            { label: "Certified", value: certified, sub: `${Math.round((certified / mine.length) * 100)}% of assigned`, tone: "text-ok" },
+            { label: "Checked in", value: certified, sub: `${Math.round((certified / mine.length) * 100)}% of assigned`, tone: "text-ok" },
             { label: "Overdue", value: overdue, sub: overdue ? "past the due date" : "nobody late", tone: overdue ? "text-danger" : undefined },
           ].map((x) => (
             <div key={x.label} className="flex flex-col gap-0.5 bg-card px-4 py-3.5 transition-colors group-hover:bg-canvas">
@@ -217,7 +217,7 @@ export function DirectOverview() {
                 <span className="min-w-0 flex-1 text-body text-ink-2">
                   {v.state === "published" ? `Live since ${day(v.publishedAt!)}` : v.publishedAt ? `Live from ${day(v.publishedAt)}` : "Not published yet"}
                 </span>
-                {on.length > 0 && <span className="text-caption font-semibold tabular-nums text-ink-3">{plural(on.length, "rep")} · {on.filter((p) => p.state === "certified").length} certified</span>}
+                {on.length > 0 && <span className="text-caption font-semibold tabular-nums text-ink-3">{plural(on.length, "rep")} · {on.filter((p) => p.state === "certified").length} checked in</span>}
               </li>
             );
           })}

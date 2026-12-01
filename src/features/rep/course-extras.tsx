@@ -253,7 +253,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
     ...(screens && screen.length > 0 ? [{ t: "Screening", done: screened }] : []),
     ...(!practiceOnly && !optionalMaterial && needed.length > 0 ? [{ t: "Materials", done: filesDone }] : []),
     ...(plan.objectives.length > 0 ? [{ t: "Practise", done }] : []),
-    { t: "Certified", done: certified },
+    { t: "Checked in", done: certified },
   ];
   const at = stages.findIndex((x) => !x.done);
   /* The level map: every step a node; objectives fill with practice coverage until their final is passed. */
@@ -264,7 +264,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
     ...(screens && screen.length > 0 ? [{ key: "screen", kind: "screen" as const, done: screened, pct: screened ? 100 : 0, label: screened ? `Screening done, ${baselineWord(view, p.screening!.overall).toLowerCase()}` : "Screening call" }] : []),
     ...(!practiceOnly && !optionalMaterial && needed.length > 0 ? [{ key: "files", kind: "files" as const, done: filesDone, pct: needed.length ? Math.round((lessonsDone / needed.length) * 100) : 0, label: `Materials, ${lessonsDone} of ${needed.length}` }] : []),
     ...plan.objectives.map((o, k) => ({ key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, done: o.state === "passed", pct: obCov[k], label: `Objective ${k + 1}: ${o.state === "passed" ? "passed" : `${obCov[k]}% covered`}` })),
-    { key: "cert", kind: "cert" as const, done: certified, pct: certified ? 100 : 0, label: certified ? "Certified" : "Certificate" },
+    { key: "cert", kind: "cert" as const, done: certified, pct: certified ? 100 : 0, label: certified ? "Checked in" : "Check-in" },
   ];
   const cur = nodes.findIndex((x) => !x.done);
   /* Overall: each node counts the same; an objective's practice gets it halfway, its final the rest. */
@@ -336,7 +336,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
           {screened && <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-micro font-bold">{baselineWord(view, p.screening!.overall)}</span>}
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-micro font-extrabold tabular-nums text-sage"><Zap className="size-3 fill-current" aria-hidden="true" />{overall}%</span>
         </div>
-        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're certified" : at === stages.length - 1 && done ? "Get your certificate" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practise" ? "Practise each objective" : "Get certified"}</span>
+        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're checked in" : at === stages.length - 1 && done ? "Complete check-in" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practise" ? "Practise each objective" : "Check in"}</span>
         <div className="relative flex items-center gap-1.5" role="img" aria-label={nodes.map((x) => x.label).join(". ")}>
           {nodes.filter((x) => x.kind === "screen" || x.kind === "files").map((x) => (
             <span key={x.key} className={cn("grid size-6 shrink-0 place-items-center rounded-full", x.done ? "bg-white text-sage" : nodes[cur] === x ? "now-glow bg-white/30" : "bg-white/20")}>
@@ -446,10 +446,10 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
           </Stage>
         )}
 
-        <Stage n={++n} title="Certified" last done={certified} current={done && !certified} locked={!done && !certified}
+        <Stage n={++n} title="Checked in" last done={certified} current={done && !certified} locked={!done && !certified}
           status={certified ? <Pill_ tone="ok">Done</Pill_> : done ? <Pill_ tone="brand">Ready</Pill_> : undefined}>
-          {(certified || done) && <Text size="caption" tone="subtle" className="-mt-1">{certified ? "It's on your record." : "Every objective passed. Your certificate is ready."}</Text>}
-          {done && !certified && <Link href={`${base}/attest`} className="flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-cta px-5 text-body font-bold text-white"><Award className="size-4" aria-hidden="true" />Get your certificate</Link>}
+          {(certified || done) && <Text size="caption" tone="subtle" className="-mt-1">{certified ? "It's on your record." : "Every objective passed. You're ready to check in."}</Text>}
+          {done && !certified && <Link href={`${base}/attest`} className="flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-cta px-5 text-body font-bold text-white"><Award className="size-4" aria-hidden="true" />Complete check-in</Link>}
         </Stage>
       </ol>
       </>}

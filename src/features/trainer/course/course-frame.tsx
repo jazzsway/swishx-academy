@@ -378,7 +378,7 @@ function JourneyStrip({ course, editable }: { course: Course; editable: boolean 
     { key: "practice", label: "Practice calls", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
       set: (v) => finalSc && saveScenario(finalSc, { practice: v, final: true }) },
     { key: "final", label: "Final assessment", sub: finalSc ? `${finalSc.persona.name} · pass ${st.passRoleplay} · ${st.attempts} attempts` : "Add a final-assessment actor", on: !!finalSc, can: false, fixed: true },
-    { key: "cert", label: "Certificate", sub: st.completion.attestation ? "Signed attestation" : "On completion", on: true, can: false, fixed: true },
+    { key: "cert", label: "Check-in", sub: st.completion.attestation ? "Signed attestation" : "On completion", on: true, can: false, fixed: true },
   ];
   return (
     <section aria-label="Rep journey" className="mt-3 rounded-panel border border-hair bg-card p-2.5">

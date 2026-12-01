@@ -37,7 +37,7 @@ function journey(p: Progress, c: Course, blockedBy: Course[], mode: ScoringMode)
     if (c.settings.screening) {
       steps.push(p.screening
         ? { label: "Screening", state: "done", detail: `${fmtDate(p.screening.at, true)}${shown(mode, p.screening.overall)}` }
-        : blockedBy.length ? { label: "Screening", state: "locked", detail: `Locked until ${blockedBy.map((b) => b.title).join(", ")} is certified` }
+        : blockedBy.length ? { label: "Screening", state: "locked", detail: `Locked until ${blockedBy.map((b) => b.title).join(", ")} is checked in` }
         : { label: "Screening", state: p.state === "screening" || p.state === "not_started" ? "current" : "todo", detail: p.state === "screening" ? "Started, not finished" : "Not taken yet" });
     }
     steps.push({ label: p.path?.kind === "remediation" ? "Retake path" : "Learning path", state: learnDone ? "done" : ["learning", "remediation", "needs_coaching"].includes(p.state) ? "current" : "todo",
@@ -52,7 +52,7 @@ function journey(p: Progress, c: Course, blockedBy: Course[], mode: ScoringMode)
     steps.push({ label: "Lessons", state: learnDone ? "done" : p.state === "not_started" ? "todo" : "current", detail: `${pr.done} of ${pr.total} blocks` });
     steps.push({ label: "Attestation", state: p.attestedAt ? "done" : learnDone ? "current" : "todo", detail: p.attestedAt ? fmtDate(p.attestedAt, true) : undefined });
   }
-  steps.push({ label: "Certified", state: p.certifiedAt ? "done" : "todo", detail: p.certifiedAt ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : undefined });
+  steps.push({ label: "Checked in", state: p.certifiedAt ? "done" : "todo", detail: p.certifiedAt ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : undefined });
   return steps;
 }
 

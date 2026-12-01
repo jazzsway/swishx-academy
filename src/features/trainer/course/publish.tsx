@@ -51,8 +51,8 @@ export function PublishAndVersions() {
               <div className="flex flex-col gap-2 border-t border-hair pt-4">
                 <Text size="body-lg" weight="semibold">What happens to reps on v{lv.version}?</Text>
                 {([
-                  ["minor", "Keep their progress", "Progress carries over for unchanged blocks. Certifications stay valid."],
-                  ["recertify", "Recertify everyone", "Certified reps take it again, due in 14 days. Use it when what reps must say has changed."],
+                  ["minor", "Keep their progress", "Progress carries over for unchanged blocks. Check-ins stay valid."],
+                  ["recertify", "Everyone checks in again", "Checked-in reps take it again, due in 14 days. Use it when what reps must say has changed."],
                   ["restart", "Start over", "Progress resets for everyone. Use it for a major restructure."],
                 ] as const).map(([k, t, d]) => (
                   <label key={k} className={cn("squircle flex cursor-pointer items-start gap-3 rounded-panel border p-3.5", transition === k ? "border-brand bg-tint" : "border-hair hover:bg-subtle")}>
@@ -73,7 +73,7 @@ export function PublishAndVersions() {
           <Card title={`v${cur.version} is live`} actions={<Button variant="danger" size="sm" onClick={() => setWithdrawOpen(true)}>Withdraw</Button>}>
             <KeyValue items={[
               { k: "Published", v: fmtDate(cur.publishedAt, true) },
-              { k: "Reps certified on it", v: certifiedOn(cur.version) },
+              { k: "Reps checked in on it", v: certifiedOn(cur.version) },
             ]} />
             <Text size="body" tone="subtle">To change it, use Edit as v{cur.version + 1}. v{cur.version} stays live until you publish the new version.</Text>
           </Card>
@@ -82,7 +82,7 @@ export function PublishAndVersions() {
         <Card title="Version history">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-body">
-              <thead><tr className="text-left text-caption text-ink-3"><th className="py-2 font-semibold">Version</th><th className="font-semibold">State</th><th className="font-semibold">Published</th><th className="font-semibold">Certified</th><th /></tr></thead>
+              <thead><tr className="text-left text-caption text-ink-3"><th className="py-2 font-semibold">Version</th><th className="font-semibold">State</th><th className="font-semibold">Published</th><th className="font-semibold">Checked in</th><th /></tr></thead>
               <tbody>
                 {[...course.versions].reverse().map((v) => (
                   <tr key={v.version} className="border-t border-hair">
@@ -122,11 +122,11 @@ export function PublishAndVersions() {
         </>}>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <div className="success-pop grid size-14 place-items-center rounded-full bg-ok-bg text-ok"><CircleCheck className="size-7" aria-hidden="true" /></div>
-          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone certified on the old version must recertify on this one. They're back on their list, due in 14 days." : "Reps assigned to this practice now see the new version."}</Text>
+          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone checked in on the old version must check in again on this one. They're back on their list, due in 14 days." : "Reps assigned to this practice now see the new version."}</Text>
         </div>
       </Modal>
 
-      <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title={`Withdraw v${cur.version}?`} description="It leaves every rep's path immediately. Certifications keep their history." size="sm"
+      <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title={`Withdraw v${cur.version}?`} description="It leaves every rep's path immediately. Check-ins keep their history." size="sm"
         footer={<><Button variant="secondary" onClick={() => setWithdrawOpen(false)}>Cancel</Button><Button variant="danger" onClick={() => { app.withdraw(course.id, withdrawReason); setWithdrawOpen(false); showToast("Withdrawn"); }}>Withdraw</Button></>}>
         <div className="flex flex-wrap gap-2">{["Content change", "Error", "Other"].map((r) => <Chip key={r} size="lg" selected={withdrawReason === r} onClick={() => setWithdrawReason(r)}>{r}</Chip>)}</div>
       </Modal>

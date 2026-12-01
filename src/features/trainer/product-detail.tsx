@@ -112,7 +112,7 @@ export function ProductDetail() {
           <div className="flex items-center gap-5">
             <Stat value={courses.length} label="Practices" />
             <Stat value={claims.length ? `${taughtCount}/${claims.length}` : "—"} label="Scientific claims taught" />
-            <Stat value={ps.length ? `${pct(k.certified, k.total)}%` : "—"} label="Reps certified" />
+            <Stat value={ps.length ? `${pct(k.certified, k.total)}%` : "—"} label="Reps checked in" />
           </div>
         </div>
       </DetailHeader>
@@ -152,7 +152,7 @@ export function ProductDetail() {
               {ps.length ? (
                 <>
                   <div className="flex items-baseline gap-2"><Text size="hero" weight="extrabold" tabular>{pct(k.certified, k.total)}%</Text><Text size="body" tone="subtle">certified · {k.certified} of {k.total}</Text></div>
-                  <Meter value={pct(k.certified, k.total)} height={6} tone="ok" label="Certified" />
+                  <Meter value={pct(k.certified, k.total)} height={6} tone="ok" label="Checked in" />
                   {k.overdue > 0 && <Text size="caption" weight="semibold" tone="danger">{k.overdue} overdue</Text>}
                   {weakest.length > 0 && (
                     <div className="flex flex-col gap-1.5 border-t border-hair pt-3">
@@ -259,8 +259,8 @@ export function ProductDetail() {
                     <span className="flex w-[200px] shrink-0 flex-col gap-1">
                       {ck.total ? (
                         <>
-                          <span className="flex justify-between text-caption text-ink-3"><span>{ck.certified} of {ck.total} certified</span><strong className="text-ink tabular-nums">{ready}%</strong></span>
-                          <Meter value={ready} height={6} tone={ready >= 80 ? "ok" : "brand"} label={`${ready}% certified`} />
+                          <span className="flex justify-between text-caption text-ink-3"><span>{ck.certified} of {ck.total} checked in</span><strong className="text-ink tabular-nums">{ready}%</strong></span>
+                          <Meter value={ready} height={6} tone={ready >= 80 ? "ok" : "brand"} label={`${ready}% checked in`} />
                           {ck.overdue > 0 && <span className="text-caption font-semibold text-danger">{ck.overdue} overdue</span>}
                         </>
                       ) : <Text size="caption" tone="subtle">Not assigned yet</Text>}

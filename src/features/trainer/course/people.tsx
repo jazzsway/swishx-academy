@@ -21,7 +21,7 @@ import { BandChip } from "@/components/patterns/academy";
 type Status = "scheduled" | "not_started" | "in_progress" | "overdue" | "certified";
 const STATUS: Record<Status, { label: string; tone: "default" | "brand" | "danger" | "ok" | "warn" }> = {
   scheduled: { label: "Scheduled", tone: "default" }, not_started: { label: "Not started", tone: "warn" },
-  in_progress: { label: "In progress", tone: "brand" }, overdue: { label: "Overdue", tone: "danger" }, certified: { label: "Certified", tone: "ok" },
+  in_progress: { label: "In progress", tone: "brand" }, overdue: { label: "Overdue", tone: "danger" }, certified: { label: "Checked in", tone: "ok" },
 };
 
 /** One person's standing on this course, in the words a trainer uses. */
@@ -61,7 +61,7 @@ export function CoursePeople() {
     { label: "Assigned", n: ps.length },
     { label: "Started", n: started },
     { label: personalised ? "Took the final assessment" : "Finished and signed", n: tested },
-    { label: "Certified", n: counts.certified },
+    { label: "Checked in", n: counts.certified },
   ];
 
   /* Every time the course was handed out: same day, same type, same start = one assignment. Due dates can differ per person. */
@@ -93,12 +93,12 @@ export function CoursePeople() {
     <div className="flex flex-col gap-5">
       <ScoringModeNote />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card title="From assigned to certified" eyebrow={`${ps.length} people · ${pct(counts.certified, ps.length)}% certified`}>
+        <Card title="From assigned to checked in" eyebrow={`${ps.length} people · ${pct(counts.certified, ps.length)}% checked in`}>
           <div className="flex flex-col gap-3">
             {funnel.map((f) => (
               <div key={f.label} className="flex flex-col gap-1.5">
                 <div className="flex justify-between gap-3 text-body"><span>{f.label}</span><span className="tabular-nums"><strong>{f.n}</strong> <span className="text-ink-3">· {pct(f.n, ps.length)}%</span></span></div>
-                <Meter value={pct(f.n, ps.length)} tone={f.label === "Certified" ? "ok" : "brand"} label={`${f.label} ${pct(f.n, ps.length)}%`} />
+                <Meter value={pct(f.n, ps.length)} tone={f.label === "Checked in" ? "ok" : "brand"} label={`${f.label} ${pct(f.n, ps.length)}%`} />
               </div>
             ))}
           </div>
@@ -137,7 +137,7 @@ export function CoursePeople() {
                   </Text>
                 </span>
                 <span className="flex w-full items-center gap-2.5 sm:w-56">
-                  <Meter value={pct(done, b.length)} tone="ok" label={`${pct(done, b.length)}% certified`} />
+                  <Meter value={pct(done, b.length)} tone="ok" label={`${pct(done, b.length)}% checked in`} />
                   <Text size="caption" tone="subtle" tabular className="w-24 shrink-0 text-right">{done} of {b.length} certified</Text>
                 </span>
               </li>
@@ -169,7 +169,7 @@ export function CoursePeople() {
             { key: "assigned", header: "Assigned", secondary: true, cell: (p) => fmtDate(p.assignedAt) },
             { key: "due", header: "Due", cell: (p) => <span className={cn(isOverdue(p) && "font-semibold text-danger")}>{opensLater(p) ? `Opens ${fmtDate(p.startsAt)}` : p.dueAt ? fmtDate(p.dueAt) : "—"}</span> },
             { key: "score", header: mode === "coverage" ? "Coverage" : mode === "band" ? "Band" : "Score", numeric: mode !== "band", cell: (p) => <TrainerScore mode={mode} score={score(p)} coverage={coverageFor(p, course)} /> },
-            { key: "cert", header: "Certified", secondary: true, cell: (p) => (p.certifiedAt ? fmtDate(p.certifiedAt) : "—") },
+            { key: "cert", header: "Checked in", secondary: true, cell: (p) => (p.certifiedAt ? fmtDate(p.certifiedAt) : "—") },
           ]}
         />
         {rows.length > 200 && <Text size="caption" tone="subtle">Showing 200 of {rows.length}. Search or filter to narrow it.</Text>}

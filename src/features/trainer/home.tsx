@@ -72,7 +72,7 @@ export function TrainerHome() {
     if (!u) return [];
     const c = courseOf(p);
     const e: { at: string; who: typeof u; text: string; tone: "ok" | "danger" | "brand" | "faint" }[] = [];
-    if (p.certifiedAt && p.certifiedAt >= since) e.push({ at: p.certifiedAt, who: u, text: `got certified on ${c.title}`, tone: "ok" });
+    if (p.certifiedAt && p.certifiedAt >= since) e.push({ at: p.certifiedAt, who: u, text: `checked in on ${c.title}`, tone: "ok" });
     p.attempts.filter((a) => a.at >= since && !a.passed).forEach((a) => e.push({ at: a.at, who: u, text: `didn't pass ${c.title} (${a.overall}%)`, tone: "danger" }));
     if (p.assignType === "self" && p.assignedAt >= since) e.push({ at: p.assignedAt, who: u, text: `picked ${c.title} from the Library`, tone: "brand" });
     if (p.screening && p.screening.at >= since) e.push({ at: p.screening.at, who: u, text: `took the ${c.title} screening (${p.screening.overall}%)`, tone: "faint" });
@@ -83,7 +83,7 @@ export function TrainerHome() {
   const summary = [
     actions.length ? `${actions.length} thing${actions.length === 1 ? "" : "s"} need you` : "Nothing needs you right now",
     atRisk.length ? `${atRisk.map((r) => r.name).slice(0, 2).join(" and ")} ${atRisk.length === 1 ? "is" : "are"} behind or at risk` : deadlines.length ? "every deadline is on track" : "",
-    certifiedThisWeek ? `${certifiedThisWeek} certified this week` : "",
+    certifiedThisWeek ? `${certifiedThisWeek} checked in this week` : "",
   ].filter(Boolean).join(" · ");
 
   return (

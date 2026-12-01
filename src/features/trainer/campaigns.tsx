@@ -20,9 +20,9 @@ import { AudienceBuilder, EMPTY_RULES } from "./audience";
 
 const TYPE_META: Record<Campaign["type"], { label: string; icon: typeof Rocket }> = {
   launch: { label: "Launch readiness", icon: Rocket },
-  label_update: { label: "Label update recertification", icon: RefreshCcw },
+  label_update: { label: "Label update re-check-in", icon: RefreshCcw },
   onboarding: { label: "New-hire onboarding", icon: UserPlus },
-  annual: { label: "Annual recertification", icon: CalendarClock },
+  annual: { label: "Annual re-check-in", icon: CalendarClock },
 };
 
 function useCampaignProgress(c: Campaign) {
@@ -38,7 +38,7 @@ export function CampaignList() {
   const campaigns = useApp((s) => s.campaigns);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Campaigns" description="Time-boxed programs for launches, label updates, onboarding and recertification."
+      <PageHeading title="Campaigns" description="Time-boxed programs for launches, label updates, onboarding and re-check-ins."
         actions={<Button size="lg" onClick={() => router.push("/trainer/campaigns/new")}><Plus className="size-4" aria-hidden="true" />New campaign</Button>} />
       <div className="grid gap-4 lg:grid-cols-2">
         {campaigns.map((c) => <CampaignCard key={c.id} c={c} />)}
@@ -62,7 +62,7 @@ function CampaignCard({ c }: { c: Campaign }) {
       {c.status === "scheduled" ? <Text tone="subtle">Starts {fmtDate(c.startAt, true)}.</Text> : (
         <>
           <div className="flex items-end justify-between"><Text size="hero" weight="extrabold" tabular>{ready}%</Text><Text size="body" tone="subtle">target {c.target}% · {ct.total} people</Text></div>
-          <Meter value={ready} tone={ready >= c.target ? "ok" : "brand"} label={`${ready}% certified`} />
+          <Meter value={ready} tone={ready >= c.target ? "ok" : "brand"} label={`${ready}% checked in`} />
           <Text size="body" tone={ct.overdue ? "danger" : "subtle"}>{ct.overdue ? `${ct.overdue} overdue` : "Nobody overdue"} · due in {daysFromToday(c.dueAt)} days</Text>
         </>
       )}
@@ -122,7 +122,7 @@ export function CampaignDetail() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[["Certified", ct.certified, "ok"], ["In progress", ct.in_progress, "brand"], ["Not started", ct.not_started, "faint"], ["Overdue", ct.overdue, "danger"]].map(([k, v, t]) => (
+            {[["Checked in", ct.certified, "ok"], ["In progress", ct.in_progress, "brand"], ["Not started", ct.not_started, "faint"], ["Overdue", ct.overdue, "danger"]].map(([k, v, t]) => (
               <div key={k as string} className="squircle flex flex-col rounded-panel bg-subtle px-4 py-3">
                 <Text size="caption" tone="subtle">{k}</Text>
                 <Text size="display" weight="extrabold" tone={t === "danger" ? "danger" : t === "ok" ? "ok" : "default"} tabular>{v}</Text>
@@ -145,7 +145,7 @@ export function CampaignDetail() {
           rowKey={(r) => r.d.id}
           columns={[
             { key: "d", header: "District", cell: (r) => <div className="flex flex-col"><Text size="body-lg" weight="semibold">{r.d.name}</Text><Text size="caption" tone="subtle">{r.mgr?.name}</Text></div> },
-            { key: "bar", header: "Certified", cell: (r) => <div className="flex min-w-[160px] items-center gap-3"><Meter value={r.v} tone={r.v >= c.target ? "ok" : r.v < 50 ? "brand" : "brand-2"} label={`${r.d.name} ${r.v}%`} /><span className="w-10 text-right font-bold tabular-nums text-ink">{r.v}%</span></div> },
+            { key: "bar", header: "Checked in", cell: (r) => <div className="flex min-w-[160px] items-center gap-3"><Meter value={r.v} tone={r.v >= c.target ? "ok" : r.v < 50 ? "brand" : "brand-2"} label={`${r.d.name} ${r.v}%`} /><span className="w-10 text-right font-bold tabular-nums text-ink">{r.v}%</span></div> },
             { key: "ip", header: "In progress", numeric: true, cell: (r) => r.ct.in_progress },
             { key: "ns", header: "Not started", numeric: true, secondary: true, cell: (r) => r.ct.not_started },
             { key: "od", header: "Overdue", numeric: true, cell: (r) => <span className={r.ct.overdue ? "font-bold text-danger" : undefined}>{r.ct.overdue}</span> },
@@ -183,7 +183,7 @@ export function NewCampaign() {
   const presetType = (search.get("type") as Campaign["type"]) ?? "launch";
   const presetCourseObj = s.courses.find((c) => c.id === presetCourse);
   const [type, setType] = useState<Campaign["type"]>(presetType);
-  const [name, setName] = useState(presetCourseObj ? `${presetCourseObj.title} · recertification` : "");
+  const [name, setName] = useState(presetCourseObj ? `${presetCourseObj.title} · re-check-in` : "");
   const [courseIds, setCourseIds] = useState<string[]>(presetCourse ? [presetCourse] : []);
   const [rules, setRules] = useState<AudienceRules>({ ...EMPTY_RULES, divisionIds: presetCourseObj?.productId === "p-cardexa" ? ["div-cm"] : [] });
   const [startAt, setStartAt] = useState(TODAY.toISOString().slice(0, 10));
@@ -195,7 +195,7 @@ export function NewCampaign() {
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6">
       <Link href="/trainer/campaigns" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Campaigns</Link>
-      <PageHeading title="New campaign" description={type === "label_update" ? "Everyone certified on the old version recertifies on the new one by the due date." : "Group practices, an audience and a deadline, and track readiness against a target."} />
+      <PageHeading title="New campaign" description={type === "label_update" ? "Everyone checked in on the old version checks in again on the new one by the due date." : "Group practices, an audience and a deadline, and track readiness against a target."} />
       <Card title="What">
         <div className="grid gap-2 sm:grid-cols-2">
           {(Object.keys(TYPE_META) as Campaign["type"][]).map((t) => {
@@ -219,7 +219,7 @@ export function NewCampaign() {
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Starts" type="date" value={startAt} onChange={(e) => setStartAt(e.target.value)} hint={startsLater ? "Practices are assigned on this date." : "Practices are assigned as soon as you start."} />
           <Field label="Due" type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-          <Field label="Target certified %" type="number" value={target} onChange={(e) => setTarget(Number(e.target.value))} />
+          <Field label="Target checked in %" type="number" value={target} onChange={(e) => setTarget(Number(e.target.value))} />
         </div>
       </Card>
       <div className="flex justify-end gap-2">

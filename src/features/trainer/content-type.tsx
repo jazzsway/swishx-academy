@@ -25,7 +25,7 @@ const LONG_SAMPLES = [
 
 const LONG_HAS = [
   { icon: CirclePlay, label: "Videos" }, { icon: FileText, label: "PDFs" }, { icon: Presentation, label: "Decks" },
-  { icon: ListChecks, label: "Checks" }, { icon: Phone, label: "AI call" }, { icon: Award, label: "Certificate" },
+  { icon: ListChecks, label: "Checks" }, { icon: Phone, label: "AI call" },
 ];
 
 /** Long or short form, each with what's in it and samples to open. */
@@ -187,7 +187,7 @@ export function SamplePreview({ form, at, template, title, onClose }: { form: Fo
                 <Text size="title" weight="bold">{LONG_SAMPLES[tab].block.title}</Text>
               </div>
               <BlockView key={tab} block={LONG_SAMPLES[tab].block} sourceIds={["src-lum-pi", "src-lum-va", "src-lum-p3", "src-lum-obj", "src-lum-payer", "src-ad-guide"]} interactive />
-              <Text size="caption" tone="subtle" className="border-t border-hair pt-3">After the material: a lesson check, then a final assessment and an AI roleplay call for certification.</Text>
+              <Text size="caption" tone="subtle" className="border-t border-hair pt-3">After the material: a lesson check, then a final assessment and an AI roleplay call to check in.</Text>
             </div>
           </>
         )}

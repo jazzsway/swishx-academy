@@ -180,7 +180,7 @@ export function DirectSetup() {
                       onSet={(v) => setFiles(files.map((x) => (x.id === f.id ? { ...x, visible: v } : x)))} onRemove={() => setFiles(files.filter((x) => x.id !== f.id))} />)}
                   </ul>
                   {seen === 0
-                    ? <Text size="caption" tone="subtle"><strong className="text-ink-2">Calls only.</strong> Reps see no material: {items.length === 1 ? "this file builds" : "these files build"} the calls, and the practice is a screening call, the scored calls and the certificate.</Text>
+                    ? <Text size="caption" tone="subtle"><strong className="text-ink-2">Calls only.</strong> Reps see no material: {items.length === 1 ? "this file builds" : "these files build"} the calls, and the practice is a screening call, the scored calls and the check-in.</Text>
                     : <Text size="caption" tone="subtle">Reps see {seen} as lessons, in this order. {items.length - seen ? `${items.length - seen} ${items.length - seen === 1 ? "is" : "are"} context only: SwishX reads ${items.length - seen === 1 ? "it" : "them"} to write the objectives and calls; reps don't see ${items.length - seen === 1 ? "it" : "them"}.` : ""}</Text>}
                 </>
               )}

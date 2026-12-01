@@ -180,7 +180,7 @@ export function StepperRail({ course }: { course: Course }) {
     1: `${files} file${files === 1 ? "" : "s"}`,
     2: `${obs} objective${obs === 1 ? "" : "s"}`,
     3: `${scs.length} situation${scs.length === 1 ? "" : "s"}`,
-    4: `Screening ${course.settings.screening ? "on" : "off"} · recertify ${course.settings.recertMonths} mo`,
+    4: `Screening ${course.settings.screening ? "on" : "off"} · check in again every ${course.settings.recertMonths} mo`,
     5: "Nothing is saved",
     6: lv ? `v${lv.version} live` : "Not published yet",
   };

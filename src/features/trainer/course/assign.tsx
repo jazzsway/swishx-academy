@@ -187,14 +187,14 @@ function DirectAssign() {
   const lines = [
     { label: "Materials", value: noMaterial(course) ? `None for reps${info ? ` · ${info} file${info === 1 ? "" : "s"} build the calls` : ""}` : `${course.modules.length} file${course.modules.length === 1 ? "" : "s"} reps see, ${st.materialOptional ? "optional" : "mandatory"}${info ? ` · ${info} context only` : ""}`, href: `${base}/settings` },
     { label: "Objectives", value: `${obs.length} objective${obs.length === 1 ? "" : "s"} · ${scs.length} situation${scs.length === 1 ? "" : "s"}`, href: `${base}/situations` },
-    { label: "Rules", value: `Screening ${st.screening ? "on" : "off"} · recertify every ${st.recertMonths} months${st.finalNoHints === false ? " · hints on" : ""}`, href: `${base}/settings` },
+    { label: "Rules", value: `Screening ${st.screening ? "on" : "off"} · check in again every ${st.recertMonths} months${st.finalNoHints === false ? " · hints on" : ""}`, href: `${base}/settings` },
   ];
 
   /* Assigning is for a live version; publishing is for a draft. */
   const assigning = !draft;
   /* The plan, in a few words, for the bar and the toast; and its history label. */
   const planText = [n("in_progress") && (plan.inProgress === "keep" ? `${ppl(n("in_progress"))} carry on` : `${ppl(n("in_progress"))} start over`),
-    n("done") && (plan.completed === "keep" ? `${ppl(n("done"))} stay certified` : `${ppl(n("done"))} recertify in ${plan.recertifyDays} days`)].filter(Boolean).join(", ") || "everyone moves across";
+    n("done") && (plan.completed === "keep" ? `${ppl(n("done"))} stay checked in` : `${ppl(n("done"))} check in again in ${plan.recertifyDays} days`)].filter(Boolean).join(", ") || "everyone moves across";
   const transition = plan.inProgress === "restart" ? "restart_open" : plan.completed === "recertify" ? "recertify" : "minor";
 
   function go() {
@@ -285,13 +285,13 @@ function DirectAssign() {
                   </Line>
                 )}
                 {n("done") > 0 && (
-                  <Line label={`Completed · ${n("done")}`} hint={plan.completed === "keep" ? `They stay certified. Nothing to retake.` : `They take v${cur.version}'s assessments again, due in ${plan.recertifyDays} days. For changes everyone must know.`}>
+                  <Line label={`Completed · ${n("done")}`} hint={plan.completed === "keep" ? `They stay checked in. Nothing to retake.` : `They take v${cur.version}'s assessments again, due in ${plan.recertifyDays} days. For changes everyone must know.`}>
                     <Segmented aria-label="Completed">
-                      <SegmentedButton active={plan.completed === "keep"} onClick={() => setPlan({ ...plan, completed: "keep" })}>Stay certified</SegmentedButton>
-                      <SegmentedButton active={plan.completed === "recertify"} onClick={() => setPlan({ ...plan, completed: "recertify" })}>Recertify</SegmentedButton>
+                      <SegmentedButton active={plan.completed === "keep"} onClick={() => setPlan({ ...plan, completed: "keep" })}>Stay checked in</SegmentedButton>
+                      <SegmentedButton active={plan.completed === "recertify"} onClick={() => setPlan({ ...plan, completed: "recertify" })}>Check in again</SegmentedButton>
                     </Segmented>
                     {plan.completed === "recertify" && (
-                      <select aria-label="Recertify within" value={plan.recertifyDays} onChange={(e) => setPlan({ ...plan, recertifyDays: Number(e.target.value) })}
+                      <select aria-label="Check in again within" value={plan.recertifyDays} onChange={(e) => setPlan({ ...plan, recertifyDays: Number(e.target.value) })}
                         className="h-9 rounded-control border border-hair-2 bg-card px-2 text-body text-ink outline-none focus:border-brand/60">
                         {[14, 30, 60].map((d) => <option key={d} value={d}>within {d} days</option>)}
                       </select>

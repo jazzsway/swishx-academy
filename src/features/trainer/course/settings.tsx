@@ -77,7 +77,7 @@ export function CourseSettingsTab() {
             )}
             {/* v1-hidden: no manager sign-off in v1, so passing the assessment always certifies.
             {personalised && (
-              <Row label="Who certifies" hint={s.verify === "manager" ? "The manager reviews the recorded call. After 5 days you can verify on their behalf." : "Passing the assessment certifies the rep."}>
+              <Row label="Who checks reps in" hint={s.verify === "manager" ? "The manager reviews the recorded call. After 5 days you can verify on their behalf." : "Passing the assessment checks the rep in."}>
                 <Segmented aria-label="Verify mode">
                   <SegmentedButton active={s.verify === "auto"} disabled={d} onClick={() => set({ verify: "auto" })}>Automatic</SegmentedButton>
                   <SegmentedButton active={s.verify === "manager"} disabled={d} onClick={() => set({ verify: "manager" })}>Manager</SegmentedButton>
@@ -88,7 +88,7 @@ export function CourseSettingsTab() {
             {personalised
               ? <Row label="Pass mark" hint="Overall assessment score. A critical compliance violation always fails."><Num label="Pass overall" value={s.passOverall} suffix="%" disabled={d} onChange={(n) => set({ passOverall: n })} /></Row>
               : course.origin === "direct" ? null : <Row label="Knowledge checks" hint="Minimum share answered correctly first time."><Num label="Knowledge checks" value={s.completion.checks} suffix="%" disabled={d} onChange={(n) => set({ completion: { ...s.completion, checks: n } })} /></Row>}
-            <Row label="Recertify every"><Num label="Recertify months" value={s.recertMonths} suffix="months" disabled={d} onChange={(n) => set({ recertMonths: n })} /></Row>
+            <Row label="Check in again every"><Num label="Check in again, months" value={s.recertMonths} suffix="months" disabled={d} onChange={(n) => set({ recertMonths: n })} /></Row>
           </div>
         </Card>
 
@@ -123,7 +123,7 @@ export function CourseSettingsTab() {
             {personalised && (
               <div className="flex flex-col gap-2 py-4">
                 <Text size="body-lg" weight="semibold">Screening unlocks after</Text>
-                <Text size="caption" tone="subtle">{others.length ? "Reps must be certified on these first." : "No other published practices for this audience yet."}</Text>
+                <Text size="caption" tone="subtle">{others.length ? "Reps must be checked in on these first." : "No other published practices for this audience yet."}</Text>
                 <div className="flex flex-wrap gap-2">{others.map((o) => (
                   <Chip key={o.id} size="lg" selected={course.prerequisites.includes(o.id)} onClick={() => updateCourse(course.id, { prerequisites: course.prerequisites.includes(o.id) ? course.prerequisites.filter((x) => x !== o.id) : [...course.prerequisites, o.id] })}>{o.title}</Chip>
                 ))}</div>
@@ -145,7 +145,7 @@ export function CourseSettingsTab() {
               <Row label="All blocks in the rep's path" hint="Required blocks are always in the path."><Toggle label="Path" on={s.completion.path} disabled={d} onChange={(v) => set({ completion: { ...s.completion, path: v } })} /></Row>
               {personalised && <Row label="Final assessment passed"><Toggle label="Assessment" on={s.completion.assessment} disabled={d} onChange={(v) => set({ completion: { ...s.completion, assessment: v } })} /></Row>}
               */}
-              <Row label="Reps sign before they certify" hint="The rep types their full name under the statement."><Toggle label="Attestation" on={s.completion.attestation} disabled={d} onChange={(v) => set({ completion: { ...s.completion, attestation: v } })} /></Row>
+              <Row label="Reps sign before they check in" hint="The rep types their full name under the statement."><Toggle label="Attestation" on={s.completion.attestation} disabled={d} onChange={(v) => set({ completion: { ...s.completion, attestation: v } })} /></Row>
               <Field label="Attestation statement" multiline rows={2} value={s.attestation} disabled={d} onChange={(e) => set({ attestation: (e.target as unknown as HTMLTextAreaElement).value })} />
             </div>
           </Card>

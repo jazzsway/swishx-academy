@@ -57,7 +57,7 @@ export function ManagerHome() {
               const v = pct(ct.certified, ct.total);
               return (
                 <div key={c.id} className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2"><Text size="body-lg" weight="semibold">{c.title}</Text><Text size="body" tone="subtle"><strong className="text-ink">{v}%</strong> · {ct.certified}/{ct.total} certified{ct.overdue ? <span className="text-danger"> · {ct.overdue} overdue</span> : ""}</Text></div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2"><Text size="body-lg" weight="semibold">{c.title}</Text><Text size="body" tone="subtle"><strong className="text-ink">{v}%</strong> · {ct.certified}/{ct.total} checked in{ct.overdue ? <span className="text-danger"> · {ct.overdue} overdue</span> : ""}</Text></div>
                   <Meter value={v} tone={v >= 90 ? "ok" : "brand"} label={`${c.title} ${v}%`} />
                 </div>
               );
@@ -145,7 +145,7 @@ export function ManagerTeam() {
   const behind = rows.filter((r) => r.urgent.state !== "certified").length;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a practice still open` : "everyone certified"}. Open someone to see each practice step by step. Rehearsals are private and never shown here.`} />
+      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a practice still open` : "everyone checked in"}. Open someone to see each practice step by step. Rehearsals are private and never shown here.`} />
       <PeopleTable s={s} rows={rows} onOpen={(r) => router.push(`/manager/team/${r.u.id}`)} sub={(u) => u.territory ?? ""} />
     </div>
   );
@@ -162,7 +162,7 @@ export function ManagerLearning() {
   const mine = s.progress.filter((p) => p.userId === me.id);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="My learning" description="Managers certify too. Take your practices in the Academy app on your phone; progress shows here." />
+      <PageHeading title="My learning" description="Managers check in too. Take your practices in the Academy app on your phone; progress shows here." />
       <div className="grid gap-3 sm:grid-cols-2">
         {mine.map((p: Progress) => {
           const c = s.courses.find((x) => x.id === p.courseId)!;

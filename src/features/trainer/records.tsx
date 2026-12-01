@@ -54,7 +54,7 @@ export function Records() {
   const district = (u: User) => s.districts.find((d) => d.id === u.districtId)?.name ?? "";
 
   function exportCsv() {
-    const head = ["Rep", "Email", "District", "Practice", "How assigned", "Version", "State", "Assigned", "Due", "Screening", "Attempts", "Final score", "Verified by", "Attested", "Certified", "Valid until"];
+    const head = ["Rep", "Email", "District", "Practice", "How assigned", "Version", "State", "Assigned", "Due", "Screening", "Attempts", "Final score", "Verified by", "Attested", "Checked in", "Valid until"];
     const lines = people.flatMap(({ u, ps }) => ps.map((p) => {
       const last = p.attempts.at(-1);
       return [u.name, u.email, district(u), courseOf(p).title, ASSIGN_LABEL[p.assignType], `v${p.version}`, STATE_LABEL[p.state], p.assignedAt, p.dueAt ?? "", p.screening?.overall ?? "", p.attempts.length, last?.overall ?? "", s.users.find((x) => x.id === p.verify?.by)?.name ?? "", p.attestedAt?.slice(0, 10) ?? "", p.certifiedAt ?? "", p.certExpiresAt ?? ""]
@@ -73,7 +73,7 @@ export function Records() {
     { key: "st", header: "Stage", cell: ({ urgent: p }: PersonRow) => <ProgressChip state={p.state} overdue={isOverdue(p)} label={STATE_LABEL[p.state]} /> },
     { key: "scr", header: "Screening", numeric: true, secondary: true, cell: ({ urgent: p }: PersonRow) => p.screening?.overall ?? "—" },
     { key: "fin", header: "Final", numeric: true, cell: ({ urgent: p }: PersonRow) => p.attempts.filter((a) => a.passed).at(-1)?.overall ?? "—" },
-    { key: "cert", header: "Certified", cell: ({ urgent: p }: PersonRow) => fmtDate(p.certifiedAt, true) },
+    { key: "cert", header: "Checked in", cell: ({ urgent: p }: PersonRow) => fmtDate(p.certifiedAt, true) },
     { key: "due", header: "Due", secondary: true, cell: ({ urgent: p }: PersonRow) => <span className={isOverdue(p) ? "font-semibold text-danger" : undefined}>{fmtDate(p.dueAt)}</span> },
   ];
 
@@ -96,7 +96,7 @@ export function Records() {
       </div>
       <div className="flex flex-wrap gap-2">
         {(["all", "certified", "in_progress", "not_started", "overdue"] as const).map((b) => (
-          <Chip key={b} size="lg" selected={bucket === b} onClick={() => setBucket(b)}>{b === "all" ? "Everyone" : b === "certified" && !one ? "All certified" : b.replace("_", " ").replace(/^./, (x) => x.toUpperCase())}</Chip>
+          <Chip key={b} size="lg" selected={bucket === b} onClick={() => setBucket(b)}>{b === "all" ? "Everyone" : b === "certified" && !one ? "All checked in" : b === "certified" ? "Checked in" : b.replace("_", " ").replace(/^./, (x) => x.toUpperCase())}</Chip>
         ))}
         <Text size="body" tone="subtle" className="self-center pl-2">{people.length} {people.length === 1 ? "person" : "people"}{one ? ` on ${s.courses.find((c) => c.id === courseId)?.title}` : ""}</Text>
       </div>

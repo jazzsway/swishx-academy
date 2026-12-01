@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Award, Flame, ChevronRight, LogOut, Mail, MapPin, Mic, Camera, Trash2, Bell, Target, BadgeCheck, Download, Share, Check } from "lucide-react";
+import { Award, Flame, ChevronRight, LogOut, Mail, MapPin, Mic, Camera, Trash2, Bell, Target, BadgeCheck, Check } from "lucide-react";
 import { useRepView } from "@/components/patterns/score";
 import { BAND_LABEL, bandOf } from "@/lib/learning"; // v1-hidden: Lock (badges)
 import { cn } from "@/lib/cn";
@@ -24,7 +24,6 @@ import { useRep } from "./use-rep";
 
 export function RepMe() {
   const { me, s } = useRep();
-  const [cert, setCert] = useState<Progress | null>(null);
   const [allCerts, setAllCerts] = useState(false);
   const xp = xpFor(s, me.id);
   // v1-hidden: const badges = badgesFor(s, me.id);
@@ -65,20 +64,20 @@ export function RepMe() {
         <div className="flex gap-1.5">{LEVELS.map((l, i) => <div key={l.name} className="flex flex-1 flex-col gap-1"><div className={cn("h-1.5 rounded-full", i < xp.level ? "bg-brand-2" : "bg-white/15")} /><span className="text-micro text-white/60">{l.name}</span></div>)}</div>
       </section>
 
-      {/* Certifications: a rail of certificates; See all opens them all in a sheet. */}
+      {/* Check-ins: a rail of finished practices; See all opens them all in a sheet. */}
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <Text as="h2" size="title" weight="extrabold" tracking="tight">Certifications</Text>
+          <Text as="h2" size="title" weight="extrabold" tracking="tight">Check-ins</Text>
           {certs.length > 0 && <button type="button" onClick={() => setAllCerts(true)} className="flex items-center gap-0.5 text-body font-bold text-brand-deep">See all {certs.length}<ChevronRight className="size-4" aria-hidden="true" /></button>}
         </div>
         {certs.length ? (
           <div className="-mx-4 -my-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {certs.map((p) => <CertCard key={p.id} p={p} onOpen={() => setCert(p)} />)}
+            {certs.map((p) => <CertCard key={p.id} p={p} onOpen={() => router.push(`/rep/course/${p.courseId}`)} />)}
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-panel bg-card p-4 shadow-hair">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-subtle text-ink-3"><Award className="size-5" aria-hidden="true" /></span>
-            <Text size="body" tone="subtle">Finish a practice to earn your first certification.</Text>
+            <Text size="body" tone="subtle">Finish a practice to make your first check-in.</Text>
           </div>
         )}
       </section>
@@ -121,13 +120,12 @@ export function RepMe() {
         <Text size="body-lg" tone="muted">Your progress is saved. Sign in again any time to pick up where you left off.</Text>
       </Modal>
 
-      <Sheet open={allCerts} onClose={() => setAllCerts(false)} title="Certifications" description={`${certs.length} active · you'll be reminded before one runs out`}>
+      <Sheet open={allCerts} onClose={() => setAllCerts(false)} title="Check-ins" description={`${certs.length} active · you'll be reminded before one runs out`}>
         <div className="flex flex-col gap-2.5">
-          {certs.map((p) => <CertRow key={p.id} p={p} onOpen={() => { setAllCerts(false); setCert(p); }} />)}
+          {certs.map((p) => <CertRow key={p.id} p={p} onOpen={() => router.push(`/rep/course/${p.courseId}`)} />)}
         </div>
       </Sheet>
 
-      {cert && <CertificateSheet p={cert} onClose={() => setCert(null)} />}
     </div>
   );
 }
@@ -161,7 +159,7 @@ function CertCard({ p, onOpen }: { p: Progress; onOpen: () => void }) {
         {expiring(p) ? <span className="rounded-full bg-sun-bg px-2.5 py-1 text-micro font-bold text-warn">Renew soon</span>
           : <span className="flex items-center gap-1 rounded-full bg-sage-bg px-2.5 py-1 text-micro font-bold text-ok"><BadgeCheck className="size-3.5" aria-hidden="true" />Active</span>}
       </span>
-      <span className="relative text-micro font-bold uppercase tracking-wider text-brand-deep">Certified</span>
+      <span className="relative text-micro font-bold uppercase tracking-wider text-brand-deep">Checked in</span>
       <span className="relative -mt-2 line-clamp-2 min-h-[2.6em] text-body-lg font-extrabold leading-snug text-ink">{c.title}</span>
       <span className="relative text-caption text-ink-3">v{p.version} · valid to {fmtDate(p.certExpiresAt, true)}</span>
     </button>
@@ -183,37 +181,6 @@ function CertRow({ p, onOpen }: { p: Progress; onOpen: () => void }) {
   );
 }
 
-function CertificateSheet({ p, onClose }: { p: Progress; onClose: () => void }) {
-  const s = useApp();
-  const me = useMe();
-  const c = s.courses.find((x) => x.id === p.courseId)!;
-  // v1-hidden (doc number): const v = c.versions.find((x) => x.version === p.version);
-  const verifier = s.users.find((u) => u.id === p.verify?.by);
-  return (
-    <Sheet open onClose={onClose} title="Certification"
-      footer={<>
-        <Button size="lg" fullWidth onClick={() => window.print()}><Download className="size-4" aria-hidden="true" />Save as PDF</Button>
-        <Button size="lg" variant="ghost" fullWidth onClick={() => navigator.share?.({ title: `${me.name} · ${c.title}`, text: `Certified on ${c.title}, valid to ${fmtDate(p.certExpiresAt, true)}` }).catch(() => undefined)}><Share className="size-4" aria-hidden="true" />Share</Button>
-      </>}>
-      <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-card border-2 border-tint-line bg-tint-2 px-5 py-8 text-center">
-        <span className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-tint-strong" aria-hidden="true" />
-        <span className="pointer-events-none absolute -bottom-14 -left-10 size-36 rounded-full bg-sage-bg" aria-hidden="true" />
-        <BrandMark size={44} />
-        <Text size="caption" weight="bold" tone="brand-deep" uppercase tracking="wider" className="relative">Certificate of readiness</Text>
-        <Text size="hero" weight="extrabold" tracking="tight" className="relative leading-tight">{me.name}</Text>
-        <Text size="body-lg" tone="muted" className="relative">is certified on</Text>
-        <Text size="display" weight="extrabold" className="relative leading-snug">{c.title}</Text>
-        <span className="relative rounded-full bg-card px-3 py-1 text-caption font-bold text-ink-2 shadow-hair">Version {p.version}</span>
-        <div className="relative mt-3 grid w-full grid-cols-2 gap-2.5 text-left">
-          {[["Certified", fmtDate(p.certifiedAt, true)], ["Valid until", fmtDate(p.certExpiresAt, true)], ["Verified by", verifier?.name ?? "Automatic on pass"], ["Issued by", ORG.name]].map(([k, v]) => (
-            <div key={k} className="flex flex-col rounded-panel bg-card/80 px-3 py-2.5"><span className="text-caption text-ink-3">{k}</span><strong className="text-body font-bold text-ink">{v}</strong></div>
-          ))}
-        </div>
-        <Text size="micro" tone="faint" className="relative mt-1">Internal training record · fictional prototype data</Text>
-      </div>
-    </Sheet>
-  );
-}
 
 /** Resizes a picked image to a small square so it fits in saved state. */
 function squareThumb(file: File, size = 256): Promise<string> {
@@ -279,7 +246,7 @@ export function RepProfile() {
           <Field label="Last name" value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" error={!last.trim() ? "Required" : undefined} />
         </div>
         <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" error={email && !emailOk ? "Enter a valid email" : undefined} />
-        <Field label="Position" value={title} onChange={(e) => setTitle(e.target.value)} hint="Shown to your trainer and on your certificates." autoComplete="organization-title" />
+        <Field label="Position" value={title} onChange={(e) => setTitle(e.target.value)} hint="Shown to your trainer." autoComplete="organization-title" />
       </div>
 
       <BottomActions className="flex-row">

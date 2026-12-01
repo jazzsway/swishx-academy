@@ -39,7 +39,7 @@ function events(p: Progress, users: Map<string, User>, mode: ScoringMode) {
   if (p.attestedAt && p.attestName !== "on file") e.push({ at: p.attestedAt, text: `Attested · typed “${p.attestName}”` });
   if (p.verify) e.push({ at: p.verify.requestedAt, text: "Verification requested" });
   if (p.verify?.at) e.push({ at: p.verify.at, text: `${p.verify.status === "approved" ? "Verified" : "Needs coaching"} by ${users.get(p.verify.by ?? "")?.name ?? "manager"}${p.verify.delegate ? " (as delegate)" : ""}` });
-  if (p.certifiedAt) e.push({ at: p.certifiedAt, text: `Certified · valid to ${fmtDate(p.certExpiresAt, true)}` });
+  if (p.certifiedAt) e.push({ at: p.certifiedAt, text: `Checked in · valid to ${fmtDate(p.certExpiresAt, true)}` });
   p.coachingNotes.forEach((n) => e.push({ at: n.at, text: `Coaching note from ${users.get(n.by)?.name ?? "manager"}` }));
   return e.sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -107,7 +107,7 @@ export function RepDetail({ userId, viewer }: { userId: string; viewer: "trainer
             <div className="flex min-w-0 flex-col gap-5">
               <BeforeAfter s={s} mine={mine} first={u.first} onOpen={setTab} />
               <SkillsThenNow s={s} mine={mine} />
-              <Card title="Assigned practices" eyebrow={`${mine.length} practice${mine.length === 1 ? "" : "s"} · ${mine.filter((x) => x.state === "certified").length} certified${mine.some(isOverdue) ? ` · ${mine.filter(isOverdue).length} overdue` : ""}`}>
+              <Card title="Assigned practices" eyebrow={`${mine.length} practice${mine.length === 1 ? "" : "s"} · ${mine.filter((x) => x.state === "certified").length} checked in${mine.some(isOverdue) ? ` · ${mine.filter(isOverdue).length} overdue` : ""}`}>
                 <ul className="-mx-2 flex flex-col">
                   {sorted.map((x) => {
                     const c = s.courses.find((y) => y.id === x.courseId);
@@ -161,7 +161,7 @@ export function RepDetail({ userId, viewer }: { userId: string; viewer: "trainer
                 { k: "Due", v: <span className={isOverdue(p) ? "text-danger" : undefined}>{fmtDate(p.dueAt, true)}</span> },
                 { k: "Time spent", v: `${p.minutesSpent} min` },
                 ...(p.path ? [{ k: "Path", v: `${p.path.moduleIds.length} of ${mods.length} lessons · ~${pathMinutes(mods, p.path.moduleIds)} min` }] : []),
-                ...(p.certifiedAt ? [{ k: "Certified", v: `${fmtDate(p.certifiedAt, true)} · valid to ${fmtDate(p.certExpiresAt, true)}` }] : []),
+                ...(p.certifiedAt ? [{ k: "Checked in", v: `${fmtDate(p.certifiedAt, true)} · valid to ${fmtDate(p.certExpiresAt, true)}` }] : []),
               ]} />
             </Card>
             <CourseProgress p={p} course={course} mods={mods} user={u} />

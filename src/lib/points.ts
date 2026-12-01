@@ -7,7 +7,7 @@ export const POINTS: Record<PointKind, { points: number; label: string }> = {
   check: { points: 10, label: "Pass a quick check (+5 on the first try)" },
   practice: { points: 15, label: "Finish a rehearsal call (quizzes 10, flashcards 5)" },
   assessment: { points: 50, label: "Pass a final assessment" },
-  certified: { points: 100, label: "Get certified" },
+  certified: { points: 100, label: "Check in" },
   streak: { points: 5, label: "Learn on another day in a row" },
 };
 /** The leaderboard is monthly so continuous learning wins, not one big week. */
@@ -111,7 +111,7 @@ export function seedPoints(users: User[]): PointEvent[] {
       if (r() < drive * 0.5) push(day, "practice", 10, "Rehearsal quiz");
     }
     if (r() < drive * 0.35) push(1 + Math.floor(r() * SEED_DAYS), "assessment", 50, "Passed a final assessment");
-    if (r() < drive * 0.2) push(1 + Math.floor(r() * SEED_DAYS), "certified", 100, "Certified");
+    if (r() < drive * 0.2) push(1 + Math.floor(r() * SEED_DAYS), "certified", 100, "Checked in");
   }
   return out;
 }

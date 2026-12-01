@@ -68,7 +68,7 @@ export function PathPreview() {
         <svg viewBox="0 0 24 24" className="size-4" fill="#FF9A6E"><path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 1-3s0 2 2 2c0-3-1-5 1-8z" /></svg>7-day streak
       </span>
       <span className="float-y absolute bottom-[58px] right-[18px] flex h-9 rotate-[4deg] items-center gap-1.5 rounded-full bg-[#F2B33D] px-3 text-caption font-extrabold text-ink shadow-[0_14px_26px_-14px_rgba(150,95,10,.6)]" style={{ animationDelay: "-2.2s" }}>
-        <Trophy className="size-3.5" />Certified
+        <Trophy className="size-3.5" />Checked in
       </span>
     </div>
   );

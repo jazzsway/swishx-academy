@@ -129,7 +129,7 @@ export function directNext(p: Progress, c: Course): NextStep | null {
     }
     return step(o.ob?.title ?? sc.title, `Final assessment ${k + 1} of ${plan.objectives.length} · a ${min}-minute call with a ${who} · scored`, `${o.state === "retry" ? "Retry" : "Take"} final assessment ${k + 1} · ${o.ob?.title ?? sc.title}`, `${base}/assessment?call=${characterOf(sc)}${o.ob ? `&ob=${o.ob.id}` : ""}`, min);
   }
-  if (plan.allPassed) return step("Get your certificate", "Every objective passed. Your certificate is ready.", "Get your certificate", `${base}/attest`);
+  if (plan.allPassed) return step("Complete check-in", "Every objective passed. You're ready to check in.", "Complete check-in", `${base}/attest`);
   return null;
 }
 
@@ -165,8 +165,8 @@ export function nextStepFor(p: Progress, c: Course): NextStep | null {
     };
   }
   const last = p.attempts.at(-1);
-  if (p.state === "assessment" && last?.passed) return { progress: p, course: c, eyebrow: c.title, title: "Get your certificate", why: "You passed. Your certificate is ready.", cta: "Get your certificate", href: `${base}/attest` };
-  if (!c.settings.completion.assessment) return { progress: p, course: c, eyebrow: c.title, title: "Get your certificate", why: "You've finished every lesson.", cta: "Get your certificate", href: `${base}/attest` };
+  if (p.state === "assessment" && last?.passed) return { progress: p, course: c, eyebrow: c.title, title: "Complete check-in", why: "You passed. You're ready to check in.", cta: "Complete check-in", href: `${base}/attest` };
+  if (!c.settings.completion.assessment) return { progress: p, course: c, eyebrow: c.title, title: "Complete check-in", why: "You've finished every lesson.", cta: "Complete check-in", href: `${base}/attest` };
   if (scenarioCall) return { progress: p, course: c, eyebrow: c.title, title: "Take the scenario call", why: `Your lessons are done. ${c.scenarioIds.length} people, back to back in one call.`, cta: "Start the call", href: `${base}/assessment`, minutes: 15 };
   return { progress: p, course: c, eyebrow: c.title, title: p.state === "needs_coaching" ? "Resubmit your roleplay" : "Take the final assessment", why: c.items.some((i) => i.pool === "assessment") ? "Your path is done. Quiz plus a short call." : "Your path is done. One scored call.", cta: "Start the final", href: `${base}/assessment`, minutes: 15 };
 }

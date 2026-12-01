@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, FileDown, Lock, SearchX } from "lucide-react";
+import { ArrowRight, ChevronRight, FileDown, SearchX } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useApp, live } from "@/store/app-store";
-import { counts, daysFromToday, firstTry, fmtDate, heatmap, isOverdue, lift, minutesSaved, opensLater, pct, timeToCertified } from "@/store/selectors";
+import { counts, daysFromToday, firstTry, fmtDate, heatmap, isOverdue, lift, opensLater, pct, timeToCertified } from "@/store/selectors";
 import { COMPETENCIES, DIVISIONS, DOMAINS, REGIONS, TODAY, competency } from "@/data/org";
 import { PRACTICE_AGGREGATE } from "@/data/seed";
 import type { Progress } from "@/data/types";
@@ -17,6 +17,7 @@ import { Avatar, Card, Dot, Meter, Stat, bandCellClass } from "@/components/patt
 import { useToast, Toast } from "@/components/patterns/toast";
 import { COMPARATIVE_HINTS, OFF_LABEL_HINTS } from "@/features/library/library-data";
 import { LeaderboardSection } from "./leaderboard";
+import { JourneyChart } from "./journey-chart";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
 import { BandChip } from "@/components/patterns/academy";
 import { ScoringModeNote, coverageFor, useTrainerMode } from "@/components/patterns/score";
@@ -54,7 +55,6 @@ export function TrainerAnalytics() {
   /* 1 · Is it working: only people with a screening and a final count towards gain. */
   const measured = ps.filter((p) => p.screening && p.attempts.length);
   const lf = lift(ps);
-  const saved = Math.round(inScope.reduce((a, c) => a + minutesSaved(ps.filter((p) => p.courseId === c.id), c), 0) / 60);
 
   /* 2 · Are people getting through. */
   const k = counts(ps);
@@ -63,7 +63,7 @@ export function TrainerAnalytics() {
     { label: "Assigned", n: ps.length },
     { label: "Started", n: ps.filter((p) => p.state !== "not_started").length },
     { label: "Took a final assessment or signed off", n: ps.filter((p) => p.attempts.length || p.attestedAt || p.state === "certified").length },
-    { label: "Certified", n: k.certified },
+    { label: "Checked in", n: k.certified },
   ];
   const weeks = useMemo(() => Array.from({ length: WEEKS }, (_, i) => {
     const end = new Date(TODAY.getTime() - (WEEKS - 1 - i) * 7 * 86400000);
@@ -79,7 +79,7 @@ export function TrainerAnalytics() {
   }).filter(Boolean).sort((a, b) => a!.now - b!.now) as { id: string; n: number; before: number; now: number }[];
   const rows = heatmap(s, ps.filter((p) => p.screening), hmSource);
 
-  /* 4 · Courses, weakest certification first. */
+  /* 4 · Courses, fewest check-ins first. */
   const courseRows = inScope.map((c) => {
     const cps = ps.filter((p) => p.courseId === c.id);
     const kc = counts(cps);
@@ -123,31 +123,33 @@ export function TrainerAnalytics() {
 
       <ScoringModeNote className="-mt-2" />
 
+      <JourneyChart measured={measured} users={users} mode={mode} />
+
       {/* 1 · Is it working */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Card padded><Stat label="Certified" value={`${pct(k.certified, k.total)}%`} sub={`${k.certified} of ${k.total} assignments`} tone="ok" /></Card>
+        <Card padded><Stat label="Checked in" value={`${pct(k.certified, k.total)}%`} sub={`${k.certified} of ${k.total} check-ins completed`} tone="ok" /></Card>
         {mode === "coverage" ? <Card padded><Stat label="Coverage" value={ps.length ? `${coverageAvg(ps)}%` : "—"} sub="Average of every assignment's steps, files and objectives" tone="ok" /></Card>
           : mode === "band" ? <Card padded><Stat label="Moved up a band" value={measured.length ? `${movedUp(measured)}%` : "—"} sub={measured.length ? `Screening to final · ${measured.length} reps screened and assessed` : "Needs a screening and a final"} tone={measured.length ? "ok" : "default"} /></Card>
           : <Card padded><Stat label="Knowledge gain" value={lf.n ? `+${lf.lift} pts` : "—"} sub={lf.n ? `${lf.before} → ${lf.after} · ${lf.n} reps screened and assessed` : "Needs a screening and a final"} tone={lf.n ? "ok" : "default"} /></Card>}
         <Card padded><Stat label="Pass first time" value={measured.length ? `${firstTry(ps)}%` : "—"} sub={`${lf.improved}% of assessed reps improved`} /></Card>
-        <Card padded><Stat label="Days to certified" value={k.certified ? timeToCertified(ps) : "—"} sub={saved ? `Median · ${saved} h saved by screening` : "Median, from assignment"} /></Card>
+        <Card padded><Stat label="Days to check-in" value={k.certified ? timeToCertified(ps) : "—"} sub="Median, from assignment" /></Card>
         <Card padded><Stat label="Overdue" value={k.overdue} tone={k.overdue ? "danger" : "default"} sub={`${k.not_started} not started${scheduled ? ` · ${scheduled} scheduled` : ""}`} /></Card>
       </div>
 
       {/* 2 · Are people getting through */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="From assigned to certified" eyebrow={scopeName}>
+        <Card title="From assigned to checked in" eyebrow={scopeName}>
           <div className="flex flex-col gap-3">
             {funnel.map((f) => (
               <div key={f.label} className="flex flex-col gap-1.5">
                 <div className="flex justify-between gap-3 text-body"><span>{f.label}</span><span className="tabular-nums"><strong>{f.n}</strong> <span className="text-ink-3">· {pct(f.n, ps.length)}%</span></span></div>
-                <Meter value={pct(f.n, ps.length)} tone={f.label === "Certified" ? "ok" : "brand"} label={`${f.label} ${pct(f.n, ps.length)}%`} />
+                <Meter value={pct(f.n, ps.length)} tone={f.label === "Checked in" ? "ok" : "brand"} label={`${f.label} ${pct(f.n, ps.length)}%`} />
               </div>
             ))}
           </div>
         </Card>
-        <Card title="Certifications per week" eyebrow={`Last ${WEEKS} weeks · ${weeks.reduce((a, w) => a + w.n, 0)} in total`}>
-          <div className="flex h-40 items-end gap-1.5" role="img" aria-label={`Certifications per week, latest ${weeks.at(-1)!.n}`}>
+        <Card title="Check-ins per week" eyebrow={`Last ${WEEKS} weeks · ${weeks.reduce((a, w) => a + w.n, 0)} in total`}>
+          <div className="flex h-40 items-end gap-1.5" role="img" aria-label={`Check-ins per week, latest ${weeks.at(-1)!.n}`}>
             {weeks.map((w, i) => (
               <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1" title={`Week to ${fmtDate(w.end.toISOString())}: ${w.n}`}>
                 {w.n > 0 && <span className="text-micro font-semibold tabular-nums text-ink-3">{w.n}</span>}
@@ -162,7 +164,7 @@ export function TrainerAnalytics() {
       {/* 3 · Skills. Coverage mode shows no scores, so this section steps aside. */}
       {mode === "coverage" ? (
         <Card title="Skills" eyebrow="Off in Coverage mode">
-          <Text tone="subtle">Your scoring mode is Coverage, so skills aren&apos;t graded here. Coverage and certification are above, and each practice&apos;s coverage is in the table below. Switch to Coverage + band or Numeric under <Link href="/trainer/settings/competencies" className="font-semibold text-brand-deep hover:underline">Settings → Criteria</Link> to see skills.</Text>
+          <Text tone="subtle">Your scoring mode is Coverage, so skills aren&apos;t graded here. Coverage and check-ins are above, and each practice&apos;s coverage is in the table below. Switch to Coverage + band or Numeric under <Link href="/trainer/settings/competencies" className="font-semibold text-brand-deep hover:underline">Settings → Criteria</Link> to see skills.</Text>
         </Card>
       ) : <>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -235,7 +237,7 @@ export function TrainerAnalytics() {
       </>}
 
       {/* 4 · Courses */}
-      <Card title="Practices" eyebrow="Lowest certification first">
+      <Card title="Practices" eyebrow="Fewest check-ins first">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-body">
             <thead>
@@ -243,7 +245,7 @@ export function TrainerAnalytics() {
                 <th scope="col" className="py-2 pr-3 font-semibold">Practice</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Assigned</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Started</th>
-                <th scope="col" className="w-[24%] px-3 py-2 font-semibold">Certified</th>
+                <th scope="col" className="w-[24%] px-3 py-2 font-semibold">Checked in</th>
                 <th scope="col" className="px-3 py-2 font-semibold">{mode === "coverage" ? "Coverage" : mode === "band" ? "Moved up a band" : "Knowledge gain"}</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Pass first time</th>
                 <th scope="col" className="px-3 py-2 font-semibold">Overdue</th>
@@ -258,7 +260,7 @@ export function TrainerAnalytics() {
                     <th scope="row" className="py-3 pr-3 text-left font-semibold"><Link href={`/trainer/courses/${c.id}/people`} className="hover:underline">{c.title}</Link></th>
                     <td className="px-3 tabular-nums">{kc.total}</td>
                     <td className="px-3 tabular-nums">{pct(started, kc.total)}%</td>
-                    <td className="px-3"><span className="flex items-center gap-2.5"><Meter value={done} tone={done >= 80 ? "ok" : done >= 50 ? "brand" : "warn"} label={`${c.title} ${done}% certified`} /><span className="w-10 shrink-0 text-right font-bold tabular-nums">{done}%</span></span></td>
+                    <td className="px-3"><span className="flex items-center gap-2.5"><Meter value={done} tone={done >= 80 ? "ok" : done >= 50 ? "brand" : "warn"} label={`${c.title} ${done}% checked in`} /><span className="w-10 shrink-0 text-right font-bold tabular-nums">{done}%</span></span></td>
                     <td className="px-3 tabular-nums">{mode === "coverage" ? `${coverageAvg(ps.filter((p) => p.courseId === c.id))}%`
                       : gain === undefined ? <span className="text-ink-4">No screening</span>
                       : mode === "band" ? <span className="font-semibold text-ok">{movedUp(ps.filter((p) => p.courseId === c.id && p.screening && p.attempts.length))}%</span>
@@ -301,7 +303,7 @@ export function TrainerAnalytics() {
             <ChevronRight className="mt-1 size-4 text-ink-4 group-hover:text-ink" aria-hidden="true" />
           </Link>
         </Card>
-        <Card title="Rehearsals" eyebrow="Private calls, as a group" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Groups of 5+</span>}>
+        <Card title="Rehearsals" eyebrow="Private calls, as a group">
           <div className="flex flex-wrap gap-6"><Stat label="Rehearsals this week" value={PRACTICE_AGGREGATE.sessionsThisWeek} /><Stat label="Reps rehearsing" value={PRACTICE_AGGREGATE.practisingReps} /><Stat label="Assisted" value={`${PRACTICE_AGGREGATE.assistedShare}%`} sub="of calls used prompts" /></div>
           <div className="flex flex-col gap-2.5">
             <Text size="caption" weight="semibold" tone="subtle">Most missed on rehearsal calls</Text>
@@ -341,15 +343,14 @@ export function TrainerAnalytics() {
       "Metric,Value",
       `Scope,${scopeName}`,
       `Generated,${TODAY.toDateString()}`,
-      `Certified,${k.certified} of ${k.total} (${pct(k.certified, k.total)}%)`,
+      `Checked in,${k.certified} of ${k.total} (${pct(k.certified, k.total)}%)`,
       `Average screening score,${lf.before}`,
       `Average final score,${lf.after}`,
       `Knowledge gain (points),${lf.lift}`,
       `Reps improved,${lf.improved}%`,
       `Pass first time,${firstTry(ps)}%`,
-      `Median days to certified,${timeToCertified(ps)}`,
-      `Hours saved by screening,${saved}`,
-      ...courseRows.map(({ c, k: kc, gain }) => `${c.title},${kc.certified} of ${kc.total} certified${gain !== undefined ? ` · +${gain} pts` : ""}`),
+      `Median days to check-in,${timeToCertified(ps)}`,
+      ...courseRows.map(({ c, k: kc, gain }) => `${c.title},${kc.certified} of ${kc.total} checked in${gain !== undefined ? ` · +${gain} pts` : ""}`),
       ...skills.map((x) => `${competency(x.id)?.name},${x.before} → ${x.now}`),
       "Note,Prototype with fictional data",
     ].join("\n");

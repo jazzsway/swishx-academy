@@ -184,8 +184,8 @@ export function ReviewAndVersions() {
                 <div className="flex flex-col gap-2">
                   <Text size="body-lg" weight="semibold">What happens to reps on v{lv.version}?</Text>
                   {([
-                    ["recertify", "Recertify", "Everyone recertifies on the new version by a due date. Default for label and safety changes."],
-                    ["minor", "Minor update", "Progress carries over for unchanged blocks. Certifications stay valid."],
+                    ["recertify", "Check in again", "Everyone checks in again on the new version by a due date. Default for label and safety changes."],
+                    ["minor", "Minor update", "Progress carries over for unchanged blocks. Check-ins stay valid."],
                     ["restart", "Restart", "Progress resets. Use for a major restructure."],
                   ] as const).map(([k, t, d]) => (
                     <label key={k} className={cn("squircle flex cursor-pointer items-start gap-3 rounded-panel border p-3.5", transition === k ? "border-brand bg-tint" : "border-hair hover:bg-subtle")}>
@@ -209,9 +209,9 @@ export function ReviewAndVersions() {
                 { k: "Approved", v: fmtDate(cur.approvedAt, true) },
                 { k: "Expires", v: <span className={cur.expiresAt && daysFromToday(cur.expiresAt) <= 30 ? "text-warn" : undefined}>{fmtDate(cur.expiresAt, true)} · in {cur.expiresAt ? daysFromToday(cur.expiresAt) : "–"} days</span> },
                 { k: "Published", v: fmtDate(cur.publishedAt, true) },
-                { k: "Reps certified on it", v: app.progress.filter((p) => p.courseId === course.id && p.version === cur.version && p.state === "certified").length },
+                { k: "Reps checked in on it", v: app.progress.filter((p) => p.courseId === course.id && p.version === cur.version && p.state === "certified").length },
               ]} />
-              <Text size="body" tone="subtle">Expired or withdrawn content leaves reps' paths automatically. Certifications keep their history.</Text>
+              <Text size="body" tone="subtle">Expired or withdrawn content leaves reps' paths automatically. Check-ins keep their history.</Text>
             </Card>
           )}
 
@@ -220,14 +220,14 @@ export function ReviewAndVersions() {
               <Text size="body-lg" tone={lv.expiresAt && daysFromToday(lv.expiresAt) <= 30 ? "warn" : "muted"} weight="semibold">
                 Expires {fmtDate(lv.expiresAt, true)}{lv.expiresAt ? ` · in ${daysFromToday(lv.expiresAt)} days` : ""}
               </Text>
-              <Text size="body" tone="muted">If v{cur.version} isn't approved and published by then, v{lv.version} leaves reps' paths and its {app.progress.filter((p) => p.courseId === course.id && p.state === "certified").length} certifications are flagged “version expired”.</Text>
+              <Text size="body" tone="muted">If v{cur.version} isn't approved and published by then, v{lv.version} leaves reps' paths and its {app.progress.filter((p) => p.courseId === course.id && p.state === "certified").length} check-ins are flagged “version expired”.</Text>
             </Card>
           )}
 
           <Card title="Version history">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[620px] text-body">
-                <thead><tr className="text-left text-caption text-ink-3"><th className="py-2 font-semibold">Version</th><th className="font-semibold">State</th><th className="font-semibold">Doc number</th><th className="font-semibold">Approved</th><th className="font-semibold">Expires</th><th className="font-semibold">Certified</th><th /></tr></thead>
+                <thead><tr className="text-left text-caption text-ink-3"><th className="py-2 font-semibold">Version</th><th className="font-semibold">State</th><th className="font-semibold">Doc number</th><th className="font-semibold">Approved</th><th className="font-semibold">Expires</th><th className="font-semibold">Checked in</th><th /></tr></thead>
                 <tbody>
                   {[...course.versions].reverse().map((v) => (
                     <tr key={v.version} className="border-t border-hair">
@@ -268,16 +268,16 @@ export function ReviewAndVersions() {
           <>
             <Button variant="secondary" onClick={() => { setPublished(null); router.push("/trainer/records"); }}>See records</Button>
             <Button onClick={() => { setPublished(null); router.push(`${base}/assign`); }}>Assign to more people</Button>
-            {/* v1-hidden: <Button onClick={() => { setPublished(null); router.push(`/trainer/campaigns/new?type=label_update&course=${course.id}`); }}>Create recertification campaign</Button> */}
+            {/* v1-hidden: <Button onClick={() => { setPublished(null); router.push(`/trainer/campaigns/new?type=label_update&course=${course.id}`); }}>Create re-check-in campaign</Button> */}
           </>
         ) : <Button onClick={() => { setPublished(null); router.push(`${base}/assign`); }}>Assign it</Button>}>
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <div className="success-pop grid size-14 place-items-center rounded-full bg-ok-bg text-ok"><CircleCheck className="size-7" aria-hidden="true" /></div>
-          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone certified on the old version must recertify on this one. They're back on their list, due in 14 days." : "Reps assigned to this practice now see the new version."}</Text>
+          <Text size="body-lg" tone="muted">{published?.recert ? "Everyone checked in on the old version must check in again on this one. They're back on their list, due in 14 days." : "Reps assigned to this practice now see the new version."}</Text>
         </div>
       </Modal>
 
-      <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title={`Withdraw v${cur.version}?`} description="It leaves every rep's path immediately. Certifications keep their history." size="sm"
+      <Modal open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title={`Withdraw v${cur.version}?`} description="It leaves every rep's path immediately. Check-ins keep their history." size="sm"
         footer={<><Button variant="secondary" onClick={() => setWithdrawOpen(false)}>Cancel</Button><Button variant="danger" onClick={() => { app.withdraw(course.id, withdrawReason); setWithdrawOpen(false); showToast("Withdrawn"); }}>Withdraw</Button></>}>
         <div className="flex flex-wrap gap-2">{["Label change", "Error", "Other"].map((r) => <Chip key={r} size="lg" selected={withdrawReason === r} onClick={() => setWithdrawReason(r)}>{r}</Chip>)}</div>
       </Modal>

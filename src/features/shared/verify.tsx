@@ -38,7 +38,7 @@ export function VerifyQueue({ viewer }: { viewer: "manager" | "trainer" }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading title={viewer === "manager" ? "Verify" : "Verifications waiting on managers"}
-        description={viewer === "manager" ? "Reps who passed and need your sign-off before they're certified. Oldest first." : "Waiting more than 5 days. You can verify on the manager's behalf; it's logged as a delegate decision."} />
+        description={viewer === "manager" ? "Reps who passed and need your sign-off before they're checked in. Oldest first." : "Waiting more than 5 days. You can verify on the manager's behalf; it's logged as a delegate decision."} />
       {queue.length === 0 ? <EmptyState icon={<ShieldCheck className="size-5" />} title="Nothing waiting" body="When a rep passes an assessment that needs sign-off, it lands here." /> : (
         <div className="flex flex-col gap-2.5">
           {queue.map((p) => {
@@ -99,8 +99,8 @@ export function VerifyReview({ progressId, viewer }: { progressId: string; viewe
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 py-16 text-center">
         <div className="success-pop grid size-16 place-items-center rounded-full bg-ok-bg text-ok"><CircleCheck className="size-8" aria-hidden="true" /></div>
-        <Text as="h1" size="display-lg" weight="extrabold">{done === "approve" ? `${u.first} is certified` : `Sent back to ${u.first} with coaching`}</Text>
-        <Text size="body-lg" tone="muted">{done === "approve" ? `${course.title} · v${p.version}. ${u.first} gets their certificate and badge now.` : `A remediation path on ${focus.map((f) => competency(f)?.name).join(", ")} was added. They resubmit a roleplay when ready.`}</Text>
+        <Text as="h1" size="display-lg" weight="extrabold">{done === "approve" ? `${u.first} is checked in` : `Sent back to ${u.first} with coaching`}</Text>
+        <Text size="body-lg" tone="muted">{done === "approve" ? `${course.title} · v${p.version}. ${u.first} is checked in and gets their badge now.` : `A remediation path on ${focus.map((f) => competency(f)?.name).join(", ")} was added. They resubmit a roleplay when ready.`}</Text>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => router.push(`/${viewer}/verify`)}>Back to queue</Button>
           {next && <Button onClick={() => router.push(`/${viewer}/verify/${next.id}`)}>Next in queue</Button>}
@@ -172,7 +172,7 @@ export function VerifyReview({ progressId, viewer }: { progressId: string; viewe
               onChange={(e) => setNote((e.target as unknown as HTMLTextAreaElement).value)} />
             <Button size="lg" fullWidth disabled={decision === "coach" && (!note.trim() || !focus.length)}
               onClick={() => { s.decideVerify(p.id, { approve: decision === "approve", note: note.trim(), focus, by: me, delegate: viewer === "trainer" }); setDone(decision); }}>
-              {decision === "approve" ? `Approve · certify ${u.first}` : "Send back with coaching"}
+              {decision === "approve" ? `Approve · check ${u.first} in` : "Send back with coaching"}
             </Button>
             <Text size="caption" tone="subtle">Your decision and note are part of {u.first}'s training record.</Text>
           </Card>

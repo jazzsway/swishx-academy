@@ -107,7 +107,7 @@ function cohort(c: Course, people: User[], base: Base, mix: { cert: number; call
 export const DEMO_REPS: { id: string; name: string; territory: string; onboarded: boolean; blurb: string }[] = [
   { id: "u-noah", name: "Noah Kim", territory: "Hartford", onboarded: false, blurb: "First day: practices assigned, onboarding next" },
   { id: "u-ella", name: "Ella Moreno", territory: "Providence", onboarded: true, blurb: "Nothing assigned right now" },
-  { id: "u-sam", name: "Sam Okafor", territory: "Worcester", onboarded: true, blurb: "Everything assigned is done and certified" },
+  { id: "u-sam", name: "Sam Okafor", territory: "Worcester", onboarded: true, blurb: "Everything assigned is done and checked in" },
 ];
 const DEMO_IDS = new Set(DEMO_REPS.map((x) => x.id));
 

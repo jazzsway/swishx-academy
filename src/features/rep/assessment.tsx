@@ -235,7 +235,7 @@ export function Attestation() {
     router.replace(after.state === "certified" ? `/rep/course/${c.id}?celebrate=1` : `/rep/course/${c.id}`);
   }, [p?.id, c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p || !c) return <div className="p-4"><EmptyState title="Not assigned" /></div>;
-  if (!ATTESTATION_ON) return <div className="grid min-h-full flex-1 place-items-center p-6"><Text size="body" tone="subtle">Getting your certificate…</Text></div>;
+  if (!ATTESTATION_ON) return <div className="grid min-h-full flex-1 place-items-center p-6"><Text size="body" tone="subtle">Checking you in…</Text></div>;
   const ok = name.trim().toLowerCase() === me.name.toLowerCase();
   // v1-hidden (doc number): const ver = c.versions.find((v) => v.version === p.version);
   return (
@@ -372,7 +372,7 @@ function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, lef
       <section className="mt-auto flex flex-col gap-2">
         {result.passed ? (
           <>
-            <Button size="lg" fullWidth onClick={onAttest}><ShieldCheck className="size-4" aria-hidden="true" />Get your certificate</Button>
+            <Button size="lg" fullWidth onClick={onAttest}><ShieldCheck className="size-4" aria-hidden="true" />Complete check-in</Button>
             <Text size="caption" tone="subtle" className="text-center">One last step: confirm you&apos;ll promote only within the approved label.</Text>
           </>
         ) : (

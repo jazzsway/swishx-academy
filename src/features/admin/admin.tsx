@@ -57,7 +57,7 @@ export function AdminOrganisation() {
       </div>
       <Card title="Identity">
         <Field label="Company name" value={name} onChange={(e) => setName(e.target.value)} />
-        <SettingRow label="Logo" hint="Shown on certificates and the rep app.">
+        <SettingRow label="Logo" hint="Shown in the rep app.">
           <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control border border-hair-2 bg-card px-4 text-body-lg font-semibold hover:bg-subtle">
             <Upload className="size-4" aria-hidden="true" />{logo || "Upload logo"}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => setLogo(e.target.files?.[0]?.name ?? "")} />
@@ -172,7 +172,7 @@ function StructureRequestModal({ onClose, onSent }: { onClose: () => void; onSen
   const [file, setFile] = useState("");
   return (
     <Modal open onClose={onClose} title="Request a structure change" size="lg"
-      description="Your SwishX team makes the change, checks it with you, and keeps everyone's progress and certifications. We reply within 2 business days."
+      description="Your SwishX team makes the change, checks it with you, and keeps everyone's progress and check-ins. We reply within 2 business days."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={text.trim().length < 10} onClick={() => { send({ kind, text: text.trim(), effective: effective || undefined, file: file || undefined, by: me.id }); onSent(); }}><Send className="size-4" aria-hidden="true" />Send to SwishX</Button></>}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
@@ -443,7 +443,7 @@ export function AdminSettings() {
       <Intro description="What happens to recordings, and what reps agree to before their first voice session." />
       <Card title="Privacy & retention">
         <SettingRow label="Rehearsal recordings delete after" hint="Rehearsals are visible only to the rep."><Num v={st.practiceRetentionDays} on={(n) => set({ practiceRetentionDays: n })} suffix="days" /></SettingRow>
-        <SettingRow label="Assessment recordings kept"><select aria-label="Recording retention" value={st.recordingRetention} onChange={(e) => set({ recordingRetention: e.target.value })} className="h-10 rounded-control border border-hair-2 bg-card px-3 text-body-lg"><option>Certification validity + 1 year</option><option>Certification validity</option><option>3 years</option></select></SettingRow>
+        <SettingRow label="Assessment recordings kept"><select aria-label="Recording retention" value={st.recordingRetention} onChange={(e) => set({ recordingRetention: e.target.value })} className="h-10 rounded-control border border-hair-2 bg-card px-3 text-body-lg"><option>Check-in validity + 1 year</option><option>Check-in validity</option><option>3 years</option></select></SettingRow>
         <Field label="Voice consent notice (shown before the first voice session)" multiline rows={4} value={st.consentText} onChange={(e) => set({ consentText: (e.target as unknown as HTMLTextAreaElement).value })} />
       </Card>
       <div className="flex justify-end"><Button onClick={() => showToast("Saved")}>Save</Button></div>

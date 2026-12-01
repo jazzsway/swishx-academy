@@ -13,7 +13,7 @@ import { Card, Stat, Avatar } from "@/components/patterns/academy";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
 
 const COLS: { kind: PointKind; label: string }[] = [
-  { kind: "module", label: "Lessons" }, { kind: "check", label: "Checks" }, { kind: "practice", label: "Rehearsals" }, { kind: "streak", label: "Streak days" },
+  { kind: "check", label: "Checks" }, { kind: "practice", label: "Rehearsals" }, { kind: "streak", label: "Streak days" },
 ];
 const TOP = 10;
 

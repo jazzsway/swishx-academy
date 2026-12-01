@@ -48,7 +48,7 @@ export function CourseCatalogue() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Your practices" description="Everything you've built, whether it's live, and how many reps are certified on it."
+      <PageHeading title="Your practices" description="Everything you've built, whether it's live, and how many reps are checked in on it."
         actions={<><Button size="lg" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden="true" />Create a practice</Button><NewCourseModal open={creating} onClose={() => setCreating(false)} /></>} />
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-full max-w-[320px]"><Field iconLeft={<Search className="size-4" />} placeholder="Search practices" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search practices" /></div>
@@ -73,7 +73,7 @@ export function CourseCatalogue() {
           } },
           { key: "live", header: "Live version", secondary: true, cell: (c) => { const lv = live(c); return lv ? <Text tone="muted">v{lv.version} · since {fmtDate(lv.publishedAt)}</Text> : <Text tone="faint">Not published</Text>; } },
           { key: "assigned", header: "Assigned", numeric: true, cell: (c) => progress.filter((p) => p.courseId === c.id).length || "—" },
-          { key: "cert", header: "Certified", numeric: true, cell: (c) => { const ps = progress.filter((p) => p.courseId === c.id); return ps.length ? `${pct(counts(ps).certified, ps.length)}%` : "—"; } },
+          { key: "cert", header: "Checked in", numeric: true, cell: (c) => { const ps = progress.filter((p) => p.courseId === c.id); return ps.length ? `${pct(counts(ps).certified, ps.length)}%` : "—"; } },
           { key: "upd", header: "Updated", secondary: true, cell: (c) => fmtDate(c.updatedAt) },
         ]}
       />

@@ -31,7 +31,7 @@ function CourseCard({ c }: { c: Course }) {
   const s = useApp();
   const p = s.progress.find((x) => x.userId === me.id && x.courseId === c.id);
   const explored = (s.explored[me.id] ?? []).filter((b) => c.modules.some((m) => m.blocks.some((x) => x.id === b))).length;
-  const status = p?.state === "certified" ? "Certified" : p ? (p.assignType === "self" ? "Started" : "Assigned to you") : explored ? `Explored ${explored}` : null;
+  const status = p?.state === "certified" ? "Checked in" : p ? (p.assignType === "self" ? "Started" : "Assigned to you") : explored ? `Explored ${explored}` : null;
   return (
     <Link href={`/rep/course/${c.id}`} className="squircle flex flex-col gap-2 rounded-panel border border-hair bg-card p-4 transition-colors hover:bg-subtle">
       <div className="flex items-center gap-2">
