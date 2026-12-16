@@ -339,13 +339,14 @@ export function LibraryCall() {
   const router = useRouter();
   const me = useMe();
   const s = useApp();
-  /* From a training's objective: its course and objective ride along, so the call can come back to it. */
+  /* From a level: its course and objective ride along, so the call can come back to it. The level's sheet
+     was the briefing, so the call starts straight away. */
   const course = s.courses.find((c) => c.id === search.get("course"));
   const ob = course?.objectives?.find((o) => o.id === search.get("ob"));
   const back = course && ob ? `/rep/course/${course.id}?ob=${ob.id}` : "/rep/practice";
   /* An objective with no situations practises on its own call, made on demand. */
   const sc = getScenario(search.get("scenario") ?? "sc-kim") ?? (course && ob ? objectiveCall(course, ob) : getScenario("sc-kim"));
-  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(back)} assisted
+  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(back)} assisted skipPrep={!!(course && ob)}
     onComplete={(r, meta) => {
       const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: sc.title, setup: { specialty: sc.persona.specialty, traits: sc.persona.traits, objectionIds: sc.objectionIds, callType: sc.context, assisted: meta.assisted, role: sc.character, persona: sc.persona.name, minutes: sc.durationMin, source: "training", courseId: course?.id ?? sc.courseId, scenarioId: sc.id }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
       s.touchStreak(me.id);
@@ -400,7 +401,7 @@ export function PracticeSessionView() {
       <BottomBar inset={4}>
         {back && course && obj ? (
           <>
-            <Button size="lg" fullWidth onClick={() => router.push(back)}>Back to the objective</Button>
+            <Button size="lg" fullWidth onClick={() => router.push(back)}>Back to the level</Button>
             <Button variant="ghost" fullWidth onClick={() => router.push(again)}><RotateCcw className="size-4" aria-hidden="true" />{cov && cov.pct < 100 ? "Rehearse the next situation" : "Rehearse again"}</Button>
           </>
         ) : (

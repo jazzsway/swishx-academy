@@ -3,7 +3,7 @@
 import { screeningMinutes, screeningSet } from "@/lib/objective-call";
 import { Children, Fragment, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Award, Briefcase, Check, ChevronDown, ChevronLeft, ChevronRight, FileText, Film, Headphones, History, Image as ImageIcon, Lock, Mic, Pill, Presentation, Phone, Stethoscope, Syringe, TrendingUp, Trophy, Zap, UserRound } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { Sheet } from "@/components/ui/sheet";
@@ -151,7 +151,7 @@ export function MaterialSheet({ c, p, open, onClose }: { c: Course; p: Progress;
           );
         })}
       </ul>
-      <Text size="caption" tone="subtle" className="pb-2">{optional ? "Optional: open any of these whenever it helps. They don't hold up your calls." : "Read these first: your objectives open once they're done."}</Text>
+      <Text size="caption" tone="subtle" className="pb-2">{optional ? "Optional: open any of these whenever it helps. They don't hold up your calls." : "Read these first: your levels open once they're done."}</Text>
     </Sheet>
   );
 }
@@ -263,7 +263,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
   const nodes: Node[] = [
     ...(screens && screen.length > 0 ? [{ key: "screen", kind: "screen" as const, done: screened, pct: screened ? 100 : 0, label: screened ? `Screening done, ${baselineWord(view, p.screening!.overall).toLowerCase()}` : "Screening call" }] : []),
     ...(!practiceOnly && !optionalMaterial && needed.length > 0 ? [{ key: "files", kind: "files" as const, done: filesDone, pct: needed.length ? Math.round((lessonsDone / needed.length) * 100) : 0, label: `Materials, ${lessonsDone} of ${needed.length}` }] : []),
-    ...plan.objectives.map((o, k) => ({ key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, done: o.state === "passed", pct: obCov[k], label: `Objective ${k + 1}: ${o.state === "passed" ? "passed" : `${obCov[k]}% covered`}` })),
+    ...plan.objectives.map((o, k) => ({ key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, done: o.state === "passed", pct: obCov[k], label: `Level ${k + 1}: ${o.state === "passed" ? "passed" : `${obCov[k]}% covered`}` })),
     { key: "cert", kind: "cert" as const, done: certified, pct: certified ? 100 : 0, label: certified ? "Checked in" : "Check-in" },
   ];
   const cur = nodes.findIndex((x) => !x.done);
@@ -336,7 +336,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
           {screened && <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-micro font-bold">{baselineWord(view, p.screening!.overall)}</span>}
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-micro font-extrabold tabular-nums text-sage"><Zap className="size-3 fill-current" aria-hidden="true" />{overall}%</span>
         </div>
-        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're checked in" : at === stages.length - 1 && done ? "Complete check-in" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practise" ? "Practise each objective" : "Check in"}</span>
+        <span className="relative text-title font-extrabold leading-tight tracking-tight">{at < 0 ? "You're checked in" : at === stages.length - 1 && done ? "Complete check-in" : stages[at].t === "Screening" ? "Start with a short call" : stages[at].t === "Materials" ? "Go through the materials" : stages[at].t === "Practise" ? "Practise each level" : "Check in"}</span>
         <div className="relative flex items-center gap-1.5" role="img" aria-label={nodes.map((x) => x.label).join(". ")}>
           {nodes.filter((x) => x.kind === "screen" || x.kind === "files").map((x) => (
             <span key={x.key} className={cn("grid size-6 shrink-0 place-items-center rounded-full", x.done ? "bg-white text-sage" : nodes[cur] === x ? "now-glow bg-white/30" : "bg-white/20")}>
@@ -361,7 +361,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
               {/* Like the screening screen: what the call is, not who's on it. */}
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-peach text-white"><Phone className="size-4.5" aria-hidden="true" /></span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <Text size="body" weight="semibold" truncate>{screen.length > 1 ? `Covers all ${screen.length} objectives` : "One short call"}</Text>
+                <Text size="body" weight="semibold" truncate>{screen.length > 1 ? `Covers all ${screen.length} levels` : "One short call"}</Text>
                 <Text size="caption" tone="subtle">{screened ? (optionalMaterial || !needed.length && !skipped.length ? "Baseline set" : skipped.length ? `Skips ${skipped.length} lesson${skipped.length === 1 ? "" : "s"} you know` : "Every lesson stays") : part.length ? `${part.length} of ${screen.length} done · saved` : `${screeningMinutes(screen.length)} min · sets your baseline`}</Text>
               </span>
               {screened
@@ -405,8 +405,8 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
         )}
 
         {plan.objectives.length > 0 && (
-          <Stage n={++n} title="Practise and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} objective${plan.objectives.length === 1 ? "" : "s"} · rehearse, then the final`}
-            status={callsLocked ? <Pill_ tone="muted">{optionalMaterial || !needed.length ? "After screening" : "After the materials"}</Pill_> : <Pill_ tone={done ? "ok" : "muted"}><span className="tabular-nums" aria-label={`${passedObs} of ${plan.objectives.length} objectives complete`}>{passedObs}/{plan.objectives.length}</span></Pill_>}>
+          <Stage n={++n} title="Practise and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} level${plan.objectives.length === 1 ? "" : "s"} · rehearse, then the final`}
+            status={callsLocked ? <Pill_ tone="muted">{optionalMaterial || !needed.length ? "After screening" : "After the materials"}</Pill_> : <Pill_ tone={done ? "ok" : "muted"}><span className="tabular-nums" aria-label={`${passedObs} of ${plan.objectives.length} levels complete`}>{passedObs}/{plan.objectives.length}</span></Pill_>}>
             {/* The rules, as chips rather than a sentence. */}
             <div className="flex flex-wrap gap-1.5">
               {[...(view === "numeric" ? [`Pass ${c.settings.passRoleplay}`] : []), `${c.settings.attempts} ${c.settings.attempts === 1 ? "try" : "tries"} each`, ...(c.settings.finalNoHints === false ? ["Hints on"] : [])].map((x) => (
@@ -414,7 +414,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
               ))}
             </div>
             {/* One assessment per objective. A tap shows what to expect: the objective, who you'll meet, what counts, and its situations. */}
-            <ul className="flex flex-col gap-2" aria-label="Your objectives">
+            <ul className="flex flex-col gap-2" aria-label="Your levels">
               {plan.objectives.map((o, i) => <ObjectiveTile key={o.ob?.id ?? "loose"} c={c} p={p} o={o} i={i} total={plan.objectives.length} locked={callsLocked} startOpen={!!o.ob && openOb === o.ob.id} lockNote={optionalMaterial || !needed.length ? "Opens after your screening call" : "Opens after the materials"} />)}
             </ul>
             {/* v1-hidden: one call per person, covering several objectives (CallCard, callsOf). Each objective is now its own assessment. */}
@@ -448,7 +448,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
 
         <Stage n={++n} title="Checked in" last done={certified} current={done && !certified} locked={!done && !certified}
           status={certified ? <Pill_ tone="ok">Done</Pill_> : done ? <Pill_ tone="brand">Ready</Pill_> : undefined}>
-          {(certified || done) && <Text size="caption" tone="subtle" className="-mt-1">{certified ? "It's on your record." : "Every objective passed. You're ready to check in."}</Text>}
+          {(certified || done) && <Text size="caption" tone="subtle" className="-mt-1">{certified ? "It's on your record." : "Every level passed. You're ready to check in."}</Text>}
           {done && !certified && <Link href={`${base}/attest`} className="flex h-11 items-center justify-center gap-1.5 self-start rounded-full bg-cta px-5 text-body font-bold text-white"><Award className="size-4" aria-hidden="true" />Complete check-in</Link>}
         </Stage>
       </ol>
@@ -467,11 +467,12 @@ type Plan = ReturnType<typeof callPlan>;
 /**
  * One objective, to practise and complete. Practice calls cover its situations one by one (each finished
  * call covers its situation); at 100% coverage the final assessment opens, scored on a situation drawn for
- * the rep. The sheet shows what the objective is about, the coverage, the two ways in, and the past
+ * the rep. The sheet is also the call's briefing: who it's with, the objective, the coverage, the two ways in, and the past
  * practice calls, each with its score, coverage, a recording and its transcript.
  */
 function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: { c: Course; p: Progress; o: Plan["objectives"][number]; i: number; total: number; locked: boolean; lockNote: string; startOpen?: boolean; /** Just the sheet, opened from outside (the training's path). */ ctl?: { open: boolean; onClose: () => void } }) {
   const view = useRepView();
+  const router = useRouter();
   const [ownOpen, setOpen] = useState(false);
   const open = ctl ? ctl.open : ownOpen;
   /* Coming back to the training on this objective (?ob=…) opens it. After mount, not on the first render:
@@ -484,8 +485,11 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
   const st = c.settings;
   const cov = coverageOf(c, p.userId, o.bank, practice);
   const sc = o.next[0] ?? o.tested ?? o.bank[0];
-  const people = [...new Set(o.bank.map(characterOf))];
   const I = ROLE[characterOf(sc)];
+  /* Who the next practice call is with. */
+  const who = cov.next.persona;
+  const role = CHARACTERS[characterOf(cov.next)].label;
+  const Who = ROLE[characterOf(cov.next)];
   const passed = o.state === "passed";
   /* The final opens once every situation has been practised (or if it's been taken already). */
   const finalOpen = cov.pct >= 100 || o.state !== "todo";
@@ -498,7 +502,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
   const title = o.ob?.title ?? "More situations";
   const looks = o.ob ? lookForsOf(o.ob) : [];
   const session = cov.sessions.find((x) => x.id === hist);
-  const close = () => { if (ctl) ctl.onClose(); else setOpen(false); setHist(null); };
+  const close = () => { if (ctl) ctl.onClose(); else { setOpen(false); if (startOpen) router.replace(base, { scroll: false }); } setHist(null); };
   const run = o.tested ? p.scenarioRuns?.[o.tested.id] : undefined;
   const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -512,7 +516,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
           {passed ? <Check className="size-5" aria-hidden="true" /> : <I className="size-5" aria-hidden="true" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-micro font-bold uppercase tracking-wider text-ink-3">Objective {i + 1}</span>
+          <span className="text-micro font-bold uppercase tracking-wider text-ink-3">Level {i + 1}</span>
           <Text size="body" weight="bold" className="leading-snug">{title}</Text>
           {passed ? <Text size="caption" tone="subtle">Final passed{o.tested && p.scenarioRuns?.[o.tested.id] && (view === "numeric" || view === "band") ? ` · ${scoreWord(view, p.scenarioRuns[o.tested.id].score)}` : ""}</Text> : (
             <span className="flex items-center gap-2">
@@ -525,7 +529,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
       </button>}
 
       <Sheet open={open && !hist} onClose={close} label={title}
-        title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Objective {i + 1} of {total}</span><span className="text-title font-extrabold leading-snug text-ink">{title}</span></span>}
+        title={<span className="flex flex-col gap-1"><span className="text-micro font-bold uppercase tracking-wider text-ink-3">Level {i + 1} of {total}</span><span className="text-title font-extrabold leading-snug text-ink">{title}</span></span>}
         footer={passed
           ? <div className="flex w-full flex-col gap-2">
               <Link href={practise} className="flex h-11 w-full items-center justify-center gap-2 rounded-full text-body font-bold text-ink-2 hover:bg-subtle"><Mic className="size-4" aria-hidden="true" />Practise again</Link>
@@ -541,7 +545,34 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
 
         {(
           <div className="flex flex-col gap-5 pb-2">
-            {o.ob?.description && <Text size="body" tone="muted" className="leading-relaxed">{o.ob.description}</Text>}
+            {/* Who the call is with. */}
+            <section className="flex flex-col gap-3 rounded-[20px] bg-tint/70 p-4" aria-label="Who you'll meet">
+              <div className="flex items-center gap-3.5">
+                <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-2 to-brand text-white"><Who className="size-6" aria-hidden="true" /></span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-title font-extrabold leading-snug text-ink">{who.name}</span>
+                  <span className="text-caption font-semibold text-ink-3">{who.specialty === role ? role : `${role} · ${who.specialty}`} · {cov.next.durationMin} min</span>
+                </span>
+              </div>
+              {who.traits.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {who.traits.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-card px-2.5 py-1 text-micro font-bold text-ink-2">{t}</span>)}
+                </div>
+              )}
+            </section>
+
+            {/* The objective: what it's about, then what counts on the call. */}
+            {(o.ob?.description || looks.length > 0) && (
+              <section className="flex flex-col gap-2.5">
+                <Text size="caption" weight="bold" tone="subtle" uppercase tracking="wider">Objective</Text>
+                {o.ob?.description && <Text size="body" tone="muted" className="leading-relaxed">{o.ob.description}</Text>}
+                {looks.length > 0 && (
+                  <ul className="flex flex-col gap-1.5" aria-label="What counts">
+                    {looks.map((x) => <li key={x} className="flex items-start gap-2 text-body text-ink-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />{x}</li>)}
+                  </ul>
+                )}
+              </section>
+            )}
 
             {/* Coverage: the situations practised, towards the final. */}
             <section className="flex flex-col gap-2.5 rounded-[20px] bg-subtle/70 p-4">
@@ -554,6 +585,19 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
               </div>
               <Text size="caption" tone="subtle">{passed ? "Final passed. Practise any time to stay sharp." : cov.pct >= 100 ? "Coverage complete. The final assessment is open." : "Practise to complete your coverage and unlock the final assessment."}</Text>
             </section>
+
+            {note && !passed && <div className="rounded-panel bg-sun-bg px-3.5 py-3 text-body font-semibold text-warn">{note}.</div>}
+
+            {/* Past practice: opens its own list, each call with its score, coverage, recording and transcript. */}
+            <button type="button" onClick={() => setHist("list")} disabled={!cov.sessions.length}
+              className="flex items-center gap-3 rounded-[20px] bg-card p-3.5 text-left shadow-hair ring-1 ring-hair transition-colors hover:bg-subtle disabled:opacity-60">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-lilac text-white"><History className="size-4.5" aria-hidden="true" /></span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body font-bold text-ink">Past practice calls</span>
+                <span className="text-caption text-ink-3">{cov.sessions.length ? `${cov.sessions.length} call${cov.sessions.length === 1 ? "" : "s"} · last ${day(cov.sessions[0].at)}` : "No practice calls yet"}</span>
+              </span>
+              {cov.sessions.length > 0 && <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
+            </button>
 
             {/* The final, once taken: the report's basics, and the way into the full results. */}
             {run && o.tested && (
@@ -581,41 +625,6 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
                 <Link href={`${base}/assessment?report=${o.tested.id}`} className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-cta text-body font-extrabold text-white">View Full Results</Link>
               </section>
             )}
-
-            {/* Past practice: opens its own list, each call with its score, coverage, recording and transcript. */}
-            <button type="button" onClick={() => setHist("list")} disabled={!cov.sessions.length}
-              className="flex items-center gap-3 rounded-[20px] bg-card p-3.5 text-left shadow-hair ring-1 ring-hair transition-colors hover:bg-subtle disabled:opacity-60">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-lilac text-white"><History className="size-4.5" aria-hidden="true" /></span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-body font-bold text-ink">Past practice calls</span>
-                <span className="text-caption text-ink-3">{cov.sessions.length ? `${cov.sessions.length} call${cov.sessions.length === 1 ? "" : "s"} · last ${day(cov.sessions[0].at)}` : "No practice calls yet"}</span>
-              </span>
-              {cov.sessions.length > 0 && <ChevronRight className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
-            </button>
-
-            <div className="flex flex-wrap gap-1.5">
-              {[...(view === "numeric" ? [`Final: pass ${st.passRoleplay}`] : ["Final: scored"]), `${st.attempts} ${st.attempts === 1 ? "try" : "tries"}`, st.finalNoHints === false ? "Hints on" : "No hints", "Practice calls aren't graded"].map((x) => (
-                <span key={x} className="rounded-full bg-subtle px-2.5 py-1 text-micro font-bold text-ink-2">{x}</span>
-              ))}
-            </div>
-            {note && !passed && <div className="rounded-panel bg-sun-bg px-3.5 py-3 text-body font-semibold text-warn">{note}.</div>}
-
-            <section className="flex flex-col gap-2">
-              <Text size="caption" weight="bold" tone="subtle" uppercase tracking="wider">Who you&apos;ll meet</Text>
-              <div className="flex flex-wrap gap-2">
-                {people.map((k) => { const R = ROLE[k]; return <span key={k} className="flex items-center gap-2 rounded-full bg-subtle py-1 pl-1 pr-3 text-body font-semibold text-ink-2"><span className="grid size-7 place-items-center rounded-full bg-peach text-white"><R className="size-3.5" aria-hidden="true" /></span>{CHARACTERS[k].label}</span>; })}
-              </div>
-            </section>
-
-            {looks.length > 0 && (
-              <section className="flex flex-col gap-2">
-                <Text size="caption" weight="bold" tone="subtle" uppercase tracking="wider">What counts</Text>
-                <ul className="flex flex-col gap-1.5">
-                  {looks.map((x) => <li key={x} className="flex items-start gap-2 text-body text-ink-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />{x}</li>)}
-                </ul>
-              </section>
-            )}
-
           </div>
         )}
 
@@ -624,7 +633,7 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
       {/* Past practice sessions: a drawer of its own, the same height for the list and for one call. */}
       <Sheet open={open && !!hist} onClose={close} className="h-[88%]" label="Past practice calls"
         title={<span className="flex flex-col gap-1">
-          <button type="button" onClick={() => setHist(hist === "list" ? null : "list")} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{hist === "list" ? "Objective" : "Past practice calls"}</button>
+          <button type="button" onClick={() => setHist(hist === "list" ? null : "list")} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{hist === "list" ? `Level ${i + 1}` : "Past practice calls"}</button>
           <span className="text-title font-extrabold leading-snug text-ink">{session ? (allScenarios().find((x) => x.id === session.setup?.scenarioId)?.title ?? session.title) : "Past practice calls"}</span>
         </span>}>
         {hist === "list" && (
@@ -778,7 +787,7 @@ function CallCard({ c, call, k, plan, locked, lockNote }: { c: Course; call: Jou
         <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-white", passed ? "bg-sage" : live ? "bg-peach" : "bg-lilac")}>{passed ? <Check className="size-5" aria-hidden="true" /> : <I className="size-5" aria-hidden="true" />}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <Text size="body" weight="bold" truncate>Call {k + 1} · {host.persona.name.replace(/,.*$/, "")}</Text>
-          <Text size="caption" tone="subtle">{CHARACTERS[call.key].label} · {n} objective{n === 1 ? "" : "s"} · about {call.minutes} min</Text>
+          <Text size="caption" tone="subtle">{CHARACTERS[call.key].label} · {n} level{n === 1 ? "" : "s"} · about {call.minutes} min</Text>
         </span>
         {passed ? <Pill_ tone="ok">Passed</Pill_>
           : live ? <Link href={`/rep/course/${c.id}/assessment?call=${call.key}`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-cta px-4 text-body font-bold text-white"><Mic className="size-4" aria-hidden="true" />{retry ? "Retry" : "Start"}</Link>

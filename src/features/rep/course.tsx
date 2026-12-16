@@ -131,7 +131,7 @@ function JustDone({ search }: { search: URLSearchParams }) {
   return (
     <div className="squircle rise-in flex items-start gap-3 rounded-panel border border-ok-line bg-ok-bg/60 p-3.5" role="status">
       <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
-      <Text size="body">{took ? (ok === took ? `Call saved. You passed ${took === 1 ? "the objective" : `all ${took} objectives`} it covered.` : `Call saved. ${ok} of ${took} objective${took === 1 ? "" : "s"} passed; the rest show a retry below.`) : paused ? "Screening paused. What you did is saved; resume it any time." : done >= of ? `Saved. You took ${of === 1 ? "the situation" : `all ${of} situations`}; your results are below.` : `Saved. You took ${done} of ${of}; the rest are waiting for you below.`}</Text>
+      <Text size="body">{took ? (ok === took ? `Call saved. You passed ${took === 1 ? "the level" : `all ${took} levels`} it covered.` : `Call saved. ${ok} of ${took} level${took === 1 ? "" : "s"} passed; the rest show a retry below.`) : paused ? "Screening paused. What you did is saved; resume it any time." : done >= of ? `Saved. You took ${of === 1 ? "the situation" : `all ${of} situations`}; your results are below.` : `Saved. You took ${done} of ${of}; the rest are waiting for you below.`}</Text>
     </div>
   );
 }

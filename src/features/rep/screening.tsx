@@ -218,7 +218,7 @@ export function ScreeningResults() {
         </div>
         {/* No material, or optional material: no path to show; the assessments come next. */}
         {(noMaterial(c) || materialOptional(c, p) || !mods.length) ? (
-          <Text size="body" tone="inverse" className="border-t border-white/10 pt-4 opacity-80">Next: practise each objective, then take its final.</Text>
+          <Text size="body" tone="inverse" className="border-t border-white/10 pt-4 opacity-80">Next: practise each level, then take its final.</Text>
         ) : (
         <div className="flex flex-col gap-2.5 border-t border-white/10 pt-4">
           <div className="flex items-baseline justify-between gap-3">
@@ -305,7 +305,7 @@ export function ScreeningResults() {
         const readFirst = !noMaterial(c) && !materialOptional(c, p) && mods.length > 0 && !pathDone(p, c);
         const ob1 = c.objectives?.[0];
         const next = readFirst ? { label: "Read the material", href: `/rep/course/${c.id}/learn` }
-          : ob1 ? { label: "Start objective 1", href: `/rep/course/${c.id}?ob=${ob1.id}` }
+          : ob1 ? { label: "Start level 1", href: `/rep/course/${c.id}?ob=${ob1.id}` }
           : { label: "Start my path", href: `/rep/course/${c.id}` };
         return <BottomActions><Button size="lg" fullWidth onClick={() => router.push(next.href)}><AgentIcon className="size-4" aria-hidden="true" />{next.label}</Button></BottomActions>;
       })()}
@@ -332,7 +332,7 @@ export function ScreeningBrief({ c, p, minutes }: { c: Course; p: Progress; minu
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-peach text-white"><Phone className="size-5" aria-hidden="true" /></span>
           <span className="flex min-w-0 flex-col">
             <Text size="body-lg" weight="bold">Screening call</Text>
-            <Text size="caption" tone="subtle">{covers.length > 1 ? `One call: a short question on each of your ${covers.length} objectives` : "One short call"}</Text>
+            <Text size="caption" tone="subtle">{covers.length > 1 ? `One call: a short question on each of your ${covers.length} levels` : "One short call"}</Text>
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">

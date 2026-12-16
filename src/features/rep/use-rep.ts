@@ -124,12 +124,13 @@ export function directNext(p: Progress, c: Course): NextStep | null {
     /* Practice first: until every situation of the objective is covered, the next step is a practice call. */
     const cov = coverageOf(c, p.userId, o.bank, useApp.getState().practice);
     if (o.ob && o.state === "todo" && cov.pct < 100) {
+      /* Opens the level's sheet, which is the call's briefing: who it's with, the objective and the coverage. */
       const pm = Math.max(3, cov.next.durationMin);
-      return step(o.ob.title, `Objective ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · practice call, not graded`, `Practise objective ${k + 1} · ${o.ob.title}`, `/rep/practice/call?scenario=${cov.next.id}&course=${c.id}&ob=${o.ob.id}`, pm);
+      return step(o.ob.title, `Level ${k + 1} of ${plan.objectives.length} · ${cov.pct}% covered · practice call, not graded`, `Practise level ${k + 1} · ${o.ob.title}`, `${base}?ob=${o.ob.id}&scenario=${cov.next.id}`, pm);
     }
     return step(o.ob?.title ?? sc.title, `Final assessment ${k + 1} of ${plan.objectives.length} · a ${min}-minute call with a ${who} · scored`, `${o.state === "retry" ? "Retry" : "Take"} final assessment ${k + 1} · ${o.ob?.title ?? sc.title}`, `${base}/assessment?call=${characterOf(sc)}${o.ob ? `&ob=${o.ob.id}` : ""}`, min);
   }
-  if (plan.allPassed) return step("Complete check-in", "Every objective passed. You're ready to check in.", "Complete check-in", `${base}/attest`);
+  if (plan.allPassed) return step("Complete check-in", "Every level passed. You're ready to check in.", "Complete check-in", `${base}/attest`);
   return null;
 }
 

@@ -143,7 +143,7 @@ export function ScorePreview({ view }: { view: ScoreView }) {
     <div className={cn(STAGE, "bg-[#E7EFDA]")} aria-hidden="true">
       <Doodles id="ob-s" color="#4E6B22" />
       <div className="float-y absolute left-[calc(50%-140px)] top-[46px] flex w-[280px] -rotate-[3deg] flex-col gap-3.5 rounded-[28px] bg-card p-[18px] shadow-[0_30px_50px_-24px_rgba(50,70,20,.45)]">
-        <span className="flex flex-col gap-0.5"><span className="text-micro font-extrabold uppercase tracking-wider text-ink-4">Your call · objective 1</span><span className="text-subhead font-extrabold leading-tight text-ink">Find the patient who isn&apos;t at goal</span></span>
+        <span className="flex flex-col gap-0.5"><span className="text-micro font-extrabold uppercase tracking-wider text-ink-4">Your call · level 1</span><span className="text-subhead font-extrabold leading-tight text-ink">Find the patient who isn&apos;t at goal</span></span>
         {view === "band" ? (
           <div className="flex flex-col gap-2">
             <div className="relative grid grid-cols-4 gap-1">
@@ -174,5 +174,5 @@ export function ScorePreview({ view }: { view: ScoreView }) {
 export const scoreLine = (view: ScoreView) =>
   view === "band" ? "Your team shows bands, never exact scores. Stay on label, and every call moves you up."
     : view === "numeric" ? "You'll see a score for every call and every skill. Stay on label, and watch it climb."
-      : view === "coverage" ? "You'll see your progress, not grades. Practise every objective, and stay on label."
+      : view === "coverage" ? "You'll see your progress, not grades. Practise every level, and stay on label."
         : "You'll see passed or not yet. Your trainer sees the detail. Stay on label, always.";

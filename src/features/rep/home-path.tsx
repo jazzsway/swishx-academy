@@ -78,21 +78,21 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
     const score = o.tested ? p.scenarioRuns?.[o.tested.id]?.score : undefined;
     const when = o.retryAt?.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
     const base_ = { key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, title, href, covered: cov.covered, total: cov.total };
-    if (obsLocked) nodes.push({ ...base_, look: "locked", eyebrow: `Objective ${k + 1}`, sub: screens && !screened ? "After the screening call" : "After the material" });
-    else if (o.state === "passed") nodes.push({ ...base_, look: "done", star: true, eyebrow: `Objective ${k + 1}`, sub: noScore(view) || score === undefined ? "Passed" : `Passed · ${scoreWord(view, score, true)}`, subTone: "text-[#4E6B22]" });
-    else if (o.state === "waiting") nodes.push({ ...base_, look: "wait", eyebrow: `Objective ${k + 1}`, sub: `Retry from ${when}` });
-    else if (o.state === "out") nodes.push({ ...base_, look: "out", eyebrow: `Objective ${k + 1}`, sub: "No tries left" });
-    else if (finalOpen) nodes.push({ ...base_, look: "final", retry: o.state === "retry", eyebrow: `Objective ${k + 1}`, sub: `Final open · ${o.triesLeft} ${o.triesLeft === 1 ? "try" : "tries"}`, subTone: "text-[#5B47C2]" });
-    else nodes.push({ ...base_, look: "open", eyebrow: `Objective ${k + 1}`, sub: cov.covered ? `${cov.pct}% covered` : "Ready to start" });
+    if (obsLocked) nodes.push({ ...base_, look: "locked", eyebrow: `Level ${k + 1}`, sub: screens && !screened ? "After the screening call" : "After the material" });
+    else if (o.state === "passed") nodes.push({ ...base_, look: "done", star: true, eyebrow: `Level ${k + 1}`, sub: noScore(view) || score === undefined ? "Passed" : `Passed · ${scoreWord(view, score, true)}`, subTone: "text-[#4E6B22]" });
+    else if (o.state === "waiting") nodes.push({ ...base_, look: "wait", eyebrow: `Level ${k + 1}`, sub: `Retry from ${when}` });
+    else if (o.state === "out") nodes.push({ ...base_, look: "out", eyebrow: `Level ${k + 1}`, sub: "No tries left" });
+    else if (finalOpen) nodes.push({ ...base_, look: "final", retry: o.state === "retry", eyebrow: `Level ${k + 1}`, sub: `Final open · ${o.triesLeft} ${o.triesLeft === 1 ? "try" : "tries"}`, subTone: "text-[#5B47C2]" });
+    else nodes.push({ ...base_, look: "open", eyebrow: `Level ${k + 1}`, sub: cov.covered ? `${cov.pct}% covered` : "Ready to start" });
   });
-  nodes.push({ key: "cert", kind: "cert", look: certified ? "certDone" : "cert", eyebrow: certified ? "Done" : "Finish", title: certified ? "Completed" : "Complete", sub: certified ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : "When all objectives pass", subTone: certified ? "text-[#4E6B22]" : undefined, href: certified ? "/rep/me" : plan?.allPassed ? `${base}/attest` : base });
+  nodes.push({ key: "cert", kind: "cert", look: certified ? "certDone" : "cert", eyebrow: certified ? "Done" : "Finish", title: certified ? "Completed" : "Complete", sub: certified ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : "When every level is passed", subTone: certified ? "text-[#4E6B22]" : undefined, href: certified ? "/rep/me" : plan?.allPassed ? `${base}/attest` : base });
 
   /* The one to do next: screening, then the material, then the first objective not passed (in order), then the certificate. */
   let cur = nodes.findIndex((x) => x.kind === "screen" && x.look === "now");
   if (cur < 0) cur = nodes.findIndex((x) => x.kind === "files" && x.look !== "done");
   if (cur < 0) cur = nodes.findIndex((x) => x.kind === "ob" && ["open", "final"].includes(x.look));
   if (cur < 0 && !certified && plan?.allPassed) cur = nodes.length - 1;
-  if (cur >= 0 && nodes[cur].look === "open") nodes[cur] = { ...nodes[cur], look: "now", eyebrow: nodes[cur].kind === "files" ? (plan ? "Materials" : "Practice") : `Objective ${nodes[cur].n}` };
+  if (cur >= 0 && nodes[cur].look === "open") nodes[cur] = { ...nodes[cur], look: "now", eyebrow: nodes[cur].kind === "files" ? (plan ? "Materials" : "Practice") : `Level ${nodes[cur].n}` };
   /* Optional material isn't on the road (it read as a broken branch and pushed the stops down): Home's header
      carries it as an attachment chip instead. Required material stays a stop on the road. */
   /* Optional material: a small point beside the road (not on it, nothing shifts); also on Home's card. */
@@ -148,7 +148,7 @@ function barFor({ c, p, nodes, cur }: RailItem & Built) {
   const left = node.kind === "ob" && node.total !== undefined ? node.total - (node.covered ?? 0) : 0;
   return {
     screen: node.kind === "screen",
-    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Complete check-in" : node.look === "final" ? `Final assessment · objective ${node.n}` : `Practise objective ${node.n}`,
+    title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Complete check-in" : node.look === "final" ? `Final assessment · level ${node.n}` : `Practise level ${node.n}`,
     sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more practice call${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
     href: node.kind === "screen" ? `/rep/course/${c.id}?screening=1` : next.href,
   };
@@ -219,7 +219,7 @@ function shortName(node: PathNode) {
   if (node.kind === "screen") return "Screening";
   if (node.kind === "cert") return "Complete";
   if (node.kind === "files") return node.key === "side" ? "Side quest" : "Material";
-  return node.n ? `Objective ${node.n}` : node.eyebrow;
+  return node.n ? `Level ${node.n}` : node.eyebrow;
 }
 
 /** A coin, its label, and the bubble over the one to do. */
@@ -448,7 +448,7 @@ export function PathRail({ items, active, onActive, onPick, banners = true, dock
           <div className="absolute left-0 right-0 z-10 flex flex-col gap-1.5 rounded-[20px] bg-ink px-4 py-3.5 text-white shadow-float" style={{ top: sections[0].pts[0].y + 70 }}>
             <span className="absolute -top-2 left-[92px] size-4 rotate-45 rounded-[3px] bg-ink" />
             <span className="text-body font-extrabold">Each circle is a step</span>
-            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every objective. Practise each one, pass its final, and you're checked in.</span>
+            <span className="text-caption leading-snug text-white/80">Start with a short call. It sets your baseline and opens every level. Practise each one, pass its final, and you're checked in.</span>
             <button type="button" onClick={closeTip} className="self-end text-caption font-extrabold text-[#F2C9B5]">Got it</button>
           </div>
         )}
@@ -573,7 +573,7 @@ export function PracticeSwitcher({ items, selected, onSelect, onMaterial }: { it
 /** What a practice's hero card button does next, from its road: the label, and either a stop to open or a link. */
 function ctaFor(c: Course, p: Progress, b: ReturnType<typeof buildNodes>): { label: string; next: string; node?: PathNode; href?: string; disabled?: boolean } {
   const r = ctaRaw(c, p, b);
-  const next = r.disabled ? r.label : r.node?.kind === "screen" ? "Screening call" : r.label === "Read the material" ? "Read the material" : r.node?.kind === "ob" ? `${r.label.startsWith("Complete") ? "Final · " : r.label.startsWith("Retry") ? "Retry · " : ""}Objective ${r.node.n}` : r.label;
+  const next = r.disabled ? r.label : r.node?.kind === "screen" ? "Screening call" : r.label === "Read the material" ? "Read the material" : r.node?.kind === "ob" ? `${r.label.startsWith("Complete") ? "Final · " : r.label.startsWith("Retry") ? "Retry · " : ""}Level ${r.node.n}` : r.label;
   return { ...r, next };
 }
 function ctaRaw(c: Course, p: Progress, b: ReturnType<typeof buildNodes>): { label: string; node?: PathNode; href?: string; disabled?: boolean } {
@@ -587,8 +587,8 @@ function ctaRaw(c: Course, p: Progress, b: ReturnType<typeof buildNodes>): { lab
   if (n.kind === "screen") return { label: "Start screening", node: n };
   if (n.kind === "files") return { label: "Read the material", href: n.href };
   if (n.kind === "cert") return { label: "Complete the practice", href: n.href };
-  if (n.look === "final") return { label: `${n.retry ? "Retry" : "Complete"} objective ${n.n}`, node: n };
-  return { label: n.covered ? `Practise objective ${n.n}` : `Start objective ${n.n}`, node: n };
+  if (n.look === "final") return { label: `${n.retry ? "Retry" : "Complete"} level ${n.n}`, node: n };
+  return { label: n.covered ? `Practise level ${n.n}` : `Start level ${n.n}`, node: n };
 }
 
 /**
@@ -775,7 +775,7 @@ export function PracticeListCard({ item: { p, c, pct }, onOpen, onMaterial, onPi
     ? { label: "Done and dusted!", cls: "bg-sage-bg text-ok", icon: <Trophy className="size-4 shrink-0" aria-hidden="true" /> }
     : cta.disabled ? { label: cta.label, cls: "bg-subtle text-ink-3", icon: <Clock className="size-4 shrink-0" aria-hidden="true" /> }
     : now?.kind === "screen" ? { label: `${p.screeningPart?.length ? "Continue" : "Start"} Screening Call`, cls: "bg-brand text-white", icon: <Phone className="size-4 shrink-0" aria-hidden="true" /> }
-    : { label: now?.kind === "files" ? "Continue Read Materials" : now?.kind === "ob" ? `${now.look === "final" && now.retry ? "Retry" : "Continue"} Objective ${now.n} ${now.look === "final" ? "Assessment" : "Practice"}` : now?.kind === "cert" ? "Continue to Complete" : cta.label,
+    : { label: now?.kind === "files" ? "Continue Read Materials" : now?.kind === "ob" ? `${now.look === "final" && now.retry ? "Retry" : "Continue"} Level ${now.n} ${now.look === "final" ? "Assessment" : "Practice"}` : now?.kind === "cert" ? "Continue to Complete" : cta.label,
         cls: "bg-cta text-white", icon: now?.kind === "files" ? <BookOpen className="size-4 shrink-0" aria-hidden="true" /> : <Play className="size-4 shrink-0 fill-current" aria-hidden="true" /> };
   const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-bold";
   return (
@@ -785,7 +785,7 @@ export function PracticeListCard({ item: { p, c, pct }, onOpen, onMaterial, onPi
           <span className="text-body-lg font-extrabold leading-tight text-ink">{c.title}</span>
           <span className="flex flex-wrap items-center gap-1">
             {(c.tags ?? []).map((t) => <span key={t} className={cn(chip, "bg-subtle text-ink-2")}>{t}</span>)}
-            {obs > 0 && <span className={cn(chip, "bg-subtle text-ink-2")}><Flag className="size-3" aria-hidden="true" />{obs} objective{obs === 1 ? "" : "s"}</span>}
+            {obs > 0 && <span className={cn(chip, "bg-subtle text-ink-2")}><Flag className="size-3" aria-hidden="true" />{obs} level{obs === 1 ? "" : "s"}</span>}
             {mods.length > 0 && (
               <span role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${optional ? "Optional" : "Required"} material: ${mods.length} files`}
                 onClick={(e) => { e.stopPropagation(); onMaterial(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onMaterial(); } }}
@@ -956,7 +956,7 @@ export function PracticeOverview({ c, p, rules, onPick, onMaterial }: { c: Cours
       <div className="flex flex-wrap gap-1.5">
         {screen && chip("Screening", screen.look === "done" ? "done" : "now")}
         {files && chip("Material", files.look === "done" ? "done" : b.cur >= 0 && b.nodes[b.cur] === files ? "now" : "todo")}
-        {obs.length > 0 && chip(`Objectives ${obsPassed}/${obs.length}`, obsPassed === obs.length ? "done" : obs.some((x) => x.look !== "locked") ? "now" : "todo")}
+        {obs.length > 0 && chip(`Levels ${obsPassed}/${obs.length}`, obsPassed === obs.length ? "done" : obs.some((x) => x.look !== "locked") ? "now" : "todo")}
         {chip(p.state === "certified" ? "Completed" : "Complete", p.state === "certified" ? "done" : "todo")}
       </div>
       {mods.length > 0 && (
@@ -1263,7 +1263,7 @@ export function NotStartedHome({ first, items, onPick }: { first: string; items:
           const cta = ctaFor(c, p, buildNodes(c, p, ctx));
           const st = statusOf(p);
           const go = () => { if (cta.node && onPick(cta.node)) return; const href = cta.href ?? cta.node?.href; if (href) router.push(href); };
-          return <RowCard key={p.id} title={c.title} pct={0} badge={k === 0 ? "Start here" : undefined} sub={`${st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text} · ${(c.objectives ?? []).length} objectives`} subTone={st.late ? "text-danger" : undefined}
+          return <RowCard key={p.id} title={c.title} pct={0} badge={k === 0 ? "Start here" : undefined} sub={`${st.late && p.dueAt ? `Overdue since ${fmtDate(p.dueAt)}` : st.text} · ${(c.objectives ?? []).length} level${(c.objectives ?? []).length === 1 ? "" : "s"}`} subTone={st.late ? "text-danger" : undefined}
             button={{ label: cta.label, icon: cta.node?.kind === "screen" ? <Phone className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5 fill-current" aria-hidden="true" />, onClick: go }} />;
         })}
       </CardRow>
@@ -1280,7 +1280,7 @@ export function EmptyHome({ first, library }: { first: string; streak?: number; 
       {library.length > 0 && (
         <CardRow title="Open in the Library" count={library.length} more={{ label: "See all", href: "/rep/learn#library" }}>
           {library.slice(0, 8).map((c) => (
-            <RowCard key={c.id} title={c.title} sub={`${(c.objectives ?? []).length || "Open"} ${(c.objectives ?? []).length ? "objectives" : "to all"}${c.tags?.length ? ` · ${c.tags[0]}` : ""}`}
+            <RowCard key={c.id} title={c.title} sub={`${(c.objectives ?? []).length || "Open"} ${(c.objectives ?? []).length ? ((c.objectives ?? []).length === 1 ? "level" : "levels") : "to all"}${c.tags?.length ? ` · ${c.tags[0]}` : ""}`}
               button={{ label: "Open", icon: <ChevronRight className="size-3.5" aria-hidden="true" />, href: `/rep/course/${c.id}`, ghost: true }} />
           ))}
         </CardRow>

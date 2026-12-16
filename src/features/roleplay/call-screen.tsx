@@ -396,7 +396,7 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <span className="flex items-center gap-1.5 rounded-chip bg-black/35 px-2.5 py-1 text-caption font-semibold text-white/80"><Who className="size-3.5" aria-hidden="true" />{short}</span>
                 {!covers && sc.title && <span className="max-w-full truncate rounded-chip bg-black/35 px-2.5 py-1 text-caption font-semibold text-white/80">{sc.title.startsWith(short) ? sc.title.slice(short.length).replace(/^\s*[·,-]\s*/, "") || sc.title : sc.title}</span>}
-                {covers && <span className="rounded-chip bg-black/35 px-2.5 py-1 text-caption font-semibold text-white/80">{covers.length} objectives</span>}
+                {covers && <span className="rounded-chip bg-black/35 px-2.5 py-1 text-caption font-semibold text-white/80">{covers.length} levels</span>}
               </div>
               <div className="flex w-full items-center justify-center gap-5 rounded-panel border border-white/10 bg-black/25 px-4 py-4">
                 <Stat label="Duration">{mmss(elapsed)}</Stat>
