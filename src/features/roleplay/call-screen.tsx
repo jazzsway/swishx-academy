@@ -34,13 +34,15 @@ const MODE: Record<CallMode, { label: string; tone: string }> = {
   test: { label: "Trainer test call · not saved", tone: "bg-white/10 text-white" },
 };
 
-export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onComplete, onExit, personaOverride, skipPrep, showSamples, onChange, assisted, hints, run, covers }: {
+export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onComplete, onExit, personaOverride, skipPrep, showSamples, onChange, assisted, hints, run, covers, parts }: {
   scenario: Scenario; objectionIds?: string[]; mode: CallMode; voiceAllowed: boolean;
   onComplete: (r: CallOutcome, meta: { assisted: boolean; hints: number }) => void;
   /** Assisted mode on a scored call (a training setting): a Hint button the rep can tap when stuck. */
   hints?: boolean;
   /** One call that covers several objectives with the same person: what comes up, in order. */
   covers?: { objective: string; situation: string }[];
+  /** The scenarios the call is scored on, each by its own criteria. The score shown is their average, as on the results. */
+  parts?: Scenario[];
   /** Practice only: start with live prompts on. The rep can switch before the call starts. */
   assisted?: boolean; onExit: () => void; personaOverride?: Partial<Scenario["persona"]>;
   /** The page did its own briefing: go straight into the call. */
@@ -141,7 +143,11 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
     return () => window.clearTimeout(t);
   }, [text]);
   const me = useMe();
-  const outcome = useMemo(() => (stage === "ended" ? scoreCall(sc, state.turns, usedTyping) : null), [stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outcome = useMemo(() => {
+    if (stage !== "ended") return null;
+    const whole = scoreCall(sc, state.turns, usedTyping);
+    return parts?.length ? { ...whole, score: Math.round(parts.reduce((a, x) => a + scoreCall(x, state.turns, usedTyping).score, 0) / parts.length) } : whole;
+  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function submit(t: string, viaTyping: boolean) {
     if (!t.trim() || state.done) return;
@@ -415,7 +421,7 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
               {/* Bright on the dark screen, like Start call. */}
               <button type="button" onClick={() => { voice.hush(); onComplete(outcome ?? scoreCall(sc, state.turns, usedTyping), { assisted: assist || !!hints, hints: hintsUsed }); }}
                 className="focus-ring flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-subhead font-extrabold text-ink transition-transform active:scale-[0.98]">
-                <AgentIcon className="size-4 text-brand" />{run ? run.next : mode === "screening" ? "See my results" : mode === "test" ? "See the scorecard" : "See my scorecard"}
+                <AgentIcon className="size-4 text-brand" />{run ? run.next : mode === "screening" ? "See my results" : mode === "test" ? "See the scorecard" : "See my summary"}
               </button>
             </div>
           )}

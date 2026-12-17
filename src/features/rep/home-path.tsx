@@ -14,7 +14,7 @@ import { useRepView } from "@/components/patterns/score";
 import { Sheet } from "@/components/ui/sheet";
 import { AgentIcon } from "@/components/ui/logo-mark";
 import { useCopilot } from "@/features/copilot/copilot-store";
-import { callPlan, coverageOf } from "./situations";
+import { callPlan, coverageOf, levelPct } from "./situations";
 import { isAssigned, nextStepFor, pathDone, pathModules, pathProgress } from "./use-rep";
 
 /*
@@ -24,29 +24,29 @@ import { isAssigned, nextStepFor, pathDone, pathModules, pathProgress } from "./
  * next. The coin's colour says where it stands; scores show the way the org's scoring mode allows.
  */
 
-export type NodeLook = "done" | "now" | "final" | "open" | "wait" | "out" | "cert" | "certDone" | "locked";
-export interface PathNode { key: string; kind: "screen" | "files" | "ob" | "cert"; look: NodeLook; n?: number; eyebrow: string; title: string; sub: string; subTone?: string; href: string; covered?: number; total?: number; star?: boolean; /** Its final failed and a try is left. */ retry?: boolean }
+export type NodeLook = "done" | "now" | "final" | "open" | "cert" | "certDone" | "locked";
+export interface PathNode { key: string; kind: "screen" | "files" | "ob" | "cert"; look: NodeLook; n?: number; eyebrow: string; title: string; sub: string; subTone?: string; href: string; /** Practice coverage, 0–100, for a level. */ pct?: number; star?: boolean; /** Its final failed and a try is left. */ retry?: boolean }
 
 const W = 358;
 const XS = [80, 278, 88, 270];
 const STEP = 128;
 const TOP0 = 74;
 
-/** What every training's steps are read against: the scoring view, the practice log, presenter mode. */
-interface NodeCtx { view: ScoreView; practice: Parameters<typeof coverageOf>[3]; presenter: boolean }
+/** What every training's steps are read against: the scoring view, the practice log. */
+interface NodeCtx { view: ScoreView; practice: Parameters<typeof coverageOf>[3] }
 function useNodeCtx(): NodeCtx {
-  return { view: useRepView(), practice: useApp((s) => s.practice), presenter: useApp((s) => s.presenter) };
+  return { view: useRepView(), practice: useApp((s) => s.practice) };
 }
 
 /** The steps of one training, where each stands, and which one to do next. */
-function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeCtx) {
+function buildNodes(c: Course, p: Progress, { view, practice }: NodeCtx) {
   const pathable = c.origin === "direct" && (c.objectives?.length ?? 0) > 0;
   const base = `/rep/course/${c.id}`;
   const screens = c.settings.screening && p.mode !== "practice";
   const screened = !!p.screening;
   const files = !pathable || materialOptional(c, p) ? [] : pathModules(p, c);
   const filesDone = pathDone(p, c);
-  const plan = pathable ? callPlan(c, p, presenter) : null;
+  const plan = pathable ? callPlan(c, p) : null;
   /* Optional material isn't a step on the road: it's a side quest off it, there when the rep wants it. */
   const extra = pathable && materialOptional(c, p) ? pathModules(p, c) : [];
   const xp = extra.length ? pathProgress(p, c) : null;
@@ -71,19 +71,15 @@ function buildNodes(c: Course, p: Progress, { view, practice, presenter }: NodeC
   /* Objectives stay locked until the screening call (and any required material) is done. */
   const obsLocked = (screens && !screened) || (files.length > 0 && !filesDone);
   plan?.objectives.forEach((o, k) => {
-    const cov = coverageOf(c, p.userId, o.bank, practice);
-    const finalOpen = cov.pct >= 100 || o.state !== "todo";
+    const pct = levelPct(o, coverageOf(c, p.userId, o.bank, practice));
     const href = o.ob ? `${base}?ob=${o.ob.id}` : base;
     const title = o.ob?.title ?? "More situations";
     const score = o.tested ? p.scenarioRuns?.[o.tested.id]?.score : undefined;
-    const when = o.retryAt?.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
-    const base_ = { key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, title, href, covered: cov.covered, total: cov.total };
+    const base_ = { key: o.ob?.id ?? `ob${k}`, kind: "ob" as const, n: k + 1, title, href, pct };
     if (obsLocked) nodes.push({ ...base_, look: "locked", eyebrow: `Level ${k + 1}`, sub: screens && !screened ? "After the screening call" : "After the material" });
     else if (o.state === "passed") nodes.push({ ...base_, look: "done", star: true, eyebrow: `Level ${k + 1}`, sub: noScore(view) || score === undefined ? "Passed" : `Passed · ${scoreWord(view, score, true)}`, subTone: "text-[#4E6B22]" });
-    else if (o.state === "waiting") nodes.push({ ...base_, look: "wait", eyebrow: `Level ${k + 1}`, sub: `Retry from ${when}` });
-    else if (o.state === "out") nodes.push({ ...base_, look: "out", eyebrow: `Level ${k + 1}`, sub: "No tries left" });
-    else if (finalOpen) nodes.push({ ...base_, look: "final", retry: o.state === "retry", eyebrow: `Level ${k + 1}`, sub: `Final open · ${o.triesLeft} ${o.triesLeft === 1 ? "try" : "tries"}`, subTone: "text-[#5B47C2]" });
-    else nodes.push({ ...base_, look: "open", eyebrow: `Level ${k + 1}`, sub: cov.covered ? `${cov.pct}% covered` : "Ready to start" });
+    else if (pct >= 100) nodes.push({ ...base_, look: "final", retry: o.state === "retry", eyebrow: `Level ${k + 1}`, sub: o.state === "retry" ? "Retake the final" : "Final open", subTone: "text-[#5B47C2]" });
+    else nodes.push({ ...base_, look: "open", eyebrow: `Level ${k + 1}`, sub: pct ? `${pct}% covered` : "Ready to start" });
   });
   nodes.push({ key: "cert", kind: "cert", look: certified ? "certDone" : "cert", eyebrow: certified ? "Done" : "Finish", title: certified ? "Completed" : "Complete", sub: certified ? `Valid to ${fmtDate(p.certExpiresAt, true)}` : "When every level is passed", subTone: certified ? "text-[#4E6B22]" : undefined, href: certified ? "/rep/me" : plan?.allPassed ? `${base}/attest` : base });
 
@@ -112,13 +108,11 @@ function CoinFace({ node }: { node: PathNode }) {
   if (node.kind === "files") return <BookOpen className={cn("size-6", node.look === "now" ? "text-white" : "text-[#B5461A]")} strokeWidth={2.3} aria-hidden="true" />;
   if (node.look === "now") return <Mic className="size-7 text-white" strokeWidth={2.3} aria-hidden="true" />;
   if (node.look === "final") return <Award className="size-7 text-white" strokeWidth={2.3} aria-hidden="true" />;
-  if (node.look === "wait") return <Clock className="size-6 text-ink" strokeWidth={2.3} aria-hidden="true" />;
-  if (node.look === "out") return <X className="size-6 text-[#A8968A]" strokeWidth={2.6} aria-hidden="true" />;
   if (node.look === "locked") return <Lock className="size-5.5 text-[#A8968A]" strokeWidth={2.4} aria-hidden="true" />;
   return <span className="text-[22px] leading-none">{node.n}</span>;
 }
 
-const COIN: Record<NodeLook, string> = { done: "coin-past", now: "coin-now", final: "coin-final", open: "coin-open", wait: "coin-wait", out: "coin-out", cert: "coin-open", certDone: "coin-gold", locked: "coin-out" };
+const COIN: Record<NodeLook, string> = { done: "coin-past", now: "coin-now", final: "coin-final", open: "coin-open", cert: "coin-open", certDone: "coin-gold", locked: "coin-out" };
 
 /* ── The rail: every training on one road ────────────────────────────────────────────────────── */
 
@@ -145,11 +139,10 @@ function barFor({ c, p, nodes, cur }: RailItem & Built) {
   const next = nextStepFor(p, c);
   const node = cur >= 0 ? nodes[cur] : undefined;
   if (!next || !node) return null;
-  const left = node.kind === "ob" && node.total !== undefined ? node.total - (node.covered ?? 0) : 0;
   return {
     screen: node.kind === "screen",
     title: node.kind === "screen" ? "Start with a short call" : node.kind === "files" ? (node.key === "course" ? next.title : "Read your team's material") : node.kind === "cert" ? "Complete check-in" : node.look === "final" ? `Final assessment · level ${node.n}` : `Practise level ${node.n}`,
-    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${left} more practice call${left === 1 ? "" : "s"} unlock its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
+    sub: node.kind === "screen" ? `${next.minutes ?? 3} min · sets your baseline` : node.kind === "ob" && node.look === "now" ? `${node.pct ?? 0}% covered · 100% opens its final` : node.kind === "ob" ? `${next.minutes ?? 4} min · scored` : next.why,
     href: node.kind === "screen" ? `/rep/course/${c.id}?screening=1` : next.href,
   };
 }
@@ -222,6 +215,20 @@ function shortName(node: PathNode) {
   return node.n ? `Level ${node.n}` : node.eyebrow;
 }
 
+/** How much of a level is covered, as a ring around its coin. */
+function CoverageRing({ id, pct, size, final, style }: { id: string; pct: number; size: number; final: boolean; style: React.CSSProperties }) {
+  const w = size > 90 ? 8 : 6;
+  const r = size / 2 - w / 2 - 2;
+  const full = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute max-w-none" style={style} aria-hidden="true">
+      <defs><linearGradient id={`rg-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={final ? "#C4B7FA" : "#FFB38E"} /><stop offset="1" stopColor={final ? "#6A55D4" : "#E2551F"} /></linearGradient></defs>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="#FFF7F2" stroke={final ? "#E3DDF8" : "#F3DED2"} strokeWidth={w} />
+      {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#rg-${id})`} strokeWidth={w} strokeLinecap="round" strokeDasharray={full} strokeDashoffset={full * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} className="transition-[stroke-dashoffset] duration-700" />}
+    </svg>
+  );
+}
+
 /** A coin, its label, and the bubble over the one to do. */
 function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x: number; y: number; w: number; now: boolean; bubble?: string; onPick?: (node: PathNode) => boolean; start?: { href: string; screen: boolean; sub: string } }) {
   const pick = (e: React.MouseEvent) => { if (onPick?.(node)) e.preventDefault(); };
@@ -229,7 +236,9 @@ function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x
   const small = node.key === "side";
   const size = big ? 74 : node.kind === "cert" ? 66 : small ? 48 : 60;
   const onRight = small ? false : x < w / 2;
-  const reach = big ? 54 : small ? 30 : 36;
+  /* An open level wears its coverage as a ring around the coin. */
+  const ring = node.kind === "ob" && ["now", "open", "final"].includes(node.look);
+  const reach = big ? 54 : small ? 30 : ring ? 46 : 36;
   return (
     <>
       {now && bubble && (
@@ -242,44 +251,39 @@ function Stop({ node, x, y, w, now, bubble, onPick, start }: { node: PathNode; x
       <Link href={node.href} onClick={pick} aria-label={`${node.eyebrow}: ${node.title}`} className="absolute" style={{ left: x - (big ? 52 : size / 2), top: y - (big ? 52 : size / 2 - 2), width: big ? 104 : size, height: big ? 104 : size - 4 }}>
         {big && <>
           <span className={cn("path-halo", node.look === "final" ? "bg-[#A694F5]/45" : "bg-brand/35")} />
-          {node.kind === "ob" && node.look === "now" && node.total ? (
-            <svg width="104" height="104" viewBox="0 0 104 104" className="absolute inset-0" aria-hidden="true">
-              <defs><linearGradient id={`rg-${node.key}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFB38E" /><stop offset="1" stopColor="#E2551F" /></linearGradient></defs>
-              <circle cx="52" cy="52" r="46" fill="#FFF7F2" stroke="#F3DED2" strokeWidth="8" />
-              <circle cx="52" cy="52" r="46" fill="none" stroke={`url(#rg-${node.key})`} strokeWidth="8" strokeLinecap="round" strokeDasharray={289} strokeDashoffset={289 * (1 - (node.covered ?? 0) / node.total)} transform="rotate(-90 52 52)" />
-            </svg>
-          ) : null}
         </>}
+        {ring && <CoverageRing id={node.key} pct={node.pct ?? 0} size={big ? 104 : 80} final={node.look === "final"} style={big ? { left: 0, top: 0 } : { left: -10, top: -11 }} />}
         <span className={cn("coin", COIN[node.look], node.kind === "cert" && "rounded-[20px]", small && node.look !== "done" && "outline-2 outline-offset-2 outline-dashed outline-[#E3B9A3]")}
           style={big ? { left: 15, top: 16, width: size, height: size - 4 } : { inset: 0 }}>
           <CoinFace node={node} />
           {node.star && node.look !== "done" && <span className="absolute -right-[7px] -top-[7px] grid size-6 place-items-center rounded-full bg-[#F2B33D] shadow-[0_2px_0_#C98A16,0_4px_10px_rgba(150,95,10,.4)]"><svg viewBox="0 0 24 24" className="size-3" fill="#fff" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg></span>}
         </span>
-        {big && node.kind === "ob" && node.look === "now" && node.total ? (
-          <span className="absolute -right-1.5 bottom-2 flex h-[22px] items-center rounded-full bg-card px-2 text-micro font-extrabold text-brand-deep shadow-[0_3px_8px_rgba(79,52,34,.25)]">{Math.round(((node.covered ?? 0) / Math.max(1, node.total ?? 1)) * 100)}%</span>
+        {big && ring ? (
+          <span className="absolute -right-1.5 bottom-2 flex h-[22px] items-center rounded-full bg-card px-2 text-micro font-extrabold text-brand-deep shadow-[0_3px_8px_rgba(79,52,34,.25)]">{node.pct ?? 0}%</span>
         ) : null}
       </Link>
       {/* Only the stop to do now gets the full card; the rest keep a one-line tag. Tap any stop for its details. */}
       {!now ? (
         <Link href={node.href} onClick={pick} className={cn("absolute flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-card/90 px-2.5 py-1 text-caption font-extrabold shadow-[0_6px_14px_-10px_rgba(79,52,34,.6)]",
-          node.look === "done" ? "text-ink-4" : node.look === "certDone" ? "text-[#4E6B22]" : node.look === "final" ? "text-[#5B47C2]" : node.look === "wait" || node.look === "out" || node.look === "locked" ? "text-ink-4" : small ? "text-[#B5461A]" : "text-ink-2")}
+          node.look === "done" ? "text-ink-4" : node.look === "certDone" ? "text-[#4E6B22]" : node.look === "final" ? "text-[#5B47C2]" : node.look === "locked" ? "text-ink-4" : small ? "text-[#B5461A]" : "text-ink-2")}
           style={onRight ? { left: x + reach - 6, top: y + 2 } : { right: w - x + reach - 6, top: y + 2 }}>
           {shortName(node)}
-          {node.kind === "ob" && node.look === "open" && <span className={cn("font-bold", node.covered ? "text-brand-deep" : "text-[#4E6B22]")}>· {node.sub}</span>}
+          {node.kind === "ob" && node.look === "open" && <span className={cn("font-bold", node.pct ? "text-brand-deep" : "text-[#4E6B22]")}>· {node.sub}</span>}
         </Link>
       ) : (
         <div className={cn("path-tag z-[6] -translate-y-1/2", onRight ? "text-left" : "items-end text-right")}
           style={onRight ? { left: x + reach, top: y + (start ? 22 : 2), maxWidth: Math.min(240, w - x - reach - 2) } : { right: w - x + reach, top: y + (start ? 22 : 2), maxWidth: Math.min(small ? 172 : 240, x - reach - 2) }}>
           <Link href={node.href} onClick={pick} className={cn("flex max-w-full flex-col gap-0.5", onRight ? "items-start" : "items-end")}>
             <span className={cn("max-w-full truncate text-micro font-extrabold uppercase tracking-wider", now ? "text-brand-deep" : node.look === "final" ? "text-[#5B47C2]" : node.look === "done" ? "text-[#4E6B22]" : small ? "text-[#B5461A]" : "text-ink-3")}>{node.eyebrow}</span>
-            <span className={cn("max-w-full truncate font-extrabold leading-snug text-ink", small ? "text-caption" : "text-body")}>{node.title}</span>
+            {/* A level is just its number here; what it's about is in its sheet. */}
+            {node.kind !== "ob" && <span className={cn("max-w-full truncate font-extrabold leading-snug text-ink", small ? "text-caption" : "text-body")}>{node.title}</span>}
             {node.sub && <span className={cn("max-w-full truncate text-caption font-bold", node.subTone ?? "text-ink-3")}>{node.sub}</span>}
           </Link>
           {/* The step to do now starts from its own card, instead of a bar docked over the tabs. */}
           {start && (
             <Link href={start.href} onClick={pick} aria-label={`Start: ${node.title}`}
               className="focus-ring mt-1.5 flex h-9 items-center gap-1.5 self-stretch justify-center rounded-full bg-cta px-4 text-caption font-extrabold text-white transition-transform active:scale-95">
-              {start.screen ? <Phone className="size-3.5" aria-hidden="true" /> : <Mic className="size-3.5" aria-hidden="true" />}Start
+              {start.screen ? <Phone className="size-3.5" aria-hidden="true" /> : <Mic className="size-3.5" aria-hidden="true" />}{node.kind === "ob" && node.pct ? (node.look === "final" ? "Final assessment" : "Continue") : "Start"}
             </Link>
           )}
         </div>
@@ -580,15 +584,12 @@ function ctaRaw(c: Course, p: Progress, b: ReturnType<typeof buildNodes>): { lab
   const base = `/rep/course/${c.id}`;
   if (p.state === "certified") return { label: "View practice", href: base };
   const n = b.cur >= 0 ? b.nodes[b.cur] : undefined;
-  if (!n) {
-    const wait = b.nodes.find((x) => x.look === "wait");
-    return wait ? { label: wait.sub.replace(/^Retry from/, "Retry from"), disabled: true } : { label: "View practice", href: base };
-  }
+  if (!n) return { label: "View practice", href: base };
   if (n.kind === "screen") return { label: "Start screening", node: n };
   if (n.kind === "files") return { label: "Read the material", href: n.href };
   if (n.kind === "cert") return { label: "Complete the practice", href: n.href };
   if (n.look === "final") return { label: `${n.retry ? "Retry" : "Complete"} level ${n.n}`, node: n };
-  return { label: n.covered ? `Practise level ${n.n}` : `Start level ${n.n}`, node: n };
+  return { label: n.pct ? `Practise level ${n.n}` : `Start level ${n.n}`, node: n };
 }
 
 /**
@@ -894,7 +895,7 @@ export function PracticeCards({ items, selected, onSelect, onPick, onMaterial }:
               <button key={nd.key} type="button" onClick={() => { setOpen(false); if (onPick(nd)) return; router.push(nd.href); }}
                 className={cn("flex items-center gap-3 rounded-[14px] px-2 py-1.5 text-left hover:bg-subtle", k === curB.cur && "bg-tint/60")}>
                 <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-micro font-extrabold",
-                  nd.look === "done" || nd.look === "certDone" ? "bg-sage-bg text-ok" : nd.look === "locked" || nd.look === "out" ? "bg-subtle text-ink-4" : k === curB.cur ? "bg-brand text-white" : "bg-subtle text-ink-2")}>
+                  nd.look === "done" || nd.look === "certDone" ? "bg-sage-bg text-ok" : nd.look === "locked" ? "bg-subtle text-ink-4" : k === curB.cur ? "bg-brand text-white" : "bg-subtle text-ink-2")}>
                   {nd.look === "done" || nd.look === "certDone" ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : nd.look === "locked" ? <Lock className="size-3" aria-hidden="true" /> : nd.kind === "cert" ? <Trophy className="size-3.5" aria-hidden="true" /> : nd.kind === "screen" ? <Phone className="size-3" aria-hidden="true" /> : nd.n ?? "•"}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">

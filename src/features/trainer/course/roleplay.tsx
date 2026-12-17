@@ -718,7 +718,7 @@ function HowItWorks({ sc, course, roles, canEdit, flash, onChat, onPreview }: {
     ["Voice", `${cfg.voice.gender === "male" ? "Male" : "Female"}, ${cfg.voice.accent}, ${cfg.voice.pace} pace`],
     ["Language", cfg.language],
     ["Help", roles.screening ? "None: screening is a clean first call" : "Assisted prompts in practice calls; never in the final call"],
-    ["Scoring", roles.screening ? "Scored · sets the rep's baseline, doesn't count toward passing" : `Pass ${st.passRoleplay} · ${st.attempts} attempts · ${st.cooldownHours} h between attempts`],
+    ["Scoring", roles.screening ? "Scored · sets the rep's baseline, doesn't count toward passing" : `Pass ${st.passRoleplay} · no limit on tries`],
   ];
   return (
     <div className="border-t border-hair">

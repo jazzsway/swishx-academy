@@ -55,7 +55,7 @@ export function DirectOverview() {
   const journey = [
     { key: "screen", icon: ShieldCheck, label: "Screening call", on: st.screening, main: st.screening ? `About ${screeningMinutes(obs.length)} min` : "Off", sub: st.screening ? "A question per objective · sets the baseline" : "" },
     ...(lessons.length && !optional ? [materials] : []),
-    { key: "calls", icon: Mic, label: "Assessments", on: obs.length > 0, main: `${plural(obs.length, "objective")} · one call each`, sub: `Pass ${st.passRoleplay}% · ${st.attempts === 1 ? "1 try" : `${st.attempts} tries`}` },
+    { key: "calls", icon: Mic, label: "Assessments", on: obs.length > 0, main: `${plural(obs.length, "objective")} · one call each`, sub: `Pass ${st.passRoleplay}%` },
     ...(lessons.length && optional ? [materials] : []),
     { key: "cert", icon: Award, label: "Checked in", on: true, main: `Check in again every ${st.recertMonths} months`, sub: "" },
   ];

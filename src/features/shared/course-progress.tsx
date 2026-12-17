@@ -43,7 +43,7 @@ function journey(p: Progress, c: Course, blockedBy: Course[], mode: ScoringMode)
     steps.push({ label: p.path?.kind === "remediation" ? "Retake path" : "Learning path", state: learnDone ? "done" : ["learning", "remediation", "needs_coaching"].includes(p.state) ? "current" : "todo",
       detail: p.path ? `${pr.modulesDone} of ${pr.modules} lessons · ${pr.done} of ${pr.total} blocks` : "Built after screening" });
     steps.push({ label: "Final assessment", state: passed ? "done" : fails ? "attention" : p.state === "assessment" ? "current" : "todo",
-      detail: passed ? `${fmtDate(passed.at, true)}${shown(mode, passed.overall)}` : fails ? `${fails} attempt${fails > 1 ? "s" : ""} not passed · ${c.settings.attempts - fails} left` : undefined });
+      detail: passed ? `${fmtDate(passed.at, true)}${shown(mode, passed.overall)}` : fails ? `${fails} attempt${fails > 1 ? "s" : ""} not passed` : undefined });
     if (c.settings.verify === "manager") {
       steps.push({ label: "Manager sign-off", state: p.verify?.status === "approved" ? "done" : p.state === "needs_coaching" ? "attention" : p.state === "awaiting_verify" ? "current" : "todo",
         detail: p.verify?.status === "approved" ? fmtDate(p.verify.at, true) : p.state === "needs_coaching" ? "Sent back for coaching" : p.state === "awaiting_verify" ? `Waiting since ${fmtDate(p.verify?.requestedAt)}` : undefined });

@@ -101,8 +101,6 @@ export function CourseSettingsTab() {
               <Toggle label="Baseline from screening" on={!!s.baseline && s.screening} disabled={d || !s.screening} onChange={(v) => set({ baseline: v })} />
             </Row>
             <Row label="Final test without hints" hint="No prompts, no tap-to-answer lines and no going back to the content mid-test."><Toggle label="Final test without hints" on={!!s.finalNoHints} disabled={d || !s.completion.assessment} onChange={(v) => set({ finalNoHints: v })} /></Row>
-            <Row label="Attempts"><Num label="Attempts" value={s.attempts} disabled={d || !s.completion.assessment} onChange={(n) => set({ attempts: Math.max(1, n) })} /></Row>
-            <Row label="Wait between attempts" hint="Time to practise before trying again."><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d || !s.completion.assessment} onChange={(n) => set({ cooldownHours: Math.max(0, n) })} /></Row>
             {s.assessmentCall && <Row label="Pass mark on the call"><Num label="Pass on the call" value={s.passRoleplay} suffix="%" disabled={d} onChange={(n) => set({ passRoleplay: n })} /></Row>}
           </div>
         </Card>
@@ -192,9 +190,8 @@ export function CourseSettingsTab() {
                     })()}
                   </Text>
                 </div>
-                {/* v1-hidden: roleplay pass score and cooldown; the defaults apply.
+                {/* v1-hidden: roleplay pass score; the default applies.
                 {hasScenario && <Row label="Roleplay call score at least" hint="Share of the rubric points the rep hits on the recorded call."><Num label="Pass roleplay" value={s.passRoleplay} suffix="%" disabled={d} onChange={(n) => set({ passRoleplay: n })} /></Row>}
-                <Row label="Cooldown between attempts"><Num label="Cooldown" value={s.cooldownHours} suffix="hours" disabled={d} onChange={(n) => set({ cooldownHours: n })} /></Row>
                 */}
               </div>
             </Card>

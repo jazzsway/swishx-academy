@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, ShieldAlert, Check } from "lucide-react";
-import { useRepView } from "@/components/patterns/score";
 import { cn } from "@/lib/cn";
 import type { PracticeSession, RoleplayResult } from "@/data/types";
 import { photoFor } from "./hero-visuals";
+import { scrollNear } from "@/lib/scroll";
 import { useApp } from "@/store/app-store";
-import { objection } from "@/data/scenarios";
+import { allScenarios, objection } from "@/data/scenarios";
+import { callFeedback } from "@/lib/call-feedback";
 import { product, PRODUCTS } from "@/data/org";
-import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
-import { Scorecard } from "@/features/roleplay/scorecard";
+import { CallReview } from "./call-review";
 
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 
@@ -19,9 +19,9 @@ const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).
  * (the prototype keeps no audio): it plays through the call's timing at 2× and lights up who's speaking.
  * Tap a line to jump to it.
  */
-export function SessionReplay({ r, who }: { r: RoleplayResult; who: string }) {
+export function SessionReplay({ r, who, line: jump }: { r: RoleplayResult; who: string; /** Open at this line (1 is the first). */ line?: number }) {
   const dur = Math.max(1, r.durationSec);
-  const [t, setT] = useState(0);
+  const [t, setT] = useState(() => (jump ? r.transcript[jump - 1]?.at ?? 0 : 0));
   const [playing, setPlaying] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -29,6 +29,7 @@ export function SessionReplay({ r, who }: { r: RoleplayResult; who: string }) {
     const id = window.setInterval(() => setT((x) => { const n = x + 0.5; if (n >= dur) { setPlaying(false); return dur; } return n; }), 250);
     return () => window.clearInterval(id);
   }, [playing, dur]);
+  useEffect(() => { if (jump) scrollNear(list.current?.children[jump - 1], 220, "auto"); }, [jump]);
   const cur = r.transcript.reduce((k, line, i) => (line.at <= t ? i : k), -1);
   useEffect(() => { if (playing && cur >= 0) list.current?.children[cur]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [cur, playing]);
   const seek = (sec: number) => { setT(Math.max(0, Math.min(dur, sec))); };
@@ -74,55 +75,46 @@ export function SessionReplay({ r, who }: { r: RoleplayResult; who: string }) {
 }
 
 /**
- * One past practice call as three tabs, the same wherever it opens (the Practice tab's call page, an
- * objective's past practice): the scorecard; the recording with its transcript; and the setup, starting
- * with who the call was with.
+ * One past practice call, the same wherever it opens (the Practice tab's call page, a level's past calls).
+ * A level's call has no Setup: its sheet showed who it was with before the call.
  */
 export function PracticeCallTabs({ x }: { x: PracticeSession }) {
-  const view = useRepView();
-  const [tab, setTab] = useState<"score" | "transcript" | "setup">("score");
   const courses = useApp((s) => s.courses);
   const r = x.result!;
   const st = x.setup;
   const who = (st?.persona ?? x.title.split(" · ")[0]).replace(/,.*$/, "");
   const course = st?.courseId ? courses.find((c) => c.id === st.courseId) : undefined;
-  const rows: [string, string][] = [
-    ["Product", PRODUCTS.find((p) => p.id === st?.productId)?.brand ?? (course ? product(course.productId)?.brand ?? "—" : "—")],
-    ["Call", st?.callType ?? "—"],
-    ["Their mood", st?.traits.join(", ") || "—"],
-    ["Pushed back on", (st?.objectionIds ?? []).map((o) => objection(o)?.label).filter(Boolean).join(", ") || "—"],
-    ...(st?.situation ? [["Your situation", st.situation] as [string, string]] : []),
-    ["Length", st?.minutes ? `${st.minutes} min set · ${mmss(r.durationSec)} taken` : mmss(r.durationSec)],
-    ["Help", st?.assisted ? "Assisted: prompts while talking" : "Unassisted"],
-  ];
+  /* Rehearsals run on the base doctor's criteria. */
+  const sc = allScenarios().find((y) => y.id === (st?.scenarioId ?? "sc-kim"));
+  const feedback = callFeedback({ result: r, scenarios: sc ? [sc] : [], overall: r.score, who, minutes: st?.minutes });
   return (
-    <div className="flex flex-col gap-4">
-      <Segmented role="tablist" aria-label="Call" className="self-stretch">
-        {([["score", "Scorecard"], ["transcript", "Transcript"], ["setup", "Setup"]] as const).map(([k, l]) => (
-          <SegmentedButton key={k} active={tab === k} role="tab" aria-pressed={undefined} aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1">{l}</SegmentedButton>
-        ))}
-      </Segmented>
+    <CallReview result={r} feedback={feedback} who={who} setup={st?.source === "training" ? undefined : <SetupCard who={who} role={st?.specialty} rows={[
+      ["Product", PRODUCTS.find((p) => p.id === st?.productId)?.brand ?? (course ? product(course.productId)?.brand ?? "—" : "—")],
+      ["Call", st?.callType ?? "—"],
+      ["Their mood", st?.traits.join(", ") || "—"],
+      ["Pushed back on", (st?.objectionIds ?? []).map((o) => objection(o)?.label).filter(Boolean).join(", ") || "—"],
+      ...(st?.situation ? [["Your situation", st.situation] as [string, string]] : []),
+      ["Length", st?.minutes ? `${st.minutes} min set · ${mmss(r.durationSec)} taken` : mmss(r.durationSec)],
+      ["Help", st?.assisted ? "Assisted: prompts while talking" : "Unassisted"],
+    ]} />} />
+  );
+}
 
-      {tab === "score" && <Scorecard result={r} mode="practice" noTranscript view={view} />}
-
-      {tab === "transcript" && (r.transcript.length ? <SessionReplay r={r} who={who} /> : <span className="text-body text-ink-3">Nothing was said on this call.</span>)}
-
-      {tab === "setup" && (
-        <div className="flex flex-col rounded-card bg-card px-4 shadow-hair">
-          {/* Who it was with first: what helps most on the next call. */}
-          <div className="flex items-center gap-3 border-b border-hair py-3.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoFor(who)} alt="" className="size-12 shrink-0 rounded-full object-cover" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-body-lg font-bold text-ink">{who}</span>
-              {st?.specialty && <span className="truncate text-caption text-ink-3">{st.specialty}</span>}
-            </span>
-          </div>
-          <ul className="flex flex-col divide-y divide-hair">
-            {rows.map(([k, v]) => <li key={k} className="flex gap-3 py-3"><span className="w-28 shrink-0 text-caption font-semibold text-ink-3">{k}</span><span className="min-w-0 flex-1 text-body text-ink">{v}</span></li>)}
-          </ul>
-        </div>
-      )}
+/** How a call was set up: who it was with first, then the details. */
+export function SetupCard({ who, role, rows }: { who: string; role?: string; rows: [string, string][] }) {
+  return (
+    <div className="flex flex-col rounded-card bg-card px-4 shadow-hair">
+      <div className="flex items-center gap-3 border-b border-hair py-3.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photoFor(who)} alt="" className="size-12 shrink-0 rounded-full object-cover" />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-body-lg font-bold text-ink">{who}</span>
+          {role && <span className="truncate text-caption text-ink-3">{role}</span>}
+        </span>
+      </div>
+      <ul className="flex flex-col divide-y divide-hair">
+        {rows.map(([k, v]) => <li key={k} className="flex gap-3 py-3"><span className="w-28 shrink-0 text-caption font-semibold text-ink-3">{k}</span><span className="min-w-0 flex-1 text-body text-ink">{v}</span></li>)}
+      </ul>
     </div>
   );
 }

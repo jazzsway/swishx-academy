@@ -1,6 +1,7 @@
 import type { Objection, RoleplayResult, Scenario, Turn } from "@/data/types";
 import { objection, prohibited } from "@/data/scenarios";
 import { configOf } from "@/lib/roleplay-draft";
+import { scenarioScore } from "@/lib/scenario-set";
 
 /* A scripted AI HCP (PRD AS-3, §10.3). It stays in persona, raises objections only from the
    scenario's pool, and the scorecard compares what the rep said against the approved rubric
@@ -148,11 +149,8 @@ export function repSays(state: CallState, text: string): CallState {
 
 export function scoreCall(scenario: Scenario, turns: Turn[], typed: boolean): RoleplayResult & { competencyScores: Record<string, number> } {
   const rep = turns.filter((t) => t.speaker === "rep");
-  const total = scenario.rubric.reduce((a, r) => a + r.weight, 0);
-  let got = 0;
   const criteria = scenario.rubric.map((r) => {
     const t = rep.find((x) => has(x.text, r.keywords));
-    if (t) got += r.weight;
     return { id: r.id, label: r.label, met: !!t, at: t?.at, quote: t?.text };
   });
   const flags: RoleplayResult["flags"] = [];
@@ -173,11 +171,13 @@ export function scoreCall(scenario: Scenario, turns: Turn[], typed: boolean): Ro
       explanation: o.moment === "ae" ? "Any side effect an HCP mentions must be reported to drug safety within 24 hours." : "Off-label questions go to Medical Information. Reps don't answer them." });
   }
   const comp: Record<string, number[]> = {};
-  for (const r of scenario.rubric) (comp[r.competency] ??= []).push(criteria.find((c) => c.id === r.id)!.met ? 92 : 35);
+  for (const r of scenario.rubric) (comp[r.competency] ??= []).push(criteria.find((c) => c.id === r.id)!.met ? 92 : rep.length ? 35 : 0);
   if (flags.some((f) => f.critical)) (comp["c-compliance"] ??= []).push(20);
   const competencyScores = Object.fromEntries(Object.entries(comp).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]));
   const durationSec = turns.at(-1)?.at ?? 0;
-  return { transcript: turns, criteria, flags, score: Math.round((got / total) * 100), typed, durationSec, competencyScores };
+  /* One score for a call wherever it was made: practice and the final weigh the criteria the same way. */
+  const score = scenarioScore(scenario, { score: 0, competencyScores });
+  return { transcript: turns, criteria, flags, score, typed, durationSec, competencyScores };
 }
 
 /** Sample lines a rep can tap to answer in the demo (no microphone needed). */

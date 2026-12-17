@@ -91,7 +91,7 @@ export function TrainerAnalytics() {
   /* 5 · People who need the trainer, and the ones to celebrate. */
   const person = (p: Progress) => ({ p, u: users.get(p.userId)!, c: courseOf(p) });
   const needsHelp = ps.filter((p) => p.state !== "certified" && p.attempts.length > 0 && !p.attempts.at(-1)!.passed)
-    .sort((a, b) => (courseOf(a).settings.attempts - a.attempts.length) - (courseOf(b).settings.attempts - b.attempts.length)).slice(0, 5).map(person);
+    .sort((a, b) => b.attempts.length - a.attempts.length).slice(0, 5).map(person);
   const notStarted = ps.filter((p) => p.state === "not_started" && !opensLater(p) && -daysFromToday(p.assignedAt) >= 7)
     .sort((a, b) => (a.dueAt ?? "9").localeCompare(b.dueAt ?? "9")).slice(0, 5).map(person);
   const improved = measured.map((p) => ({ ...person(p), gain: finalScore(p)! - p.screening!.overall })).sort((a, b) => b.gain - a.gain).slice(0, 5);
@@ -279,7 +279,7 @@ export function TrainerAnalytics() {
       {/* 5 · People */}
       <div className="grid gap-5 lg:grid-cols-3">
         <PeopleList title="Needs help" eyebrow="Didn't pass their last attempt" empty="Nobody is stuck after a failed attempt."
-          rows={needsHelp.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title}${mode === "numeric" ? ` · ${finalScore(p)}%` : mode === "band" ? ` · ${BAND_LABEL[bandOf(finalScore(p)!)]}` : ""} · ${Math.max(0, c.settings.attempts - p.attempts.length)} attempt${c.settings.attempts - p.attempts.length === 1 ? "" : "s"} left`, tone: "danger" as const }))} />
+          rows={needsHelp.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title}${mode === "numeric" ? ` · ${finalScore(p)}%` : mode === "band" ? ` · ${BAND_LABEL[bandOf(finalScore(p)!)]}` : ""} · ${p.attempts.length} attempt${p.attempts.length === 1 ? "" : "s"} so far`, tone: "danger" as const }))} />
         <PeopleList title="Haven't started" eyebrow="Assigned a week or more ago" empty="Everyone assigned has started."
           rows={notStarted.map(({ p, u, c }) => ({ id: p.id, href: `/trainer/people/${u.id}?course=${c.id}`, initials: u.initials, name: u.name, sub: `${c.title} · ${p.dueAt ? `${isOverdue(p) ? "was due" : "due"} ${fmtDate(p.dueAt)}` : "no due date"}`, tone: isOverdue(p) ? "danger" as const : "warn" as const }))} />
         <PeopleList title="Most improved" eyebrow="Screening to final" empty="No one has a before and after yet."

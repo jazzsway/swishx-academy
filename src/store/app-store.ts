@@ -69,7 +69,7 @@ export interface AppState extends Seeded {
   explored: Record<string, string[]>;
   libraryViews: Record<string, number>;
   searches: { q: string; results: number; count: number }[];
-  /** Presenter mode: demo shortcuts (tap-to-answer on calls, no retake cooldown). Off for pilots. */
+  /** Presenter mode: demo shortcuts (tap-to-answer on calls). Off for pilots. */
   presenter: boolean;
   structureRequests: StructureRequest[];
   uploads: Source[];

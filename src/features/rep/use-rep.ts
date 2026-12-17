@@ -93,7 +93,7 @@ export const isStarted = (p: Progress) => p.state !== "not_started" || !!p.start
 /**
  * What's next on a training built from the trainer's own material, in its order: the screening call
  * (or resuming it), the lessons screening left in, the objectives' situations one objective at a time,
- * retries, then signing. Null when there's nothing to do right now (certified, or waiting to retry).
+ * retries, then signing. Null when there's nothing to do right now (certified).
  */
 export function directNext(p: Progress, c: Course): NextStep | null {
   const base = `/rep/course/${c.id}`;
@@ -114,8 +114,8 @@ export function directNext(p: Progress, c: Course): NextStep | null {
     return step(nb.module.title, `Lesson ${pr.modulesDone + 1} of ${pr.modules}`, `${pr.modulesDone ? "Continue" : "Start"}: ${nb.module.title}`, `${base}/learn?module=${nb.module.id}`, pr.minutesLeft);
   }
   /* The assessments: one per objective, in order; a retry is the same objective again. */
-  const plan = callPlan(c, p, useApp.getState().presenter);
-  const k = plan.objectives.findIndex((o) => ["todo", "started", "retry"].includes(o.state) && o.next.length > 0);
+  const plan = callPlan(c, p);
+  const k = plan.objectives.findIndex((o) => o.state !== "passed" && o.next.length > 0);
   if (k >= 0) {
     const o = plan.objectives[k];
     const sc = o.next[0];

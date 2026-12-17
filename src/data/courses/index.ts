@@ -24,8 +24,6 @@ export function defaultSettings(type: Course["type"], over: Partial<CourseSettin
     passCritical: 70,
     passRoleplay: 75,
     criticalCompetencies: ["c-safety", "c-dosing"],
-    attempts: 3,
-    cooldownHours: 24,
     verify: "auto", // v1-hidden: was personalised ? "manager" : "auto" (no manager sign-off in v1)
     recertMonths: 12,
     attestation: "I have read and understood the current Prescribing Information and will promote only within the approved indication.",

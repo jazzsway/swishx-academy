@@ -377,7 +377,7 @@ function JourneyStrip({ course, editable }: { course: Course; editable: boolean 
     { key: "content", label: course.format === "short" ? "Cards" : `${course.modules.length} ${unit}${course.modules.length === 1 ? "" : "s"}`, sub: required ? `${required} for everyone` : "In order", on: true, can: false, fixed: true },
     { key: "practice", label: "Practice calls", sub: finalSc ? `The final call with ${finalSc.persona.name}, private` : "Comes with a final-assessment actor", on: !!finalSc?.use.includes("practice"), can: !!finalSc,
       set: (v) => finalSc && saveScenario(finalSc, { practice: v, final: true }) },
-    { key: "final", label: "Final assessment", sub: finalSc ? `${finalSc.persona.name} · pass ${st.passRoleplay} · ${st.attempts} attempts` : "Add a final-assessment actor", on: !!finalSc, can: false, fixed: true },
+    { key: "final", label: "Final assessment", sub: finalSc ? `${finalSc.persona.name} · pass ${st.passRoleplay}` : "Add a final-assessment actor", on: !!finalSc, can: false, fixed: true },
     { key: "cert", label: "Check-in", sub: st.completion.attestation ? "Signed attestation" : "On completion", on: true, can: false, fixed: true },
   ];
   return (

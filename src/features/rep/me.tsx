@@ -283,7 +283,7 @@ export function PracticeCallsSection() {
           ))}
         </div>
         {calls.slice(0, 2).map((x) => (
-          <Link key={x.id} href={`/rep/practice/session/${x.id}`} className="flex items-center gap-3 rounded-panel bg-card px-4 py-3 shadow-hair">
+          <Link key={x.id} href={`/rep/practice/session/${x.id}?back=/rep/me`} className="flex items-center gap-3 rounded-panel bg-card px-4 py-3 shadow-hair">
             {view === "numeric" ? <Ring value={x.result!.score} size={40} stroke={4} label={`${x.result!.score}%`}><Text size="micro" weight="bold">{x.result!.score}</Text></Ring>
               : view === "band" ? <span className="shrink-0 rounded-full bg-sage-bg px-2.5 py-1 text-micro font-extrabold text-ok">{BAND_LABEL[bandOf(x.result!.score)]}</span>
               : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Rehearsed" /></span>}

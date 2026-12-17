@@ -103,9 +103,11 @@ export function combineOutcomes(rs: CallOutcome[]): CallOutcome | undefined {
   if (!rs.length) return undefined;
   const comp: Record<string, number[]> = {};
   for (const r of rs) for (const [k, v] of Object.entries(r.competencyScores)) (comp[k] ??= []).push(v);
+  /* One call scored on several scenarios is still one call: its lines and its length count once. */
+  const calls = rs.filter((r, i) => rs.findIndex((x) => x.transcript === r.transcript) === i);
   return {
-    transcript: rs.flatMap((r) => r.transcript), criteria: rs.flatMap((r) => r.criteria), flags: rs.flatMap((r) => r.flags),
-    score: Math.round(rs.reduce((a, r) => a + r.score, 0) / rs.length), typed: rs.some((r) => r.typed), durationSec: rs.reduce((a, r) => a + r.durationSec, 0),
+    transcript: calls.flatMap((r) => r.transcript), criteria: rs.flatMap((r) => r.criteria), flags: rs.flatMap((r) => r.flags).filter((f, i, all) => all.findIndex((x) => x.ruleId === f.ruleId && x.at === f.at) === i),
+    score: Math.round(rs.reduce((a, r) => a + r.score, 0) / rs.length), typed: rs.some((r) => r.typed), durationSec: calls.reduce((a, r) => a + r.durationSec, 0),
     competencyScores: Object.fromEntries(Object.entries(comp).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length)])),
   };
 }

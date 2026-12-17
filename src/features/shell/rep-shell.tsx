@@ -64,7 +64,9 @@ const IMMERSIVE = [/\/rep\/onboarding/, /\/rep\/course\/[^/]+\/(screening|call|l
 const TAB_ROOTS = ["/rep", "/rep/learn", "/rep/practice", "/rep/me"];
 
 /** A detail screen's way back up, named after where it goes (the page keeps its own title). */
-function detailOf(pathname: string, from: string) {
+function detailOf(pathname: string, from: string, opener: string | null) {
+  /* A call goes back to where it was started or opened from (?back=…): its level, the practice page, or You. */
+  if (opener && pathname.startsWith("/rep/practice/session/")) return { back: opener, label: opener.includes("?ob=") ? "Level" : opener === "/rep/me" ? "You" : "Practice" };
   const course = pathname.match(/^\/rep\/course\/([^/]+)(\/results)?/);
   if (course?.[2]) return { back: `/rep/course/${course[1]}`, label: "Practice" };
   /* A practice page goes back to the tab it was opened from: Home's road, or the Practice list. */
@@ -109,13 +111,18 @@ export function RepShell({ children }: { children: ReactNode }) {
   const tabs = !immersive && TAB_ROOTS.includes(pathname);
   /* The last of Home or the Practice list the rep was on: where a practice page's back goes. */
   const [from, setFrom] = useState("/rep/learn");
+  const [opener, setOpener] = useState<string | null>(null);
+  useEffect(() => {
+    const to = new URLSearchParams(window.location.search).get("back");
+    setOpener(to === "/rep/me" || to?.startsWith("/rep/course/") ? to : null);
+  }, [pathname]);
   useEffect(() => {
     try {
       if (pathname === "/rep" || pathname === "/rep/learn") sessionStorage.setItem("rep-from", pathname);
       setFrom(sessionStorage.getItem("rep-from") ?? "/rep/learn");
     } catch { /* fine */ }
   }, [pathname]);
-  const detail = !immersive && !tabs ? detailOf(pathname, from) : null;
+  const detail = !immersive && !tabs ? detailOf(pathname, from, opener) : null;
   const copilot = !NO_COPILOT.some((r) => r.test(pathname));
   const openCopilot = useCopilot((s) => s.setOpen);
   const copilotOpen = useCopilot((s) => s.open);

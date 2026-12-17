@@ -6,14 +6,17 @@ import { chainedScenario } from "./scenario-session";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { X, Lock, ArrowRight, Check, ChevronDown, Play, Phone } from "lucide-react";
-import { CallPlayback } from "@/features/roleplay/call-playback";
+import { X, Lock, ArrowRight, Check, Phone } from "lucide-react";
+import { CallFlags } from "@/features/roleplay/scorecard";
+import { callFeedback } from "@/lib/call-feedback";
+import { CallReview } from "./call-review";
+import { SetupCard } from "./session-replay";
 import { BottomActions } from "@/features/shell/bottom-actions";
 import { AgentIcon } from "@/components/ui/logo-mark";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/store/app-store";
 import { useMe } from "@/store/selectors";
-import { competency, COMPETENCIES } from "@/data/org";
+import { competency } from "@/data/org";
 import { scenario as getScenario } from "@/data/scenarios";
 import type { Course, Item, Progress, Scenario } from "@/data/types";
 import { blendScores, scoreItems, bandOf, BAND_LABEL, pathMinutes } from "@/lib/learning";
@@ -21,11 +24,10 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { ScreenTop, BottomBar } from "@/features/shell/screen-chrome";
 import { Chip } from "@/components/ui/chip";
-import { BandChip, Meter, EmptyState } from "@/components/patterns/academy";
+import { Meter, EmptyState } from "@/components/patterns/academy";
 import { CallScreen, type CallOutcome } from "@/features/roleplay/call-screen";
 import { combineOutcomes } from "@/features/roleplay/scenario-run";
 import { allScenarios } from "@/data/scenarios";
-import { CRITERIA } from "@/lib/scenario-set";
 import { modulesOf, pathDone } from "./use-rep";
 import { useRepView } from "@/components/patterns/score";
 import { materialOptional, noMaterial } from "@/lib/direct-material";
@@ -105,7 +107,7 @@ export function Screening() {
   if (phase === "call" && running?.length) {
     const chain = chainedScenario(running.map((sc) => ({ sc })));
     const one: Scenario = { ...chain.sc, title: "Screening call", durationMin: screeningMinutes(running.length) };
-    return <CallScreen scenario={one} objectionIds={chain.objectionIds} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)}
+    return <CallScreen scenario={one} objectionIds={chain.objectionIds} parts={running} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)}
       onComplete={(r) => {
         const each = running.map((x) => { const o = scoreCall(x, r.transcript, r.typed); s.saveScreeningPart(p.id, x.id, o); return o; });
         finish(answers, combineOutcomes([...part.map((d) => d.result), ...each]));
@@ -167,34 +169,25 @@ export function ScreeningResults() {
   const router = useRouter();
   const me = useMe();
   const s = useApp();
-  const [detail, setDetail] = useState(false);
   const p = s.progress.find((x) => x.userId === me.id && x.courseId === id);
   const c = s.courses.find((x) => x.id === id);
   if (!p?.screening || !c || !p.path) return <div className="p-4"><EmptyState title="No screening yet" /></div>;
   const mods = modulesOf(c);
   const scores = p.screening.scores;
   const call = p.screening.call;
-  const comps = COMPETENCIES.filter((x) => scores[x.id] !== undefined).sort((a, b) => scores[b.id] - scores[a.id]);
-  const top = comps.length ? scores[comps[0].id] : 0;
-  const even = comps.every((x) => scores[x.id] === top);
   const unit = c.origin === "direct" ? "lesson" : "module";
   const kept = p.path.moduleIds.length;
   const skipped = mods.filter((m) => !p.path!.moduleIds.includes(m.id));
   const mins = pathMinutes(mods, p.path.moduleIds);
   const required = mods.filter((m) => m.required && p.path!.moduleIds.includes(m.id));
-  const screenNames = c.origin === "direct" ? screeningSet(c, allScenarios().filter((x) => c.scenarioIds.includes(x.id))).map((x) => x.persona.name.replace(/,.*$/, "")).join(" and ") || "the AI doctor" : getScenario(c.settings.screeningScenarioId ?? "")?.persona.name ?? "the AI doctor";
 
-  /* Three things to work on, most important first: a compliance flag, then the weakest criteria, each with what to say and where it's covered. */
-  type Tip = { key: string; eyebrow: string; title: string; why: string; say?: string; danger?: boolean; lesson?: { id: string; title: string } };
-  const tips: Tip[] = [];
-  for (const f of call?.flags.filter((x) => x.critical) ?? []) tips.push({ key: f.ruleId, eyebrow: "Compliance", title: "Stay on-label", why: `${f.label}: “${f.quote}”`, say: f.explanation, danger: true });
-  for (const x of [...comps].reverse()) {
-    if (tips.length >= 3 || scores[x.id] >= 80) continue;
-    const crit = CRITERIA[x.id];
-    const m = mods.find((mm) => mm.competency === x.id && p.path!.moduleIds.includes(mm.id)) ?? mods.find((mm) => mm.competency === x.id);
-    const missed = call?.criteria.find((k) => !k.met && k.label === crit?.label);
-    tips.push({ key: x.id, eyebrow: view === "numeric" ? `${x.name} · ${scores[x.id]}` : view === "band" ? `${x.name} · ${BAND_LABEL[bandOf(scores[x.id])]}` : x.name, title: crit?.label ?? x.name, why: missed ? "Didn't come up on your call" : view === "numeric" ? `You scored ${scores[x.id]}; the pass mark on calls is ${c.settings.passRoleplay}.` : "Not there yet on your call.", say: crit?.good.replace(/^"|"$/g, ""), lesson: m ? { id: m.id, title: m.title } : undefined });
-  }
+  /* What the call was scored on: each level's situation. A quiz-only screening has just its scores. */
+  const direct = c.origin === "direct";
+  const screened = direct ? screeningSet(c, allScenarios().filter((x) => c.scenarioIds.includes(x.id))) : [getScenario(c.settings.screeningScenarioId ?? "")].filter(Boolean);
+  const minutes = screeningMinutes(screened.length);
+  const host = screened[0]?.persona;
+  const feedback = callFeedback({ result: call, scenarios: call && direct ? screened : [], scores: call && direct ? undefined : scores, overall: p.screening.overall, who: host?.name ?? "the AI doctor", minutes });
+  const lessons = Object.fromEntries(noMaterial(c) ? [] : mods.map((m) => [m.competency, { title: m.title, href: `/rep/course/${c.id}/learn?module=${m.id}${p.path!.moduleIds.includes(m.id) ? "" : "&optional=1"}` }]).reverse());
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-5">
@@ -243,62 +236,15 @@ export function ScreeningResults() {
         )}
       </div>
 
-      <section className="flex flex-col gap-2.5" aria-labelledby="tips-h">
-        <div className="flex flex-col gap-0.5">
-          <Text as="h2" id="tips-h" size="subhead" weight="bold">{tips.length ? `${tips.length === 1 ? "One thing" : `${tips.length} things`} to work on` : "You're in good shape"}</Text>
-          <Text size="caption" tone="subtle">{tips.length ? "From your screening call, most important first." : (noMaterial(c) || materialOptional(c, p) || !mods.length) ? `${view === "numeric" ? "Every criterion is at 80 or more." : "Strong on every criterion."} Take that into your calls.` : `${view === "numeric" ? "Every criterion is at 80 or more." : "Strong on every criterion."} The lessons will keep it sharp.`}</Text>
-        </div>
-        {tips.length > 0 && (
-          <ol className="squircle flex flex-col divide-y divide-hair overflow-hidden rounded-card border border-hair bg-card">
-            {tips.map((t, i) => (
-              <li key={t.key} className="flex gap-3 p-4">
-                <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-caption font-extrabold", t.danger ? "bg-danger text-white" : "bg-brand text-white")}>{i + 1}</span>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <Text size="body-lg" weight="bold" className="leading-snug">{t.title}</Text>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className={cn("rounded-chip px-1.5 py-0.5 text-micro font-bold", t.danger ? "bg-danger-bg text-danger" : "bg-subtle text-ink-2")}>{t.eyebrow}</span>
-                    <Text size="caption" tone="subtle">{t.why}</Text>
-                  </span>
-                  {t.say && <p className="rounded-control bg-tint/60 px-3 py-2 text-body leading-relaxed text-ink-2">{t.danger ? t.say : <><span className="font-bold not-italic text-brand-deep">Try </span><span className="italic">“{t.say}”</span></>}</p>}
-                  {t.lesson && <Link href={`/rep/course/${c.id}/learn?module=${t.lesson.id}${p.path!.moduleIds.includes(t.lesson.id) ? "" : "&optional=1"}`} className="flex items-center gap-1 self-start text-caption font-bold text-brand-deep hover:underline">Covered in {t.lesson.title}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      {view !== "coverage" && view !== "hidden" && <section className="flex flex-col gap-3" aria-labelledby="crit-h">
-        <div className="flex items-baseline justify-between"><Text as="h2" id="crit-h" size="subhead" weight="bold">By criterion</Text><Text size="caption" tone="subtle">{even ? "Even across the board" : "Highest first"}</Text></div>
-        <ul className="squircle flex flex-col gap-3.5 rounded-card border border-hair bg-card p-4">
-          {comps.map((x, i) => (
-            <li key={x.id} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5"><Text size="body" weight="semibold" truncate>{x.name}</Text>{!even && i === 0 && <Chip size="xs" tone="ok">Strongest</Chip>}</span>
-                <span className="flex shrink-0 items-center gap-2">{view === "numeric" && <Text size="body" weight="bold" tabular>{scores[x.id]}</Text>}<BandChip score={scores[x.id]} size="xs" /></span>
-              </div>
-              {view === "numeric" && <Meter value={scores[x.id]} tone={bandOf(scores[x.id]) === "not_yet" ? "danger" : bandOf(scores[x.id]) === "developing" ? "brand-2" : "ok"} height={6} label={`${x.name} ${BAND_LABEL[bandOf(scores[x.id])]}`} />}
-            </li>
-          ))}
-        </ul>
-      </section>}
-
-      {call && call.transcript.length > 0 && (
-        <section className="flex flex-col gap-2.5" aria-labelledby="call-h">
-          <div className="flex items-baseline justify-between gap-3">
-            <Text as="h2" id="call-h" size="subhead" weight="bold">Your call</Text>
-            <button type="button" aria-expanded={detail} onClick={() => setDetail(!detail)} className="flex items-center gap-1 text-caption font-semibold text-ink-3 hover:text-ink">
-              {detail ? "Hide" : "Listen and read"}<ChevronDown className={cn("size-3.5 transition-transform", detail && "rotate-180")} aria-hidden="true" />
-            </button>
-          </div>
-          {detail ? <CallPlayback result={call} who={screenNames} /> : (
-            <button type="button" onClick={() => setDetail(true)} className="squircle flex items-center gap-3 rounded-card bg-ink p-4 text-left text-white">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand"><Play className="ml-0.5 size-5" aria-hidden="true" /></span>
-              <span className="flex min-w-0 flex-col"><Text size="body" weight="bold" tone="inverse" truncate>Your screening call</Text><Text size="caption" tone="inverse" className="opacity-60">{call.transcript.filter((x) => x.speaker === "rep").length} turns · {call.criteria.filter((x) => x.met).length} of {call.criteria.length} criteria met</Text></span>
-            </button>
-          )}
-        </section>
-      )}
+      {call && <CallFlags result={call} mode="screening" />}
+      <CallReview result={call} feedback={feedback} who={(host?.name ?? "The doctor").replace(/,.*$/, "")} overall={false} lessons={lessons}
+        setup={call && host ? <SetupCard who={host.name.replace(/,.*$/, "")} role={host.specialty} rows={[
+          ["Call", "Screening call"],
+          ...(c.objectives?.length ? [["Covers", `${c.objectives.length} level${c.objectives.length === 1 ? "" : "s"}, a short question on each`] as [string, string]] : []),
+          ["Their mood", host.traits.join(", ") || "—"],
+          ["Length", `${minutes} min set · ${Math.floor(call.durationSec / 60)}:${String(call.durationSec % 60).padStart(2, "0")} taken`],
+          ["Help", "None: it sets your baseline"],
+        ]} /> : undefined} />
       <Text size="caption" tone="subtle" className="text-center">{view === "numeric" ? "Your trainer sees these scores, not your call recording." : "Your trainer sees your results, not your call recording."}</Text>
       {/* What comes next, by name: the required material first, else the first objective (its sheet opens). */}
       {(() => {

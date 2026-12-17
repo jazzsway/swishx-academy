@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound, Check } from "lucide-react";
+import { Award, Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound, Check } from "lucide-react";
 import { useRepView } from "@/components/patterns/score";
 import { BAND_LABEL, bandOf } from "@/lib/learning"; // v1-hidden: ListChecks, Layers, Share2
 import { cn } from "@/lib/cn";
@@ -22,7 +22,7 @@ import { CallScreen } from "@/features/roleplay/call-screen";
 import { BlockView } from "@/features/shared/block-view";
 import { PracticeHero } from "./hero-visuals";
 import { objectiveBank, objectiveCall } from "@/lib/objective-call";
-import { coverageOf } from "./situations";
+import { callPlan, coverageOf, finalHref, levelPct, practiceBrief, practiceQueue, practiseHref } from "./situations";
 import { PracticeCallTabs } from "./session-replay";
 
 /* ── Who you can rehearse with ────────────────────────────────────────────── */
@@ -343,15 +343,19 @@ export function LibraryCall() {
      was the briefing, so the call starts straight away. */
   const course = s.courses.find((c) => c.id === search.get("course"));
   const ob = course?.objectives?.find((o) => o.id === search.get("ob"));
-  const back = course && ob ? `/rep/course/${course.id}?ob=${ob.id}` : "/rep/practice";
+  const back = course ? `/rep/course/${course.id}${ob ? `?ob=${ob.id}` : ""}` : "/rep/practice";
   /* An objective with no situations practises on its own call, made on demand. */
   const sc = getScenario(search.get("scenario") ?? "sc-kim") ?? (course && ob ? objectiveCall(course, ob) : getScenario("sc-kim"));
-  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(back)} assisted skipPrep={!!(course && ob)}
+  /* "Try again" replays that call: the same person raising the same things. */
+  const retried = s.practice.find((x) => x.id === search.get("retry") && x.userId === me.id && x.setup?.scenarioId === sc.id);
+  /* Otherwise, on a level each call is different: what comes up depends on how often this situation has been practised. Fixed as the call opens. */
+  const [raises] = useState(() => retried?.setup?.objectionIds ?? (course && ob ? practiceQueue(sc, coverageOf(course, me.id, [sc], s.practice).round) : undefined));
+  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(back)} objectionIds={raises} assisted skipPrep={!!(course && ob)}
     onComplete={(r, meta) => {
-      const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: sc.title, setup: { specialty: sc.persona.specialty, traits: sc.persona.traits, objectionIds: sc.objectionIds, callType: sc.context, assisted: meta.assisted, role: sc.character, persona: sc.persona.name, minutes: sc.durationMin, source: "training", courseId: course?.id ?? sc.courseId, scenarioId: sc.id }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
+      const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: sc.title, setup: { specialty: sc.persona.specialty, traits: sc.persona.traits, objectionIds: raises ?? sc.objectionIds, callType: sc.context, assisted: meta.assisted, role: sc.character, persona: sc.persona.name, minutes: sc.durationMin, source: "training", courseId: course?.id ?? sc.courseId, scenarioId: sc.id }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
       s.touchStreak(me.id);
-      /* Always the scorecard first; from an objective, it leads back to the objective. */
-      router.replace(`/rep/practice/session/${id}${course && ob ? `?back=${encodeURIComponent(back)}` : ""}`);
+      /* Always the scorecard first; and from there back to the level or practice it started on. */
+      router.replace(`/rep/practice/session/${id}${course ? `?back=${encodeURIComponent(back)}` : ""}`);
     }} />;
 }
 
@@ -372,13 +376,25 @@ export function PracticeSessionView() {
   const st = x.setup;
   const who = st?.persona ?? x.title.split(" · ")[0];
   const course = st?.courseId ? s.courses.find((c) => c.id === st.courseId) : undefined;
-  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : "Keep rehearsing") : "Rehearsed";
+  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : (course ? "Keep practising" : "Keep rehearsing")) : course ? "Practised" : "Rehearsed";
   /* From a training's objective: where it stands now, and the next situation to practise. */
   const back = search.get("back");
   const obj = course?.objectives?.find((o) => o.id === (allScenarios().find((y) => y.id === st?.scenarioId)?.objectiveId ?? st?.scenarioId?.replace(`sc-ob-${course?.id}-`, "")));
   const cov = course && obj ? coverageOf(course, me.id, objectiveBank(course, obj, allScenarios().filter((y) => course.scenarioIds.includes(y.id))), s.practice) : undefined;
-  const again = course && obj && cov ? `/rep/practice/call?scenario=${cov.next.id}&course=${course.id}&ob=${obj.id}` : st?.source === "training" && st.scenarioId ? `/rep/practice/call?scenario=${st.scenarioId}` : st ? `/rep/practice/prep?from=${x.id}` : "/rep/practice";
+  const again = course && obj && cov ? practiseHref(course, obj, cov.next) : st?.source === "training" && st.scenarioId ? `/rep/practice/call?scenario=${st.scenarioId}` : st ? `/rep/practice/prep?from=${x.id}` : "/rep/practice";
+  const retry = course && obj ? `/rep/practice/call?scenario=${st?.scenarioId}&course=${course.id}&ob=${obj.id}&retry=${x.id}` : again;
   const I = ROLE_ICON[st?.role ?? "doctor"] ?? Stethoscope;
+  /* The level this call was for: its coverage before and after, and what's next on it. */
+  const prog = course && s.progress.find((p) => p.userId === me.id && p.courseId === course.id);
+  const level = course && prog && obj ? callPlan(course, prog).objectives.find((o) => o.ob?.id === obj.id) : undefined;
+  const silent = !r.transcript.some((t) => t.speaker === "rep");
+  const now = cov?.after.get(x.id) ?? 0;
+  const was = now - (cov?.gain.get(x.id) ?? 0);
+  const covered = !!level && !!cov && levelPct(level, cov) >= 100;
+  const passedLevel = level?.state === "passed";
+  /* Nothing to move on to: nothing was said, or the level is already passed. */
+  const onlyRetry = passedLevel || (silent && !covered);
+  const brief = cov && obj ? practiceBrief(obj, cov) : undefined;
   return (
     <div className="flex min-h-full flex-1 flex-col gap-5 px-4 pt-5">
       <div className="flex items-center gap-3.5">
@@ -391,22 +407,40 @@ export function PracticeSessionView() {
           <Text as="h1" size="display" weight="extrabold" tracking="tight" className="leading-tight">{x.title}</Text>
           <Text size="caption" tone="subtle">{dayLabel(x.at)}, {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · {st?.assisted ? "assisted" : "unassisted"}{course ? ` · from ${course.title}` : ""}</Text>
           <Text size="caption" weight="bold" className={view === "coverage" || view === "hidden" ? "text-ok" : r.score >= 75 ? "text-ok" : r.score >= 60 ? "text-warn" : "text-danger"}>{verdict}</Text>
-          {cov && obj && <Text size="caption" weight="semibold" tone="brand-deep">{obj.title} · {r.transcript.some((t) => t.speaker === "rep") ? `${cov.pct}% covered${cov.pct >= 100 ? " · final assessment open" : ""}` : "nothing said, so it doesn't count"}</Text>}
         </div>
       </div>
 
+      {/* What this call did for the level. */}
+      {cov && obj && (
+        <section className="flex flex-col gap-1.5 rounded-[18px] bg-tint/70 px-3.5 py-3" aria-label="Coverage">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-caption font-bold text-ink-2">Coverage</span>
+            <span className="text-body-lg font-extrabold tabular-nums text-ink">{silent || now === was ? `${now}%` : <><span className="text-ink-4">{was}% → </span>{now}%</>}</span>
+          </div>
+          <span className="relative h-2 overflow-hidden rounded-full bg-black/[0.08]" aria-hidden="true">
+            <span className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${now}%` }} />
+            <span className="absolute inset-y-0 left-0 bg-brand-2" style={{ width: `${was}%` }} />
+          </span>
+          <span className="text-caption text-ink-3">{silent ? "Nothing said, so coverage didn't change" : now >= 100 ? "Coverage complete. The final assessment is open." : "The final assessment opens at 100%"}</span>
+        </section>
+      )}
+
       <PracticeCallTabs x={x} />
 
-      <button type="button" onClick={() => { s.deletePractice(x.id); router.replace("/rep/practice"); }} className="flex items-center gap-1.5 self-center text-body font-semibold text-ink-3 hover:text-danger"><Trash2 className="size-4" aria-hidden="true" />Delete this call</button>
+      <button type="button" onClick={() => { s.deletePractice(x.id); router.replace(back ?? "/rep/practice"); }} className="flex items-center gap-1.5 self-center text-body font-semibold text-ink-3 hover:text-danger"><Trash2 className="size-4" aria-hidden="true" />Delete this call</button>
       <BottomBar inset={4}>
         {back && course && obj ? (
           <>
-            <Button size="lg" fullWidth onClick={() => router.push(back)}>Back to the level</Button>
-            <Button variant="ghost" fullWidth onClick={() => router.push(again)}><RotateCcw className="size-4" aria-hidden="true" />{cov && cov.pct < 100 ? "Rehearse the next situation" : "Rehearse again"}</Button>
+            {!silent && !covered && brief && <Text size="caption" tone="muted" className="rounded-[14px] bg-card px-3 py-2 text-center shadow-hair"><strong className="font-bold text-ink">Next: </strong>{brief.expect}</Text>}
+            {covered && !passedLevel && level
+              ? <Button size="lg" fullWidth onClick={() => router.push(finalHref(course, level))}><Award className="size-4.5" aria-hidden="true" />{level.state === "retry" ? "Retake the final assessment" : "Take the final assessment"}</Button>
+              : !onlyRetry && <Button size="lg" fullWidth onClick={() => router.push(again)}><Mic className="size-4.5" aria-hidden="true" />Go to next practice call</Button>}
+            {/* This same call once more, always on offer. The way back to the level is the header's back button. */}
+            <Button size={onlyRetry ? "lg" : undefined} variant={onlyRetry ? undefined : "ghost"} fullWidth onClick={() => router.push(retry)}><RotateCcw className="size-4" aria-hidden="true" />Try again</Button>
           </>
         ) : (
           <>
-            <Button size="lg" fullWidth onClick={() => router.push(again)}><RotateCcw className="size-4" aria-hidden="true" />Try again</Button>
+            <Button size="lg" fullWidth onClick={() => router.push(retry)}><RotateCcw className="size-4" aria-hidden="true" />Try again</Button>
             {st && st.source !== "training" && <Button variant="ghost" fullWidth onClick={() => router.push(`/rep/practice/prep?from=${x.id}&harder=1`)}>Make it harder</Button>}
           </>
         )}

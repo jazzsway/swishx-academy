@@ -158,7 +158,6 @@ export function RepCourse() {
   const out = p.path ? mods.filter((m) => !p.path!.moduleIds.includes(m.id)) : [];
   const manager = s.users.find((u) => u.id === me.managerId);
   const lastAttempt = p.attempts.at(-1);
-  const attemptsLeft = c.settings.attempts - p.attempts.filter((a) => !a.passed).length;
   const celebrate = search.get("celebrate") === "1" && p.state === "certified";
   /* Why it's on their list: the campaign it belongs to, in the rep's view. */
   const campaign = undefined as { name: string } | undefined; // v1-hidden: s.campaigns.find((x) => x.id === p.campaignId && x.status === "active")
@@ -212,7 +211,7 @@ export function RepCourse() {
       {p.state === "remediation" && lastAttempt && !lastAttempt.passed && (
         <div className="squircle flex flex-col gap-2 rounded-card border border-hair bg-card p-5">
           <Text size="subhead" weight="bold">Your retake path · {pm.length} lessons · ~{pr.minutesLeft} min</Text>
-          <Text size="body" tone="muted">Built from what held you back last time{lastAttempt.call?.flags.some((f) => f.critical) ? ", including the compliance flag" : ""}. {attemptsLeft} attempt{attemptsLeft === 1 ? "" : "s"} left.</Text>
+          <Text size="body" tone="muted">Built from what held you back last time{lastAttempt.call?.flags.some((f) => f.critical) ? ", including the compliance flag" : ""}. Retake it whenever you&apos;re ready.</Text>
         </div>
       )}
 
@@ -257,7 +256,7 @@ export function RepCourse() {
       {c.origin !== "direct" && pathDone(p, c) && c.settings.completion.assessment && ["learning", "remediation", "needs_coaching"].includes(p.state) && (
         <div className="squircle flex flex-col gap-2 rounded-card border border-hair bg-card p-5">
           <Text size="subhead" weight="bold">Final assessment</Text>
-          <Text size="body" tone="muted">{c.settings.assessmentItems} questions{c.settings.assessmentCall ? " + a short call" : ""} · pass {c.settings.passOverall}% · {attemptsLeft} attempt{attemptsLeft === 1 ? "" : "s"} left</Text>
+          <Text size="body" tone="muted">{c.settings.assessmentItems} questions{c.settings.assessmentCall ? " + a short call" : ""} · pass {c.settings.passOverall}%</Text>
         </div>
       )}
 

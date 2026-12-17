@@ -25,8 +25,8 @@ export function Sheet({ open, onClose, title, description, footer, children, cla
     const prev = document.activeElement as HTMLElement | null;
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", key);
-    panel.current?.focus();
-    return () => { document.removeEventListener("keydown", key); prev?.focus?.(); };
+    panel.current?.focus({ preventScroll: true });
+    return () => { document.removeEventListener("keydown", key); prev?.focus?.({ preventScroll: true }); };
   }, [open, onClose]);
 
   if (!open) return null;

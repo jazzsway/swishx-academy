@@ -215,10 +215,7 @@ export function TrainingChat({ course }: { course: Course }) {
     const said: string[] = [];
     const pass = l.match(/pass(?:\s*mark)?\D{0,14}(\d{2,3})/)?.[1];
     if (pass) { rules.passRoleplay = Math.min(100, Number(pass)); said.push(`pass mark ${rules.passRoleplay}% on each scenario`); }
-    const tries = l.match(/(\d+)\s*(?:tries|attempts)/)?.[1];
-    if (tries) { rules.attempts = Math.max(1, Number(tries)); said.push(`${rules.attempts} ${rules.attempts === 1 ? "try" : "tries"} on each scenario`); }
-    const wait = /wait|between|cooldown/.test(l) && l.match(/(\d+)\s*h(?:ours?|rs?)?\b/)?.[1];
-    if (wait) { rules.cooldownHours = Number(wait); said.push(`${rules.cooldownHours} hours between tries`); }
+    if (/\b(tries|attempts|cooldown)\b/.test(l)) return say("There's no limit on tries and no wait between them: once a level is fully covered, reps can take its final any time.");
     const recert = /recertif/.test(l) && l.match(/(\d+)\s*(?:months?|mo)\b/)?.[1];
     if (recert) { rules.recertMonths = Math.max(1, Math.min(36, Number(recert))); said.push(`check in again every ${rules.recertMonths} months`); }
     if (/\bhints?\b/.test(l)) { rules.finalNoHints = /off|no hints|without/.test(l); said.push(rules.finalNoHints ? "no hints on the scored call" : "hints on the scored call"); }

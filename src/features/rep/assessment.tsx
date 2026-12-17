@@ -54,9 +54,6 @@ export function Assessment() {
   const sc = st.assessmentScenarioId ? getScenario(st.assessmentScenarioId) : undefined;
   const attemptNo = p.attempts.length + 1;
   const nWritten = items.filter((i) => i.format === "open").length;
-  const lastFail = p.attempts.filter((a) => !a.passed).at(-1);
-  const retakeAt = lastFail ? new Date(new Date(lastFail.at).getTime() + st.cooldownHours * 3600_000) : undefined;
-  const coolingDown = !resubmit && !s.presenter && !!retakeAt && retakeAt > new Date(nowIso());
 
   function grade(call?: CallOutcome, ans: Record<string, number | string | null> = answers) {
     const quiz = resubmit ? { overall: p!.attempts.at(-1)?.quiz ?? 0, scores: p!.attempts.at(-1)?.competencyScores ?? {} } : scoreItems(items, ans);
@@ -91,19 +88,16 @@ export function Assessment() {
   if (phase === "result" && result) {
     const fresh = useApp.getState().progress.find((x) => x.id === p.id)!;
     const written = items.filter((it) => it.format === "open" && typeof answers[it.id] === "string");
-    const fails = fresh.attempts.filter((a) => !a.passed).length;
-    const left = Math.max(0, st.attempts - fails);
-    /* Answer keys show only after a pass or the last attempt. */
-    const showKey = result.passed || left <= 0;
-    const retake = new Date(new Date(result.at).getTime() + st.cooldownHours * 3600_000);
+    /* Answer keys show only after a pass: the final can be retaken. */
+    const showKey = result.passed;
     const callOnly = !items.length;
     const pass = callOnly ? st.passRoleplay : st.passOverall;
     const base = st.baseline && fresh.screening ? fresh.screening.overall : undefined;
     /* Practice-only reps have no files to go back over. */
     const reviewCount = fresh.mode === "practice" ? 0 : fresh.path?.moduleIds.length ?? 0;
     return (
-      <ResultView result={result} sc={sc} pass={pass} base={base} callOnly={callOnly} attemptNo={fresh.attempts.length} attempts={st.attempts} left={left}
-        retakeAt={s.presenter || st.cooldownHours === 0 ? undefined : retake} courseId={c.id} reviewCount={reviewCount} direct={c.origin === "direct"}
+      <ResultView result={result} sc={sc} pass={pass} base={base} callOnly={callOnly} attemptNo={fresh.attempts.length}
+        courseId={c.id} reviewCount={reviewCount} direct={c.origin === "direct"}
         onAttest={() => router.push(`/rep/course/${c.id}/attest`)}>
         {written.length > 0 && (
           <section className="flex flex-col gap-2.5">
@@ -160,14 +154,13 @@ export function Assessment() {
             ...(st.assessmentCall ? [[`A ${sc?.durationMin ?? 5}-minute call`, `With ${sc?.persona.name ?? "an AI doctor"}, recorded${st.finalNoHints ? " · no hints" : ""}`]] : []),
             ["Pass mark", items.length ? `${st.passOverall}% overall${st.assessmentCall ? `, ${st.passRoleplay}% on the call` : ""}` : `${st.passRoleplay}% on the call`],
             ["Compliance", "A critical flag is an automatic fail"],
-            ["Attempt", `${attemptNo} of ${st.attempts}`],
+            ["Attempt", `${attemptNo}`],
           ] as [string, string][]).map(([t, d]) => (
             <li key={t} className="flex items-baseline justify-between gap-3 px-4 py-3"><Text size="body-lg" weight="bold">{t}</Text><Text size="body" tone="subtle" className="text-right">{d}</Text></li>
           ))}
         </ul>
         {resubmit && <Text size="body" tone="muted">Your quiz score carries over. Only the call is redone, with your manager&apos;s focus areas in mind.</Text>}
-        {coolingDown && retakeAt && <Text size="body" tone="muted">You can retake from {retakeAt.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}, {st.cooldownHours} hours after your last attempt.</Text>}
-        <BottomBar><Button size="lg" fullWidth disabled={coolingDown} onClick={() => setPhase(resubmit || !items.length ? "bridge" : "quiz")}>Begin</Button></BottomBar>
+        <BottomBar><Button size="lg" fullWidth onClick={() => setPhase(resubmit || !items.length ? "bridge" : "quiz")}>Begin</Button></BottomBar>
       </div>
     );
 
@@ -255,16 +248,15 @@ export function Attestation() {
   );
 }
 
-const fmtWhen = (d: Date) => d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 
 /**
  * The final test's result: the verdict against the pass mark first, then what to work on in the
  * rubric's own words, then what to do next. Built for a call-only test as much as a quiz plus a call.
  */
-function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, left, retakeAt, courseId, reviewCount, direct, onAttest, children }: {
-  result: Attempt; sc?: Scenario; pass: number; base?: number; callOnly: boolean; attemptNo: number; attempts: number; left: number;
-  retakeAt?: Date; courseId: string; reviewCount: number; direct: boolean; onAttest: () => void; children?: React.ReactNode;
+function ResultView({ result, sc, pass, base, callOnly, attemptNo, courseId, reviewCount, direct, onAttest, children }: {
+  result: Attempt; sc?: Scenario; pass: number; base?: number; callOnly: boolean; attemptNo: number;
+  courseId: string; reviewCount: number; direct: boolean; onAttest: () => void; children?: React.ReactNode;
 }) {
   const [transcript, setTranscript] = useState(false);
   const call = result.call;
@@ -273,7 +265,6 @@ function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, lef
   const missed = call?.criteria.filter((c) => !c.met) ?? [];
   const met = call?.criteria.filter((c) => c.met) ?? [];
   const goodFor = (id: string) => sc?.rubric.find((r) => r.id === id)?.good;
-  const waiting = !!retakeAt && retakeAt > new Date(nowIso());
   const name = sc?.persona.name ?? "the doctor";
 
   return (
@@ -286,7 +277,7 @@ function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, lef
         <div className="relative flex flex-col gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="text-caption font-bold uppercase tracking-wider text-white/70">Final {callOnly ? "call" : "assessment"} · attempt {attemptNo} of {attempts}</span>
+              <span className="text-caption font-bold uppercase tracking-wider text-white/70">Final {callOnly ? "call" : "assessment"} · attempt {attemptNo}</span>
               <Text as="h1" size="hero-lg" weight="black" tone="inverse" tracking="tight" className="leading-none">{result.passed ? "You passed" : critical.length ? "Not this time" : "Not yet"}</Text>
               <Text size="body-lg" tone="inverse" className="opacity-80">
                 {result.passed ? `${result.overall} out of 100. You needed ${pass}.` : critical.length ? "A critical compliance flag ends the call, whatever the score." : `${result.overall} out of 100. ${short} more ${short === 1 ? "point" : "points"} to pass.`}
@@ -395,7 +386,7 @@ function ResultView({ result, sc, pass, base, callOnly, attemptNo, attempts, lef
             <div className="squircle flex items-center gap-3 rounded-panel bg-subtle px-3.5 py-3">
               <Hourglass className="size-4.5 shrink-0 text-ink-3" aria-hidden="true" />
               <Text size="body" tone="muted">
-                {left <= 0 ? "That was your last attempt. Your trainer has been told and will be in touch." : `${left} attempt${left === 1 ? "" : "s"} left. ${waiting ? `You can retake from ${fmtWhen(retakeAt!)}.` : "You can retake whenever you're ready."}`}
+                You can retake whenever you&apos;re ready.
               </Text>
             </div>
           </>

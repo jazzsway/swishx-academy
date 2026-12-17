@@ -50,8 +50,7 @@ export function TrainerHome() {
   const actions = useMemo(() => {
     const out: { tone: "danger" | "warn" | "faint"; title: string; sub: string; cta: string; href?: string; onClick?: () => void }[] = [];
     const stuck = s.progress.filter((p) => p.state !== "certified" && p.attempts.length && !p.attempts.at(-1)!.passed);
-    const last = stuck.filter((p) => courseOf(p).settings.attempts - p.attempts.length <= 1);
-    if (stuck.length) out.push({ tone: last.length ? "danger" : "warn", title: `${stuck.length} rep${stuck.length === 1 ? "" : "s"} didn't pass their final`, sub: last.length ? `${last.length} on their last attempt. A coaching note before the retake helps.` : "Each has a retake path built from what held them back.", cta: "See who", href: "/trainer/analytics" });
+    if (stuck.length) out.push({ tone: "warn", title: `${stuck.length} rep${stuck.length === 1 ? "" : "s"} didn't pass their final`, sub: "Each has a retake path built from what held them back.", cta: "See who", href: "/trainer/analytics" });
     const overdue = s.progress.filter(isOverdue);
     if (overdue.length) out.push({ tone: "warn", title: `${overdue.length} reps overdue across ${new Set(overdue.map((p) => p.courseId)).size} practices`, sub: `${overdue.filter((p) => p.state === "not_started").length} haven't started`, cta: "Nudge all",
       onClick: () => { let n = 0; for (const p of overdue) if (s.nudge(p.id, "u-maya")) n++; showToast(n ? `Nudged ${n} reps` : "Already nudged in the last 48 hours"); } });

@@ -15,7 +15,7 @@ const mmss = (n?: number) => (n === undefined ? "" : `${Math.floor(n / 60)}:${St
 
 /** One scorecard for practice (coaching), assessment (pass/fail) and manager verify (PRD PR-3, FA-1, FA-3). */
 export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTranscript, view = "numeric" }: {
-  result: RoleplayResult; mode: "practice" | "assessment" | "verify" | "screening";
+  result: RoleplayResult; mode: Mode;
   approvedHref?: (moduleId: string) => string; onSeek?: (sec: number) => void; compact?: boolean;
   /** The transcript has its own place on the page (a practice session), so the scorecard leaves it out. */
   noTranscript?: boolean;
@@ -47,30 +47,7 @@ export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTrans
         </div>
       )}
 
-      {result.flags.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {result.flags.map((f) => {
-            const rule = prohibited(f.ruleId);
-            const isFail = f.critical && mode === "assessment";
-            return (
-              <div key={f.ruleId} className={cn("squircle flex flex-col gap-2 rounded-panel border p-4", f.critical ? "border-danger-line bg-danger-bg" : "border-warn-line bg-warn-bg")}>
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className={cn("size-4.5", f.critical ? "text-danger" : "text-warn")} aria-hidden="true" />
-                  <Text size="body-lg" weight="bold" tone={f.critical ? "danger" : "warn"}>
-                    {isFail ? "Critical compliance flag · automatic fail" : mode === "practice" || mode === "screening" ? `Coaching: ${f.label.toLowerCase()}` : f.label}
-                  </Text>
-                  {onSeek ? <button type="button" onClick={() => onSeek(f.at)} className="ml-auto text-caption font-semibold underline">{mmss(f.at)}</button> : <Text size="caption" tone="subtle" className="ml-auto">{mmss(f.at)}</Text>}
-                </div>
-                <Text size="body-lg" className="italic">“{f.quote}”</Text>
-                <Text size="body" tone="muted">{f.explanation}</Text>
-                {rule?.approvedRef && approvedHref && (
-                  <Link href={approvedHref(rule.approvedRef.moduleId)} className="self-start text-body font-semibold text-brand-deep hover:underline">What the approved material says: {rule.approvedRef.label}</Link>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <CallFlags result={result} mode={mode} approvedHref={approvedHref} onSeek={onSeek} />
 
       <div className="flex flex-col divide-y divide-hair overflow-hidden rounded-card bg-card shadow-hair">
         {result.criteria.map((c) => (
@@ -115,6 +92,37 @@ export function Scorecard({ result, mode, approvedHref, onSeek, compact, noTrans
           })}
         </ol>
       )}
+    </div>
+  );
+}
+
+type Mode = "practice" | "assessment" | "verify" | "screening";
+
+/** Compliance flags raised on a call: what was said, and why it matters. Nothing when there are none. */
+export function CallFlags({ result, mode, approvedHref, onSeek }: { result: RoleplayResult; mode: Mode; approvedHref?: (moduleId: string) => string; onSeek?: (sec: number) => void }) {
+  if (!result.flags.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {result.flags.map((f) => {
+        const rule = prohibited(f.ruleId);
+        const isFail = f.critical && mode === "assessment";
+        return (
+          <div key={f.ruleId} className={cn("squircle flex flex-col gap-2 rounded-panel border p-4", f.critical ? "border-danger-line bg-danger-bg" : "border-warn-line bg-warn-bg")}>
+            <div className="flex items-center gap-2">
+              <ShieldAlert className={cn("size-4.5", f.critical ? "text-danger" : "text-warn")} aria-hidden="true" />
+              <Text size="body-lg" weight="bold" tone={f.critical ? "danger" : "warn"}>
+                {isFail ? "Critical compliance flag · automatic fail" : mode === "practice" || mode === "screening" ? `Coaching: ${f.label.toLowerCase()}` : f.label}
+              </Text>
+              {onSeek ? <button type="button" onClick={() => onSeek(f.at)} className="ml-auto text-caption font-semibold underline">{mmss(f.at)}</button> : <Text size="caption" tone="subtle" className="ml-auto">{mmss(f.at)}</Text>}
+            </div>
+            <Text size="body-lg" className={f.quote === "(no answer)" ? undefined : "italic"}>{f.quote === "(no answer)" ? "It came up and went unanswered." : `“${f.quote}”`}</Text>
+            <Text size="body" tone="muted">{f.explanation}</Text>
+            {rule?.approvedRef && approvedHref && (
+              <Link href={approvedHref(rule.approvedRef.moduleId)} className="self-start text-body font-semibold text-brand-deep hover:underline">What the approved material says: {rule.approvedRef.label}</Link>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

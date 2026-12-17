@@ -136,7 +136,7 @@ function Scoring({ course, scs }: { course: Course; scs: Scenario[] }) {
   );
 }
 
-/** The rules of the call, one line each: passing, retries, screening, certification. */
+/** The rules of the call, one line each: passing, screening, certification. */
 function Rules({ course }: { course: Course }) {
   const updateSettings = useApp((s) => s.updateSettings);
   const updateCourse = useApp((s) => s.updateCourse);
@@ -145,13 +145,9 @@ function Rules({ course }: { course: Course }) {
   return (
     <Card title="Rules of the call" eyebrow="Passing and check-in">
       <ul className="-mt-1 flex flex-col">
-        {/* v1-hidden: pass mark, retries and situations per objective. SwishX sets them.
+        {/* v1-hidden: pass mark and situations per objective. SwishX sets them.
         <Line label="Pass mark" hint="On each situation, from its weighted criteria. A critical compliance flag always fails it.">
           <Stepper label="Pass mark" value={st.passRoleplay} step={5} min={10} max={100} suffix="%" onChange={(n) => set({ passRoleplay: n })} />
-        </Line>
-        <Line label="Retries" hint="Per objective. A failed objective is retried on its own; passed ones stay passed.">
-          <Stepper label="Tries" value={st.attempts} min={1} max={10} suffix={st.attempts === 1 ? "try" : "tries"} onChange={(n) => set({ attempts: n })} />
-          {st.attempts > 1 && <><Text size="caption" tone="subtle">every</Text><Stepper label="Hours between tries" value={st.cooldownHours} step={12} min={0} max={168} suffix="h" onChange={(n) => set({ cooldownHours: n })} /></>}
         </Line>
         <Line label="Situations per objective" hint={(st.situationsPerObjective ?? "one") === "one" ? "Each rep is scored on one situation per objective, drawn for them (closest to their screening gaps). A retry draws another. Objectives with the same person share one call." : "Each rep is scored on every situation. More calls, full coverage."}>
           <Segmented aria-label="Situations per objective">

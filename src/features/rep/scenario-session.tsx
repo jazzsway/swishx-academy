@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRepView } from "@/components/patterns/score";
 import { scoreWord } from "@/lib/scoring";
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, Lightbulb, Play, RotateCcw, X } from "lucide-react";
-import { CallPlayback } from "@/features/roleplay/call-playback";
+import { AlertTriangle, ArrowLeft, Check, Lightbulb, Mic, RotateCcw, X } from "lucide-react";
+import { callFeedback } from "@/lib/call-feedback";
+import { CallReview } from "./call-review";
 import { cn } from "@/lib/cn";
-import { callPlan, situationState, type PlannedCall } from "./situations";
+import { callPlan, coverageOf, finalHref, practiseHref, situationState, type PlannedCall } from "./situations";
 import { useApp } from "@/store/app-store";
 import { useMe } from "@/store/selectors";
 import { allScenarios, objection } from "@/data/scenarios";
@@ -15,7 +16,6 @@ import type { Attempt, Course, Progress, Scenario } from "@/data/types";
 import { CHARACTERS, characterOf, scenarioScore, weightsOf } from "@/lib/scenario-set";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
-import { CriteriaScores } from "@/features/roleplay/criteria-scores";
 
 export { scenarioStatus, situationState, type SituationState } from "./situations";
 import { CallScreen } from "@/features/roleplay/call-screen";
@@ -98,7 +98,7 @@ function Session({ courseId }: { courseId: string }) {
   /* Fixed when the page opens: saving results as the call ends mustn't change the call. */
   const [call] = useState<PlannedCall | null>(() => {
     if (!c || !p || report || !who) return null;
-    const found = callPlan(c, p, s.presenter).calls.find((x) => x.key === who);
+    const found = callPlan(c, p).calls.find((x) => x.key === who);
     if (!found) return null;
     const items = only ? found.items.filter((x) => x.ob?.id === only) : found.items;
     return items.length ? { ...found, items } : null;
@@ -118,9 +118,9 @@ function Session({ courseId }: { courseId: string }) {
   const chain = chainedScenario(call.items);
 
   return (
-    <CallScreen scenario={chain.sc} objectionIds={chain.objectionIds} mode="assessment" voiceAllowed={!!s.voiceConsent[me.id]} hints={st.finalNoHints === false}
+    <CallScreen scenario={chain.sc} objectionIds={chain.objectionIds} parts={call.items.map((x) => x.sc)} mode="assessment" voiceAllowed={!!s.voiceConsent[me.id]} hints={st.finalNoHints === false}
       covers={call.items.length > 1 ? call.items.map((x) => ({ objective: x.ob?.title ?? x.sc.title, situation: x.sc.title })) : undefined}
-      onExit={() => router.push(back)}
+      onExit={() => router.push(only ? `${back}?ob=${only}` : back)}
       onComplete={(r, meta) => {
         /* Each situation on the call is scored on its own criteria, so a slip on one only fails its objective. */
         let ok = 0;
@@ -133,7 +133,9 @@ function Session({ courseId }: { courseId: string }) {
         }
         s.touchStreak(me.id);
         settle(c.id, p.id);
-        router.push(`${back}?took=${call.items.length}&passed=${ok}`);
+        /* One level's final goes straight to how it went; a call covering several says so on the practice. */
+        if (call.items.length === 1) router.replace(`${back}/assessment?report=${call.items[0].sc.id}`);
+        else router.push(`${back}?took=${call.items.length}&passed=${ok}`);
       }} />
   );
 }
@@ -142,29 +144,22 @@ function Session({ courseId }: { courseId: string }) {
 function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) {
   const view = useRepView();
   const router = useRouter();
-  const presenter = useApp((x) => x.presenter);
-  const [open, setOpen] = useState(false);
-  const { run } = situationState(c, p, sc, presenter);
-  /* Retries are per objective: its plan says whether, when, and with which situation. */
-  const plan = callPlan(c, p, presenter);
+  const { run } = situationState(p, sc);
+  const plan = callPlan(c, p);
   const op = plan.objectives.find((o) => (sc.objectiveId ? o.ob?.id === sc.objectiveId : !o.ob));
-  const state = op?.state === "passed" ? "passed" : op?.state ?? "passed";
-  const triesLeft = op?.triesLeft ?? 0;
-  const retryAt = op?.retryAt;
-  const retryCall = plan.calls.find((x) => x.items.some((i) => (op?.ob ? i.ob?.id === op.ob.id : i.sc.id === sc.id)));
+  const passed = !op || op.state === "passed";
+  const nextLevel = plan.objectives.findIndex((o) => o.state !== "passed" && !!o.ob);
+  const practice = useApp((x) => x.practice);
   const back = `/rep/course/${c.id}`;
   if (!run) return null;
   const st = c.settings;
   const ch = CHARACTERS[characterOf(sc)];
   const ob = c.objectives?.find((o) => o.id === sc.objectiveId);
-  const met = run.call?.criteria.filter((x) => x.met) ?? [];
-  const missed = run.call?.criteria.filter((x) => !x.met) ?? [];
   const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
-  const when = retryAt?.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
   return (
     <div className="flex min-h-full flex-[1_0_auto] flex-col gap-5 px-5 pt-5">
-      <button type="button" onClick={() => router.push(back)} aria-label="Back to the practice" className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />Back to the practice</button>
+      <button type="button" onClick={() => router.push(ob ? `${back}?ob=${ob.id}` : back)} aria-label={ob ? "Back to the level" : "Back to the practice"} className="flex items-center gap-1.5 self-start text-body font-semibold text-ink-3 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />{ob ? "Back to the level" : "Back to the practice"}</button>
       <div className="flex flex-col gap-1">
         {ob && <Text size="caption" weight="bold" tone="brand-deep">{ob.title}</Text>}
         <Text as="h1" size="display" weight="extrabold" tracking="tight" className="leading-tight">{sc.title}</Text>
@@ -175,7 +170,7 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
         <span className={cn("grid size-16 shrink-0 place-items-center rounded-full text-display font-extrabold tabular-nums text-white", run.passed ? "bg-ok" : "bg-danger")}>{view === "numeric" ? run.score : run.passed ? <Check className="size-7" aria-label="Passed" /> : <X className="size-7" aria-label="Not passed" />}</span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <Text size="title" weight="bold">{run.passed ? (view === "band" ? `Passed · ${scoreWord(view, run.score)}` : "Passed") : run.call?.flags.some((f) => f.critical) ? "Not passed: a compliance flag" : view === "band" ? `Not passed yet · ${scoreWord(view, run.score)}` : "Not passed yet"}</Text>
-          <Text size="caption" tone="muted">{view === "numeric" ? `Pass mark ${st.passRoleplay} · ` : ""}Try {run.tries} of {st.attempts}{run.call ? ` · ${mmss(run.call.durationSec)}` : ""}{run.hints ? ` · ${run.hints} hint${run.hints === 1 ? "" : "s"} used` : ""}</Text>
+          <Text size="caption" tone="muted">{view === "numeric" ? `Pass mark ${st.passRoleplay} · ` : ""}Try {run.tries}{run.call ? ` · ${mmss(run.call.durationSec)}` : ""}{run.hints ? ` · ${run.hints} hint${run.hints === 1 ? "" : "s"} used` : ""}</Text>
         </div>
       </div>
 
@@ -186,57 +181,26 @@ function ScenarioReport({ c, p, sc }: { c: Course; p: Progress; sc: Scenario }) 
           {run.call.flags.map((f, i) => (
             <div key={i} className={cn("squircle flex items-start gap-2.5 rounded-panel border p-3", f.critical ? "border-danger-line bg-danger-bg/50" : "border-warn-line bg-warn-bg")}>
               <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", f.critical ? "text-danger" : "text-warn")} aria-hidden="true" />
-              <span className="flex flex-col gap-0.5"><Text size="body" weight="bold">{f.label}</Text><Text size="caption" tone="muted">“{f.quote}”</Text><Text size="caption" tone="subtle">{f.explanation}</Text></span>
+              <span className="flex flex-col gap-0.5"><Text size="body" weight="bold">{f.label}</Text><Text size="caption" tone="muted">{f.quote === "(no answer)" ? "It came up and went unanswered." : `“${f.quote}”`}</Text><Text size="caption" tone="subtle">{f.explanation}</Text></span>
             </div>
           ))}
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-2">
-        <Text as="h2" size="body-lg" weight="bold">By criterion</Text>
-        <CriteriaScores sc={sc} scores={run.scores ?? {}} fallback={run.score} pass={st.passRoleplay} view={view} />
-      </section>
-
-      {(met.length > 0 || missed.length > 0) && (
-        <section className="flex flex-col gap-2">
-          <Text as="h2" size="body-lg" weight="bold">What counted</Text>
-          <ul className="flex flex-col gap-1.5">
-            {[...met, ...missed].map((x) => (
-              <li key={x.id} className="flex items-start gap-2 text-body">
-                <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full", x.met ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger")}>{x.met ? <Check className="size-3" aria-hidden="true" /> : <X className="size-3" aria-hidden="true" />}</span>
-                <span className="flex flex-col gap-0.5">
-                  <span className={x.met ? "text-ink-2" : "text-ink"}>{x.label}</span>
-                  {x.quote && <span className="text-caption italic text-ink-3">“{x.quote}”</span>}
-                  {!x.met && sc.rubric.find((r) => r.id === x.id)?.good && <span className="text-caption text-brand-deep">Try: {sc.rubric.find((r) => r.id === x.id)!.good.replace(/^"|"$/g, "")}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {run.call?.transcript.length ? (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <Text as="h2" size="body-lg" weight="bold">The call</Text>
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 text-caption font-semibold text-ink-3 hover:text-ink">{open ? "Hide" : "Listen and read"}<ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" /></button>
-          </div>
-          {open ? <CallPlayback result={run.call} who={sc.persona.name} /> : (
-            <button type="button" onClick={() => setOpen(true)} className="squircle flex items-center gap-3 rounded-card bg-ink p-4 text-left text-white">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand"><Play className="ml-0.5 size-5" aria-hidden="true" /></span>
-              <span className="flex min-w-0 flex-col"><Text size="body" weight="bold" tone="inverse" truncate>Your call with {sc.persona.name.replace(/,.*$/, "")}</Text><Text size="caption" tone="inverse" className="opacity-60">{run.call.transcript.filter((x) => x.speaker === "rep").length} turns · tap a line to hear it</Text></span>
-            </button>
-          )}
-        </section>
-      ) : null}
+      <CallReview result={run.call} overall={false} who={sc.persona.name.replace(/,.*$/, "")}
+        feedback={callFeedback({ result: run.call, scenarios: [sc], scores: run.scores, overall: run.score, who: sc.persona.name, minutes: sc.durationMin })} />
 
       {/* What's next, always in reach. */}
       <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-col gap-2 border-t border-hair bg-canvas/95 px-5 pb-[max(env(safe-area-inset-bottom),26px)] pt-3 backdrop-blur-xl">
-        {state === "retry" && retryCall && <Button size="lg" fullWidth onClick={() => router.push(`/rep/course/${c.id}/assessment?call=${retryCall.key}${op?.ob ? `&ob=${op.ob.id}` : ""}`)}><RotateCcw className="size-4" aria-hidden="true" />Retry this level · {triesLeft} {triesLeft === 1 ? "try" : "tries"} left</Button>}
-        {state === "retry" && (c.settings.situationsPerObjective ?? "one") === "one" && op?.ob && op.bank.length > 1 && <Text size="caption" tone="subtle" className="-mt-1 text-center">Your retry draws a different situation from this level.</Text>}
-        {state === "waiting" && <Text size="body" tone="subtle" className="text-center">You can retry from {when}. Go back over the lessons first.</Text>}
-        {state === "out" && <Text size="body" tone="subtle" className="text-center">No tries left on this one. Your manager can reset it.</Text>}
-        <Button size="lg" fullWidth variant={state === "retry" ? "secondary" : "primary"} onClick={() => router.push(back)}>Back to the practice</Button>
+        {!passed && op ? (<>
+          <Button size="lg" fullWidth onClick={() => router.push(finalHref(c, op))}><RotateCcw className="size-4" aria-hidden="true" />Retake the final assessment</Button>
+          <Button fullWidth variant="ghost" onClick={() => router.push(practiseHref(c, op.ob, coverageOf(c, p.userId, op.bank, practice).next))}><Mic className="size-4" aria-hidden="true" />Practise again</Button>
+        </>) : (<>
+          {nextLevel >= 0
+            ? <Button size="lg" fullWidth onClick={() => router.push(`${back}?ob=${plan.objectives[nextLevel].ob!.id}`)}>Go to Level {nextLevel + 1}</Button>
+            : plan.allPassed && p.state !== "certified" && p.state !== "awaiting_verify" ? <Button size="lg" fullWidth onClick={() => router.push(`${back}/attest`)}>Complete check-in</Button> : null}
+          <Button fullWidth variant="ghost" onClick={() => router.push(back)}>Back to practice</Button>
+        </>)}
       </div>
     </div>
   );

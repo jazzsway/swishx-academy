@@ -339,8 +339,6 @@ export interface CourseSettings {
   passCritical: number;
   passRoleplay: number;
   criticalCompetencies: string[];
-  attempts: number;
-  cooldownHours: number;
   /** The screening score is each rep's starting point; progress is shown from it. */
   baseline?: boolean;
   /** The final test gives no hints and no prompts. */
