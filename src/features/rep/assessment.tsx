@@ -83,7 +83,7 @@ export function Assessment() {
   }
 
   if (phase === "call" && sc)
-    return <CallScreen scenario={sc} mode="assessment" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)} onComplete={(r) => grade(r)} />;
+    return <CallScreen scenario={sc} mode="assessment" voiceAllowed={!!s.voiceConsent[me.id]} onComplete={(r) => grade(r)} />;
 
   if (phase === "result" && result) {
     const fresh = useApp.getState().progress.find((x) => x.id === p.id)!;

@@ -83,7 +83,7 @@ export function runChecks(course: Course): Finding[] {
   if (course.type === "personalised") {
     for (const cid of course.competencyIds) {
       const n = course.items.filter((it) => it.competency === cid).length;
-      if (n < 3) f.push({ id: `cov-${cid}`, severity: "orange", title: `Few questions for ${competency(cid)?.name}`, detail: `${n} question(s). Aim for at least 6 across screening, assessment and rehearsal.` });
+      if (n < 3) f.push({ id: `cov-${cid}`, severity: "orange", title: `Few questions for ${competency(cid)?.name}`, detail: `${n} question(s). Aim for at least 6 across screening, assessment and roleplay.` });
     }
     f.push({ id: "cov-ok", severity: "green", title: "Question bank coverage", detail: `${course.items.length} questions across ${new Set(course.items.map((i) => i.competency)).size} criteria` });
   }

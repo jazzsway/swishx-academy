@@ -23,7 +23,14 @@ export function Sheet({ open, onClose, title, description, footer, children, cla
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const key = (e: KeyboardEvent) => {
+      /* With a sheet over another, Escape closes only the top one. */
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const all = document.querySelectorAll("[data-sheet]");
+      if (all[all.length - 1] !== panel.current) return;
+      e.preventDefault();
+      onClose();
+    };
     document.addEventListener("keydown", key);
     panel.current?.focus({ preventScroll: true });
     return () => { document.removeEventListener("keydown", key); prev?.focus?.({ preventScroll: true }); };
@@ -49,7 +56,7 @@ export function Sheet({ open, onClose, title, description, footer, children, cla
     <Portal>
       <div className="modal-backdrop pointer-events-auto absolute inset-0 z-[80] flex items-end justify-center bg-ink/40 @min-[600px]:items-center @min-[600px]:p-8"
         onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-        <div ref={panel} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === "string" ? title : undefined)} tabIndex={-1}
+        <div ref={panel} data-sheet role="dialog" aria-modal="true" aria-label={label ?? (typeof title === "string" ? title : undefined)} tabIndex={-1}
           style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? "none" : undefined }}
           className={cn("sheet-up flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-[32px] bg-card shadow-modal outline-none transition-transform duration-200",
             "@min-[600px]:max-w-[560px] @min-[600px]:rounded-[32px]", className)}>

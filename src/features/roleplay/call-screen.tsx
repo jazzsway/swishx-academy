@@ -34,7 +34,7 @@ const MODE: Record<CallMode, { label: string; tone: string }> = {
   test: { label: "Trainer test call · not saved", tone: "bg-white/10 text-white" },
 };
 
-export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onComplete, onExit, personaOverride, skipPrep, showSamples, onChange, assisted, hints, run, covers, parts }: {
+export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onComplete, open, showSamples, onChange, assisted, hints, run, covers, parts }: {
   scenario: Scenario; objectionIds?: string[]; mode: CallMode; voiceAllowed: boolean;
   onComplete: (r: CallOutcome, meta: { assisted: boolean; hints: number }) => void;
   /** Assisted mode on a scored call (a training setting): a Hint button the rep can tap when stuck. */
@@ -43,10 +43,10 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
   covers?: { objective: string; situation: string }[];
   /** The scenarios the call is scored on, each by its own criteria. The score shown is their average, as on the results. */
   parts?: Scenario[];
-  /** Practice only: start with live prompts on. The rep can switch before the call starts. */
-  assisted?: boolean; onExit: () => void; personaOverride?: Partial<Scenario["persona"]>;
-  /** The page did its own briefing: go straight into the call. */
-  skipPrep?: boolean;
+  /** Practice only: start with live prompts on. Picked when the call is set up. */
+  assisted?: boolean;
+  /** An open conversation: the rep asks, they answer. No score. */
+  open?: boolean;
   /** Offer tap-to-answer lines (always in presenter mode). */
   showSamples?: boolean;
   /** Follows the call as it happens, for a live view next to it. */
@@ -63,9 +63,9 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
     root.dataset.screen = "dark";
     return () => { delete root.dataset.screen; };
   }, []);
-  const sc: Scenario = personaOverride ? { ...scenario, persona: { ...scenario.persona, ...personaOverride } } : scenario;
-  /* prep → joining (the other person comes in) → call → wrap (reviewing) → ended (the summary). */
-  const [stage, setStage] = useState<"prep" | "joining" | "call" | "wrap" | "ended">(skipPrep ? "joining" : "prep");
+  const sc = scenario;
+  /* The page before it was the briefing, so it starts right away: joining (the other person comes in) → call → wrap (reviewing) → ended (the summary). */
+  const [stage, setStage] = useState<"joining" | "call" | "wrap" | "ended">("joining");
   const [brief, setBrief] = useState(false);
   useEffect(() => {
     if (!brief) return;
@@ -73,13 +73,13 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [brief]);
-  const [state, setState] = useState<CallState>(() => startCall(sc, objectionIds, mode));
+  const [state, setState] = useState<CallState>(() => startCall(sc, objectionIds, mode, open));
   const [typing, setTyping] = useState(!voiceAllowed);
   const [text, setText] = useState("");
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [usedTyping, setUsedTyping] = useState(!voiceAllowed);
-  const [assist, setAssist] = useState(!!assisted && mode === "practice");
+  const assist = !!assisted && mode === "practice" && !open;
   /* Assisted: a hint when the rep asks for one, for the moment the call is at. It goes when they answer, or after a while. */
   const helped = (assist || !!hints) && mode !== "screening";
   const [hint, setHint] = useState<string | null>(null);
@@ -165,94 +165,6 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
   const micOff = !(voiceAllowed && voice.supported);
   const samples = presenter || showSamples || micOff ? sampleAnswers(state) : [];
 
-  if (stage === "prep") {
-    const cfg = configOf(sc);
-    const aid = cfg.showPages ? source(cfg.showPages.sourceId) : undefined;
-    const raise = state.queue.filter((o) => !o.moment);
-    const role = CHARACTERS[characterOf(sc)].label;
-    return (
-      <div className="relative isolate flex min-h-full flex-[1_0_auto] flex-col bg-ink text-white">
-        <Backdrop strong />
-        <div className="flex items-center justify-between gap-3 px-5 pt-5">
-          <span className={cn("rounded-full px-3 py-1.5 text-caption font-bold", MODE[mode].tone)}>{run ? `${run.label} · ` : ""}{MODE[mode].label}</span>
-          <button type="button" aria-label="Exit" onClick={onExit} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-5" /></button>
-        </div>
-
-        <div className="flex flex-1 flex-col gap-5 px-5 pb-6 pt-2">
-          {/* Who you're meeting: centred, like a contact card. */}
-          <div className="flex flex-col items-center gap-2 text-center">
-            <div className="relative grid size-24 place-items-center rounded-full bg-gradient-to-br from-brand-2 to-brand shadow-brand-lift ring-[6px] ring-white/10">
-              <Who className="size-10" aria-hidden="true" />
-            </div>
-            <Text size="display" weight="extrabold" tone="inverse" className="mt-1 leading-tight">{sc.persona.name}</Text>
-            <Text size="body" tone="inverse" className="-mt-1.5 opacity-70">{sc.persona.specialty === role ? role : `${role} · ${sc.persona.specialty}`}</Text>
-            {sc.persona.traits.length > 0 && <div className="flex flex-wrap justify-center gap-1.5">{sc.persona.traits.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-white/85">{t}</span>)}</div>}
-          </div>
-
-          {/* The brief, in one card: what's going on, then the goal, what they'll raise and where. */}
-          <div className="flex flex-col divide-y divide-white/10 overflow-hidden rounded-card bg-white/[0.07] ring-1 ring-white/10">
-            {covers ? (
-              <div className="flex flex-col gap-2.5 p-4">
-                <span className="text-caption font-bold text-white/55">This call covers</span>
-                <ol className="flex flex-col gap-2">
-                  {covers.map((x, i) => (
-                    <li key={i} className="flex gap-2.5">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-micro font-extrabold">{i + 1}</span>
-                      <Text size="body" weight="bold" tone="inverse" className="leading-snug">{x.objective}</Text>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : sc.description ? (
-              <div className="flex flex-col gap-1 p-4">
-                <Text size="body-lg" weight="bold" tone="inverse" className="leading-snug">{sc.title}</Text>
-                <Text size="body" tone="inverse" className="line-clamp-3 leading-relaxed opacity-70">{sc.description}</Text>
-              </div>
-            ) : null}
-            <PrepRow icon={Target} label="Your goal"><Text size="body" tone="inverse" className="line-clamp-3 leading-relaxed">{sc.objective}</Text></PrepRow>
-            {raise.length > 0 && <PrepRow icon={MessageCircleWarning} label="They may raise"><div className="flex flex-wrap gap-1.5">{raise.map((o) => <span key={o.id} className="rounded-full bg-white/10 px-2.5 py-0.5 text-caption text-white/90">{o.label}</span>)}</div></PrepRow>}
-            <PrepRow icon={MapPin} label="Where"><Text size="body" tone="inverse" className="opacity-85">{cfg.callType} · {cfg.place.toLowerCase()}</Text></PrepRow>
-            {aid && cfg.showPages && <PrepRow icon={Presentation} label="You can show"><Text size="body" tone="inverse" className="opacity-85">{aid.title}, pages {cfg.showPages.pages.join(", ")}</Text></PrepRow>}
-          </div>
-
-          {hints && mode !== "practice" && mode !== "screening" && (
-            <div className="squircle flex items-start gap-3 rounded-panel border border-warn/40 bg-warn/10 p-3.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-warn text-ink"><Lightbulb className="size-4" aria-hidden="true" /></span>
-              <span className="flex flex-col gap-0.5"><Text size="body" weight="bold" tone="inverse">Assisted call</Text><Text size="caption" tone="inverse" className="opacity-70">Stuck? Tap the bulb for a hint on what to say next. Hints you use show on your report.</Text></span>
-            </div>
-          )}
-          {mode === "practice" && (
-            <div className="flex flex-col gap-2">
-              <span className="text-micro font-bold uppercase tracking-wider text-white/50">How much help?</span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Assisted or unassisted">
-                {[{ on: true, label: "Assisted", hint: "A hint whenever you tap the bulb" }, { on: false, label: "Unassisted", hint: "A clean call, like the real one" }].map((o) => (
-                  <button key={o.label} type="button" role="radio" aria-checked={assist === o.on} onClick={() => setAssist(o.on)}
-                    className={cn("squircle flex flex-col gap-0.5 rounded-panel border p-3 text-left transition-colors", assist === o.on ? "border-brand bg-brand/20" : "border-white/15 bg-white/[0.04] hover:bg-white/[0.08]")}>
-                    <span className="text-body-lg font-bold text-white">{o.label}</span>
-                    <span className="text-caption text-white/60">{o.hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Always in reach, however long the brief. */}
-        <div className="sticky bottom-0 z-10 flex flex-col gap-2.5 bg-gradient-to-t from-ink from-70% to-ink/0 px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-6">
-          {/* Bright on the dark screen: the one thing to press. */}
-          <button type="button" onClick={() => setStage("joining")}
-            className="focus-ring flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-subhead font-extrabold text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)] transition-transform active:scale-[0.98]">
-            <Mic className="size-5 text-brand" aria-hidden="true" />Start call<span className="font-semibold text-ink-3">· {minutes} min</span>
-          </button>
-          <Text size="caption" tone="inverse" className="text-center opacity-60">
-            {mode === "assessment" ? "Scored · off-label statements fail" : mode === "screening" ? "Scored for your baseline" : mode === "practice" ? "Private · only you see it" : "Scored"}
-            {!voiceAllowed ? " · you'll tap your answers" : voice.supported ? "" : " · you'll tap your answers"}
-          </Text>
-        </div>
-      </div>
-    );
-  }
-
   const canVoice = voiceAllowed && voice.supported && !typing;
   const live = stage === "call";
   const first = sc.persona.name.replace(/^(Dr\.?|Nurse|Mr\.?|Ms\.?|Mrs\.?)\s+/, "").split(/[ ,]/)[0];
@@ -280,7 +192,7 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
         )}
         <span className="flex min-w-0 items-center gap-1.5 truncate rounded-chip bg-black/35 px-2.5 py-1 text-caption font-semibold text-white/75">
           {mode === "practice" && <Lock className="size-3 shrink-0" aria-hidden="true" />}
-          <span className="truncate">{run ? `${run.label} · ` : covers ? `${covers.length} objectives · ` : ""}{MODE[mode].label}</span>
+          <span className="truncate">{run ? `${run.label} · ` : covers ? `${covers.length} ${covers.length === 1 ? "level" : "levels"} · ` : ""}{MODE[mode].label}</span>
         </span>
         <span className="flex-1" />
         <button type="button" aria-label="Call brief" aria-expanded={brief} onClick={() => setBrief(!brief)} className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 backdrop-blur hover:bg-white/20"><Info className="size-4.5" /></button>
@@ -408,8 +320,8 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
                 <Stat label="Duration">{mmss(elapsed)}</Stat>
                 <span className="h-9 w-px bg-white/15" aria-hidden="true" />
                 <Stat label="Your turns">{repTurns}</Stat>
-                <span className="h-9 w-px bg-white/15" aria-hidden="true" />
-                {!outcome ? <Stat label="Score">–</Stat> : endView === "numeric" ? (
+                {!open && <span className="h-9 w-px bg-white/15" aria-hidden="true" />}
+                {open ? null : !outcome ? <Stat label="Score">–</Stat> : endView === "numeric" ? (
                   <Stat label="Score"><span className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", critical ? "bg-danger" : outcome.score >= 70 ? "bg-ok" : "bg-warn")} aria-hidden="true" />{outcome.score}/100</span></Stat>
                 ) : endView === "band" ? (
                   <Stat label="Band"><span className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", critical ? "bg-danger" : outcome.score >= 70 ? "bg-ok" : "bg-warn")} aria-hidden="true" />{scoreWord("band", outcome.score)}</span></Stat>
@@ -417,11 +329,11 @@ export function CallScreen({ scenario, objectionIds, mode, voiceAllowed, onCompl
                   <Stat label="Criteria">{outcome.criteria.filter((x) => x.met).length} of {outcome.criteria.length}</Stat>
                 )}
               </div>
-              {critical && <Text size="caption" className="-mt-2 text-[#ffb3b0]">A critical compliance flag came up. Your scorecard shows where.</Text>}
+              {critical && <Text size="caption" className="-mt-2 text-[#ffb3b0]">A critical compliance flag came up. {open ? "The conversation shows where." : "Your scorecard shows where."}</Text>}
               {/* Bright on the dark screen, like Start call. */}
               <button type="button" onClick={() => { voice.hush(); onComplete(outcome ?? scoreCall(sc, state.turns, usedTyping), { assisted: assist || !!hints, hints: hintsUsed }); }}
                 className="focus-ring flex h-14 w-full items-center justify-center gap-2 rounded-full bg-white text-subhead font-extrabold text-ink transition-transform active:scale-[0.98]">
-                <AgentIcon className="size-4 text-brand" />{run ? run.next : mode === "screening" ? "See my results" : mode === "test" ? "See the scorecard" : "See my summary"}
+                <AgentIcon className="size-4 text-brand" />{run ? run.next : mode === "screening" ? "See my results" : mode === "test" ? "See the scorecard" : open ? "See the conversation" : "See my summary"}
               </button>
             </div>
           )}

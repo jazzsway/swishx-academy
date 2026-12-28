@@ -315,7 +315,7 @@ export function seed(): SeedState {
       id: "ps-priya-1", userId: "u-priya", at: "2026-11-02T18:40:00", kind: "quiz", title: "Quick quiz · Lumora", quizScore: 60,
       deletesAt: "2026-12-02",
     },
-    /* Her past practice calls, with transcripts: rehearsals she set up, and a situation from a training. */
+    /* Her past practice calls, with transcripts: roleplays she set up, and a situation from a training. */
     ...PRIYA_PRACTICE,
   ];
 

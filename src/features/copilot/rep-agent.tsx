@@ -15,9 +15,9 @@ import { useChatHistory, type SavedChat } from "./chat-history";
 import { VoiceWave } from "@/features/rep/hero-visuals";
 
 /**
- * The rep's SwishX, behind the Chat tab: ask (type) or talk it through (voice). Chat-first, the way
- * ChatGPT works: a greeting, the two ways in, suggestions from the rep's own trainings and progress,
- * their recent chats, then a composer with a mic and a voice button. Rehearsing calls is Practice's.
+ * The rep's SwishX, behind the Ask tab. Chat only: a greeting, suggestions from the rep's own trainings
+ * and progress, then a composer with a mic for dictation. Past chats are behind the history icon.
+ * Voice calls are in Roleplay.
  */
 
 const DOT: Record<Tone, string> = { danger: "bg-danger", warn: "bg-warn", ok: "bg-ok", faint: "bg-hair-3" };
@@ -132,55 +132,22 @@ export function RepAgent({ onClose, onGo }: { onClose: () => void; onGo: () => v
           </div>
         ) : empty ? (
           <>
-            <div className="flex flex-col gap-1 pt-2">
-              <Text as="h2" size="display-lg" weight="extrabold" tracking="tight" className="leading-tight">{brief.title},<br />how can I help?</Text>
-              <Text size="body" tone="subtle">Answers come only from the approved content in your practices.</Text>
-            </div>
+            <Text as="h2" size="display-lg" weight="extrabold" tracking="tight" className="pt-2 leading-tight">{brief.title},<br />how can I help?</Text>
 
-            {/* Two ways in: type it, or say it. */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <button type="button" onClick={() => inputRef.current?.focus()}
-                className="flex min-h-[128px] flex-col justify-between rounded-[24px] bg-sage p-3.5 text-left text-white shadow-soft transition-transform active:scale-[0.97]">
-                <span className="grid size-10 place-items-center rounded-full bg-white/25"><MessageCircle className="size-5" aria-hidden="true" /></span>
-                <span className="flex flex-col"><span className="text-body-lg font-extrabold leading-tight">Chat</span><span className="text-caption text-white/80">Type a question</span></span>
-              </button>
-              <button type="button" onClick={() => setVoice(true)}
-                className="flex min-h-[128px] flex-col justify-between rounded-[24px] bg-cta p-3.5 text-left text-white shadow-soft transition-transform active:scale-[0.97]">
-                <span className="flex items-center gap-2"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/20"><AudioLines className="size-5" aria-hidden="true" /></span><VoiceWave bars={9} className="h-7 flex-1" barClass="bg-white/70" /></span>
-                <span className="flex flex-col"><span className="text-body-lg font-extrabold leading-tight">Talk it through</span><span className="text-caption text-white/80">Out loud, hands free</span></span>
-              </button>
-            </div>
-
-            {/* Suggestions from the rep's own trainings and progress. */}
-            <div className="flex flex-col gap-2">
-              <Text size="caption" weight="bold" tone="subtle" className="px-1">Suggested for you</Text>
-              {suggestions.map((x) => (
-                <button key={x.text} type="button" onClick={() => send(x.text)}
-                  className="flex items-center gap-3 rounded-[20px] bg-card px-3.5 py-3 text-left shadow-hair transition-colors hover:bg-subtle">
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="self-start rounded-full bg-tint px-2 py-0.5 text-[11px] font-bold text-brand-deep">{x.tag}</span>
-                    <span className="text-body font-semibold leading-snug text-ink">{x.text}</span>
-                  </span>
-                  <ArrowUp className="size-4 shrink-0 rotate-45 text-ink-4" aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-
-            {mine.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between px-1">
-                  <Text size="caption" weight="bold" tone="subtle">Recent chats</Text>
-                  <button type="button" onClick={() => setView("history")} className="flex items-center gap-0.5 text-caption font-bold text-brand-deep">See all<ChevronRight className="size-3.5" aria-hidden="true" /></button>
-                </div>
-                {mine.slice(0, 2).map((c) => (
-                  <button key={c.id} type="button" onClick={() => openChat(c)} className="flex items-center gap-2.5 rounded-[16px] px-2 py-2 text-left hover:bg-subtle">
-                    {c.asks.some((x) => x.voice) ? <AudioLines className="size-4 shrink-0 text-ink-4" aria-hidden="true" /> : <MessageCircle className="size-4 shrink-0 text-ink-4" aria-hidden="true" />}
-                    <span className="min-w-0 flex-1 truncate text-body text-ink-2">{c.asks[0]?.text}</span>
-                    <span className="shrink-0 text-caption text-ink-4">{when(c.at)}</span>
-                  </button>
+            {/* A few suggestions from the rep's own trainings and progress, by the composer. Past chats are behind the history icon. */}
+            <div className="mt-auto flex flex-col gap-1">
+              <Text size="caption" weight="bold" tone="subtle">Suggested for you</Text>
+              <ul className="flex flex-col divide-y divide-hair">
+                {suggestions.slice(0, 3).map((x) => (
+                  <li key={x.text}>
+                    <button type="button" onClick={() => send(x.text)} className="focus-ring flex min-h-12 w-full items-center gap-3 py-3 text-left text-body font-semibold leading-snug text-ink hover:text-brand-deep">
+                      <span className="min-w-0 flex-1">{x.text}</span>
+                      <ArrowUp className="size-4 shrink-0 rotate-45 text-ink-4" aria-hidden="true" />
+                    </button>
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+            </div>
             {/* v1-hidden: "Practise a call" as a starter, and the "For you" list (the suggestions cover it). */}
             {false && brief.items.length > 0 && <Items items={brief.items} onGo={onGo} />}
           </>
@@ -213,7 +180,7 @@ export function RepAgent({ onClose, onGo }: { onClose: () => void; onGo: () => v
         <div ref={endRef} />
       </div>
 
-      {/* Composer: type, dictate with the mic, or switch to voice. Send replaces the voice button once there's text, as in ChatGPT. */}
+      {/* Composer: type, or dictate with the mic. Send shows once there's text. */}
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="shrink-0 px-3 pb-4 pt-2">
         <div className="flex items-end gap-2 rounded-[28px] bg-subtle p-1.5 pl-4 ring-1 ring-hair focus-within:bg-card focus-within:ring-hair-3">
           <label htmlFor="rep-agent-input" className="sr-only">Message SwishX</label>
@@ -227,14 +194,12 @@ export function RepAgent({ onClose, onGo }: { onClose: () => void; onGo: () => v
           </button>
           {text.trim() ? (
             <button type="submit" aria-label="Send" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white transition-transform active:scale-95"><ArrowUp className="size-5" aria-hidden="true" /></button>
-          ) : (
-            <button type="button" onClick={() => setVoice(true)} aria-label="Talk to SwishX" title="Talk to SwishX"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-cta text-white transition-transform active:scale-95"><AudioLines className="size-5" aria-hidden="true" /></button>
-          )}
+          ) : null}
         </div>
-        <Text size="micro" tone="faint" className="mt-1.5 block text-center">{brain.scope}</Text>
+        <Text size="micro" tone="faint" className="mt-1.5 block text-center">Off during screening and final assessments.</Text>
       </form>
 
+      {/* v1-hidden: the voice conversation. Nothing opens it now; launch({ mode: "voice" }) still would. */}
       {voice && <VoiceMode ctx={ctx} prompts={prompts}
         onEnd={(said) => {
           setVoice(false);
@@ -373,7 +338,7 @@ function VoiceMode({ ctx, prompts, onEnd }: { ctx: Ctx; prompts: string[]; onEnd
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-center gap-4 px-6 pb-8">
-            {/* v1-hidden: "Practise it as a call". Rehearsing calls lives in Practice. */}
+            {/* v1-hidden: "Practise it as a call". Voice calls live in Roleplay. */}
             <div className="flex items-center gap-6">
               <button type="button" onClick={() => setMuted(!muted)} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"}
                 className={cn("grid size-16 place-items-center rounded-full transition-colors", muted ? "bg-ink text-white" : "bg-card text-ink shadow-soft")}>

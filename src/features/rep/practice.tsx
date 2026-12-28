@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Award, Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound, Check } from "lucide-react";
+import { Award, Lock, Mic, Trash2, RotateCcw, Flame, X, AudioLines, Stethoscope, Syringe, Pill, Briefcase, UserRound, Check, MessageCircle, Smile, Meh, Frown, Angry } from "lucide-react";
 import { useRepView } from "@/components/patterns/score";
 import { BAND_LABEL, bandOf } from "@/lib/learning"; // v1-hidden: ListChecks, Layers, Share2
 import { cn } from "@/lib/cn";
 import { nowIso, useApp } from "@/store/app-store";
 import { useMe, daysFromToday } from "@/store/selectors";
-import { OBJECTIONS, PREP_CALL_TYPES, PREP_SPECIALTIES, PREP_TRAITS, allScenarios, registerExtraObjections, scenario as getScenario } from "@/data/scenarios";
+import { allScenarios, registerExtraObjections, scenario as getScenario } from "@/data/scenarios";
 import { situationObjection } from "@/lib/roleplay-draft";
 import type { Item, PracticeSession } from "@/data/types";
 import { competency, PRODUCTS } from "@/data/org";
@@ -20,59 +20,17 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState, Ring } from "@/components/patterns/academy";
 import { CallScreen } from "@/features/roleplay/call-screen";
 import { BlockView } from "@/features/shared/block-view";
-import { PracticeHero } from "./hero-visuals";
+import { PracticeHero, photoFor } from "./hero-visuals";
+import { ProductPicker } from "./product-picker";
+import { CALL_TYPES, MOODS, PLACES, PURPOSES, ROLES, callTypeOf, harder, isScored, keptResult, moodOf, peopleFor, purposeOf, pushbacks, roleplayScenario, type CallTypeId, type MoodId, type PlaceId, type PurposeId, type Role } from "@/lib/roleplay-setup";
 import { objectiveBank, objectiveCall } from "@/lib/objective-call";
 import { callPlan, coverageOf, finalHref, levelPct, practiceBrief, practiceQueue, practiseHref } from "./situations";
 import { PracticeCallTabs } from "./session-replay";
 
-/* ── Who you can rehearse with ────────────────────────────────────────────── */
-
-type Role = "doctor" | "nurse" | "pharmacist" | "manager";
-const ROLES: { id: Role; label: string; names: string[]; specialty?: string }[] = [
-  { id: "doctor", label: "Doctor", names: ["Dr. Sam Rivera", "Dr. Priyanka Rao", "Dr. Alicia Moreno", "Dr. Jonah Weiss"] },
-  { id: "nurse", label: "Nurse", names: ["Nurse Tom Becker", "Nurse Grace Obi"], specialty: "Dermatology nurse" },
-  { id: "pharmacist", label: "Pharmacist", names: ["Mei Lin, PharmD", "Sam Patel, PharmD"], specialty: "Specialty pharmacist" },
-  { id: "manager", label: "Practice manager", names: ["Dana Whitfield", "Luis Romero"], specialty: "Practice manager" },
-];
 const ROLE_ICON: Record<string, typeof Stethoscope> = { doctor: Stethoscope, nurse: Syringe, pharmacist: Pill, manager: Briefcase, patient: UserRound };
-const LENGTHS = [3, 5, 8];
+const MOOD_ICON: Record<MoodId, typeof Smile> = { friendly: Smile, neutral: Meh, skeptical: Frown, hostile: Angry };
 const initialsOf = (name: string) => name.replace(/^(Dr\.|Nurse)\s*/, "").replace(/,.*$/, "").split(" ").map((x) => x[0]).join("").slice(0, 2);
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
-
-function personaFor(setup: NonNullable<PracticeSession["setup"]>, brand: string) {
-  const role = ROLES.find((r) => r.id === (setup.role ?? "doctor")) ?? ROLES[0];
-  const name = setup.persona ?? role.names[(setup.specialty.length + setup.traits.length) % role.names.length];
-  const opening = setup.callType === "First call"
-    ? `Hi. I don't have long. What's ${brand} and why should I care?`
-    : setup.callType === "Follow-up" ? `Back again. I've thought about ${brand} since last time. I still have questions.`
-      : `So ${brand}'s been out a few weeks. Tell me what you're hearing from other offices.`;
-  return { name, specialty: setup.specialty || role.specialty!, setting: "Practice you're visiting this week (simulated)", traits: setup.traits, opening };
-}
-
-/** Who they are, from the product's therapy area and the role: a dermatologist for Lumora, a rheumatologist for Arthelis… */
-const AREA_DOCTOR: Record<string, string> = { Dermatology: "Dermatologist", Rheumatology: "Rheumatologist", Gastroenterology: "Gastroenterologist", Cardiology: "Cardiologist", Endocrinology: "Endocrinologist", Nephrology: "Nephrologist", Oncology: "Oncologist", Hematology: "Hematologist", Neurology: "Neurologist" };
-function specialtyFor(role: Role, area?: string) {
-  if (role === "doctor") return AREA_DOCTOR[area ?? ""] ?? "Physician";
-  if (role === "nurse") return `${area ?? "Clinic"} nurse`;
-  if (role === "pharmacist") return "Specialty pharmacist";
-  return "Practice manager";
-}
-/** Their mood, in one tap: what they're like and what they'll push on (in the product's name). */
-const MOODS = [
-  { id: "friendly", label: "Friendly", traits: ["Data-driven"], objs: ["ob-cost"] },
-  { id: "busy", label: "Busy", traits: ["Time-pressed"], objs: ["ob-speed"] },
-  { id: "sceptical", label: "Sceptical", traits: ["Sceptical", "Loyal to a competitor"], objs: ["ob-cost", "ob-speed"] },
-] as const;
-
-/** The usual objections, in the chosen product's name. Lumora's are the originals; others are copies with the name swapped. */
-function objectionsFor(ids: string[], brand: string) {
-  if (brand === "Lumora") return { ids, extra: [] as typeof OBJECTIONS };
-  const extra = OBJECTIONS.filter((o) => ids.includes(o.id)).map((o) => {
-    const swap = (t: string) => t.replace(/Lumora/g, brand);
-    return { ...o, id: `${o.id}@${brand}`, line: swap(o.line), pushback: swap(o.pushback), handled: swap(o.handled) };
-  });
-  return { ids: ids.map((id) => (OBJECTIONS.some((o) => o.id === id) ? `${id}@${brand}` : id)), extra };
-}
 
 const dayLabel = (iso: string) => {
   const d = daysFromToday(iso.slice(0, 10));
@@ -83,7 +41,7 @@ const dayLabel = (iso: string) => {
 const EXTRAS = false;
 
 /**
- * Practice: voice calls to rehearse, separate from asking SwishX in Chat. Start a call you set up (who,
+ * Practice: voice calls to try out, separate from asking SwishX in Chat. Start a call you set up (who,
  * product, mood, what they'll push back on), or practise a situation from your trainings. Every call
  * is kept privately, with its scorecard and full transcript, to look back on and try again.
  */
@@ -94,7 +52,7 @@ export function PracticeHub() {
   const [show, setShow] = useState<"all" | "rehearsal" | "training">("all");
   const mine = s.practice.filter((x) => x.userId === me.id);
   const calls = mine.filter((x) => x.kind === "roleplay").sort((a, b) => b.at.localeCompare(a.at)); // v1-hidden: quiz sessions (no quiz in v1)
-  const scored = calls.filter((x) => x.result);
+  const scored = calls.filter(isScored);
   const weekAgo = new Date(new Date(nowIso()).getTime() - 7 * 86400_000).toISOString();
   const thisWeek = calls.filter((x) => x.at >= weekAgo).length;
   const avg = scored.length ? Math.round(scored.reduce((a, x) => a + x.result!.score, 0) / scored.length) : undefined;
@@ -125,8 +83,8 @@ export function PracticeHub() {
     <div className="flex flex-col gap-6 px-4 pb-4 pt-5">
       <header className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
-          <Text as="h1" size="hero" weight="extrabold" tracking="tight">Rehearse</Text>
-          <Text size="body" tone="subtle">Voice calls to rehearse before the real one.</Text>
+          <Text as="h1" size="hero" weight="extrabold" tracking="tight">Roleplay</Text>
+          <Text size="body" tone="subtle">Voice calls to try before the real one.</Text>
         </div>
         <span className="flex shrink-0 items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-caption font-bold text-white"><Lock className="size-3" aria-hidden="true" />Private</span>
       </header>
@@ -147,7 +105,7 @@ export function PracticeHub() {
                   </span>
                   <Text size="body-lg" weight="bold" className="line-clamp-2 leading-snug">{objective ?? sc.title}</Text>
                   <Text size="caption" tone="subtle" className="line-clamp-2">{sc.title} · {sc.persona.name.replace(/,.*$/, "")}</Text>
-                  <span className="mt-auto flex items-center gap-1.5 text-caption font-bold text-brand-deep"><Mic className="size-3.5" aria-hidden="true" />Rehearse it · {sc.durationMin} min</span>
+                  <span className="mt-auto flex items-center gap-1.5 text-caption font-bold text-brand-deep"><Mic className="size-3.5" aria-hidden="true" />Roleplay it · {sc.durationMin} min</span>
                 </Link>
               );
             })}
@@ -172,8 +130,8 @@ export function PracticeHub() {
         </section>
       )}
 
-      {/* Your rehearsals at a glance, just above the list of calls. */}
-      <section aria-label="Your rehearsals" className="grid grid-cols-3 gap-2.5">
+      {/* Your roleplays at a glance, just above the list of calls. */}
+      <section aria-label="Your roleplays" className="grid grid-cols-3 gap-2.5">
         {[
           { label: "This week", value: thisWeek, sub: thisWeek === 1 ? "call" : "calls", tile: "bg-lilac" },
           ...(view === "numeric" ? [
@@ -184,7 +142,7 @@ export function PracticeHub() {
             { label: "Best", value: best === undefined ? "–" : BAND_LABEL[bandOf(best)], sub: best !== undefined ? "band" : "no calls yet", tile: "bg-peach" },
           ] : [
             { label: "Calls", value: calls.length, sub: "in total", tile: "bg-sage" },
-            { label: "Minutes", value: Math.round(scored.reduce((a, x) => a + x.result!.durationSec, 0) / 60), sub: "rehearsed", tile: "bg-peach" },
+            { label: "Minutes", value: Math.round(calls.reduce((a, x) => a + (x.result?.durationSec ?? 0), 0) / 60), sub: "on calls", tile: "bg-peach" },
           ]),
         ].map((t) => (
           <div key={t.label} className={cn("flex flex-col gap-1 rounded-panel px-3.5 py-3.5 text-white shadow-soft", t.tile)}>
@@ -198,7 +156,7 @@ export function PracticeHub() {
         <div className="flex items-baseline justify-between"><Text as="h2" size="title" weight="bold">Past calls</Text>{calls.length > 0 && <Text size="caption" tone="subtle">{calls.length} · private</Text>}</div>
         {EXTRAS && calls.length > 0 && (
           <div className="flex gap-2">
-            {([["all", "All"], ["rehearsal", "Rehearsals"], ["training", "From practices"]] as const).map(([k, l]) => (
+            {([["all", "All"], ["rehearsal", "Roleplays"], ["training", "From practices"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k}
                 className={cn("h-9 rounded-full px-3.5 text-caption font-bold transition-colors", show === k ? "bg-ink text-white" : "bg-card text-ink-2 shadow-hair")}>{l}</button>
             ))}
@@ -227,10 +185,10 @@ export function PracticeHub() {
                       {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{x.result ? ` · ${mmss(x.result.durationSec)}` : ""}{x.setup?.source === "training" ? " · from a practice" : ""}{x.setup?.assisted ? " · assisted" : ""}
                     </Text>
                   </div>
-                  {x.result
-                    ? view === "numeric" ? <Ring value={score} size={42} stroke={4} tone={score >= 75 ? "ok" : "brand"} label={`${score}%`}><Text size="caption" weight="bold" tabular>{score}</Text></Ring>
+                  {x.result && !isScored(x) ? <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-ink-2"><MessageCircle className="size-4.5" aria-label="Open conversation, not scored" /></span>
+                    : x.result ? view === "numeric" ? <Ring value={score} size={42} stroke={4} tone={score >= 75 ? "ok" : "brand"} label={`${score}%`}><Text size="caption" weight="bold" tabular>{score}</Text></Ring>
                       : view === "band" ? <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-micro font-extrabold", score >= 75 ? "bg-sage-bg text-ok" : "bg-peach-bg text-brand-deep")}>{BAND_LABEL[bandOf(score)]}</span>
-                      : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Rehearsed" /></span>
+                      : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-bg text-ok"><Check className="size-4.5" aria-label="Done" /></span>
                     : <span className="text-caption text-ink-4">Not finished</span>}
                 </Link>
               );
@@ -246,91 +204,98 @@ export function PracticeHub() {
   );
 }
 
-/** A tougher version of the same call: sharper doctor, one more objection. */
-function harden(setup: NonNullable<PracticeSession["setup"]>): NonNullable<PracticeSession["setup"]> {
-  const extra = OBJECTIONS.find((o) => !setup.objectionIds.some((x) => x.split("@")[0] === o.id));
-  return {
-    ...setup,
-    traits: [...new Set([...setup.traits, "Sceptical", "Time-pressed"])],
-    objectionIds: setup.objectionIds.length < 3 && extra ? [...setup.objectionIds.map((x) => x.split("@")[0]), extra.id] : setup.objectionIds.map((x) => x.split("@")[0]),
-  };
-}
-
-/** Setting up a practice call: who, which product, what they're like, what they'll push on, how long, and how much help. */
+/**
+ * Setting up a roleplay. The product comes first, by search; the people to call, their specialty and what
+ * they push back on follow from it. The rest is already filled in, so a rep can pick a product and start.
+ */
 export function PrepMeeting() {
   const router = useRouter();
   const search = useSearchParams();
   const me = useMe();
   const s = useApp();
-  /* "Try again" and "Harder" come back here with the earlier session's setup and start straight away. */
+  /* "Try again" and "Make it harder" come back here with the earlier call's setup and start straight away. */
   const from = s.practice.find((p) => p.id === search.get("from") && p.userId === me.id)?.setup;
-  const start = from && (search.get("harder") === "1" ? harden(from) : from);
-  /* Only the products on your practices (else your division's). */
-  const mineIds = [...new Set(s.progress.filter((x) => x.userId === me.id).map((x) => s.courses.find((c) => c.id === x.courseId)?.productId).filter((x): x is string => !!x))];
-  const products = mineIds.length ? PRODUCTS.filter((p) => mineIds.includes(p.id)) : PRODUCTS.filter((p) => p.divisionId === (me.divisionId ?? "div-imm") && p.status !== "Awaiting approval");
-  const [role, setRole] = useState<Role>((start?.role as Role) ?? "doctor");
-  const [productId, setProductId] = useState(start?.productId && products.some((p) => p.id === start.productId) ? start.productId : products[0]?.id ?? "p-lumora");
-  const [mood, setMood] = useState<(typeof MOODS)[number]["id"]>(start?.traits.includes("Sceptical") ? "sceptical" : start?.traits.includes("Time-pressed") ? "busy" : start ? "friendly" : "sceptical");
-  const [situation, setSituation] = useState(start?.situation ?? "");
-  const area = PRODUCTS.find((p) => p.id === productId)?.therapyArea;
-  const specialty = specialtyFor(role, area);
-  const m = MOODS.find((x) => x.id === mood)!;
-  const traits = [...m.traits];
-  const objs = start?.objectionIds.filter((x) => x !== "ob-own").map((x) => x.split("@")[0]) ?? [...m.objs];
-  const callType = start?.callType ?? "First call";
-  const minutes = start?.minutes ?? 5;
-  const assisted = start?.assisted ?? true;
-  const [live, setLive] = useState(!!start);
-  const brand = PRODUCTS.find((p) => p.id === productId)?.brand ?? "Lumora";
-  /* The rep's own situation becomes the person's first objection, for this call only; the rest speak the product's name. */
-  const own = situation.trim().length > 8 ? situationObjection(situation) : undefined;
-  const branded = objectionsFor(objs, brand);
-  useEffect(() => { registerExtraObjections([...(own ? [own] : []), ...branded.extra]); }, [own?.line, brand, objs.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const callObjs = own ? ["ob-own", ...branded.ids.slice(0, 2)] : branded.ids;
-  const setup: NonNullable<PracticeSession["setup"]> = { specialty, traits, objectionIds: callObjs, callType, assisted, situation: own ? situation.trim() : undefined, role, productId, minutes, source: "rehearsal" };
-  const persona = personaFor(setup, brand);
-  const base = getScenario("sc-kim");
+  const mine = [...new Set(s.progress.filter((x) => x.userId === me.id).map((x) => s.courses.find((c) => c.id === x.courseId)?.productId).filter((x): x is string => !!x))];
+  const [productId, setProductId] = useState<string | undefined>(from ? from.productId ?? "p-lumora" : undefined);
+  const [picking, setPicking] = useState(!from);
+  const [role, setRole] = useState<Role>((from?.role as Role) ?? "doctor");
+  const [name, setName] = useState(from?.persona);
+  const [mood, setMood] = useState<MoodId>(from ? (search.get("harder") === "1" ? harder(moodOf(from)) : moodOf(from)) : "skeptical");
+  const [purpose, setPurpose] = useState<PurposeId>(purposeOf(from));
+  const [type, setType] = useState<CallTypeId>(from ? callTypeOf(from) : "roleplay");
+  const [place, setPlace] = useState<PlaceId>(from?.place ?? "office");
+  const [situation, setSituation] = useState(from?.situation ?? "");
+  const [live, setLive] = useState(!!from);
 
-  if (live)
-    return <CallScreen scenario={{ ...base, objective: own ? "Rehearse the conversation you described. Nothing is graded." : "Rehearse the conversation you're expecting. Nothing is graded.", durationMin: minutes }} objectionIds={callObjs} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]}
-      personaOverride={persona} onExit={() => setLive(false)} assisted={assisted}
-      onComplete={(r, meta) => {
-        const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: `${persona.name.replace(/,.*$/, "")} · ${callType.toLowerCase()}`, setup: { ...setup, assisted: meta.assisted, persona: persona.name }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
+  const product = PRODUCTS.find((p) => p.id === productId);
+  /* Someone from an older call who isn't on the list any more still comes first. */
+  const suggested = product ? peopleFor(role, product.therapyArea) : [];
+  const people = from?.persona && role === (from.role ?? "doctor") && productId === (from.productId ?? "p-lumora") && !suggested.some((x) => x.name === from.persona)
+    ? [{ name: from.persona, specialty: from.specialty }, ...suggested.slice(0, 2)] : suggested;
+  const person = people.find((x) => x.name === name) ?? people[0];
+  /* The rep's own situation becomes the first thing they raise, for this call only. */
+  const own = type !== "ask" && situation.trim().length > 8 ? situationObjection(situation) : undefined;
+  const raises = !product || type === "ask" ? [] : [...(own ? [own] : []), ...pushbacks(MOODS.find((x) => x.id === mood)!.raises, product.brand).slice(0, own ? 2 : 3)];
+
+  function start() { setLive(true); }
+  if (live && product && person) {
+    /* Before the call reads them, so it also works when it starts straight away. */
+    registerExtraObjections(raises);
+    const sc = roleplayScenario({ product, person, role, mood, purpose, type, place, own });
+    return <CallScreen scenario={sc} objectionIds={raises.map((x) => x.id)} mode="practice" open={type === "ask"} assisted={type === "assist"} voiceAllowed={!!s.voiceConsent[me.id]}
+      onComplete={(r) => {
+        const id = s.addPractice({
+          userId: me.id, at: nowIso(), kind: "roleplay", title: type === "ask" ? `${person.name.replace(/,.*$/, "")} · Ask anything` : sc.title,
+          setup: { specialty: person.specialty, traits: sc.persona.traits, objectionIds: raises.map((x) => x.id), callType: sc.context, assisted: type === "assist", situation: own ? situation.trim() : undefined, role, productId, minutes: sc.durationMin, persona: person.name, source: "rehearsal", mood, mode: type, place },
+          result: keptResult(r, product.brand, type),
+        });
         s.touchStreak(me.id);
         router.replace(`/rep/practice/session/${id}`);
       }} />;
+  }
 
   return (
     <div className="flex min-h-full flex-1 flex-col gap-5 px-5 pt-5">
-      <ScreenTop title="Set up your call"
+      <ScreenTop title="Set up your roleplay"
         leading={<Link href="/rep/practice" aria-label="Close" className="focus-ring grid size-11 shrink-0 place-items-center rounded-full border border-hair-3 bg-card/60"><X className="size-5" /></Link>}
-        eyebrow={<span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Private rehearsal</span>}
-        sub={<Text size="body" tone="subtle" className="-mt-2">Describe the type of person, not a real one. No names or notes about real HCPs.</Text>} />
-      {products.length > 1 && <Group label="Product">{products.map((p) => <Chip key={p.id} size="lg" selected={productId === p.id} onClick={() => setProductId(p.id)}>{p.brand}</Chip>)}</Group>}
-      <div className="flex flex-col gap-2">
-        <Group label="Who are you meeting?">{ROLES.map((r) => { const I = ROLE_ICON[r.id]; return <Chip key={r.id} size="lg" selected={role === r.id} onClick={() => setRole(r.id)} iconLeft={<I className="size-4" aria-hidden="true" />}>{r.label}</Chip>; })}</Group>
-        <Text size="caption" tone="subtle">↳ {specialty}</Text>
-      </div>
-      <Group label="Their mood">{MOODS.map((x) => <Chip key={x.id} size="lg" selected={mood === x.id} onClick={() => setMood(x.id)}>{x.label}</Chip>)}</Group>
-      <div className="flex flex-col gap-2">
-        <label htmlFor="own-situation" className="text-label font-semibold text-ink-2">Anything specific? <span className="font-normal text-ink-3">(optional)</span></label>
-        <input id="own-situation" value={situation} onChange={(e) => setSituation(e.target.value)}
-          placeholder="e.g. won't give me time, happy with what she prescribes"
-          className="squircle h-12 rounded-control border border-hair-2 bg-card px-3.5 text-body-lg outline-none transition-colors placeholder:text-ink-4 focus:border-brand" />
-        {own && <Text size="caption" tone="brand-deep" weight="semibold">They open with this: “{own.line}”</Text>}
-      </div>
-      {/* Who picks up, before you call. */}
-      <div className="flex items-center gap-3 rounded-card bg-card p-3.5 shadow-hair">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-peach text-body font-extrabold text-white">{initialsOf(persona.name)}</span>
-        <span className="flex min-w-0 flex-1 flex-col"><Text size="body" weight="bold" truncate>{persona.name}</Text><Text size="caption" tone="subtle" truncate>{persona.specialty} · {m.label.toLowerCase()} · about {minutes} min · hints on</Text></span>
-      </div>
-      <BottomBar><Button size="lg" fullWidth disabled={!callObjs.length} onClick={() => setLive(true)}><Mic className="size-4" aria-hidden="true" />Start the call</Button></BottomBar>
+        eyebrow={<span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Private roleplay</span>} />
+      <ProductPicker value={productId} mine={mine} open={picking || !product} onOpen={() => setPicking(true)} onPick={(id) => { if (id !== productId) setName(undefined); setProductId(id); setPicking(false); }} />
+      {product && !picking && (<>
+        <Group label="Who are you calling?">{ROLES.map((r) => { const I = ROLE_ICON[r.id]; return <Chip key={r.id} size="lg" selected={role === r.id} onClick={() => { setRole(r.id); setName(undefined); }} iconLeft={<I className="size-4" aria-hidden="true" />}>{r.label}</Chip>; })}</Group>
+        <div className="flex flex-col gap-2">
+          <Text size="label" weight="semibold" tone="muted">{ROLES.find((r) => r.id === role)!.which}</Text>
+          <div className="grid grid-cols-3 gap-2">
+            {people.map((x) => (
+              <button key={x.name} type="button" aria-pressed={x.name === person?.name} onClick={() => setName(x.name)}
+                className={cn("focus-ring flex min-w-0 flex-col items-center gap-1.5 rounded-panel border px-1.5 py-3 text-center transition-colors", x.name === person?.name ? "border-brand bg-tint" : "border-hair bg-card hover:bg-subtle")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoFor(x.name)} alt="" className="size-12 rounded-full bg-subtle object-cover" />
+                <span className="text-caption font-bold leading-tight text-ink">{x.name.replace(/,.*$/, "")}</span>
+                <span className="text-micro leading-tight text-ink-3">{x.specialty}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <Group label="What mood are they in?">{MOODS.map((x) => { const I = MOOD_ICON[x.id]; return <Chip key={x.id} size="lg" selected={mood === x.id} onClick={() => setMood(x.id)} iconLeft={<I className="size-4" aria-hidden="true" />}>{x.label}</Chip>; })}</Group>
+        <Group label="Call type" hint={CALL_TYPES.find((x) => x.id === type)!.hint}>{CALL_TYPES.map((x) => <Chip key={x.id} size="lg" selected={type === x.id} onClick={() => setType(x.id)}>{x.label}</Chip>)}</Group>
+        {type !== "ask" && <Group label="Call purpose" hint={PURPOSES.find((x) => x.id === purpose)!.hint}>{PURPOSES.map((x) => <Chip key={x.id} size="lg" selected={purpose === x.id} onClick={() => setPurpose(x.id)}>{x.label}</Chip>)}</Group>}
+        <Group label="Where is the call?">{PLACES.map((x) => <Chip key={x.id} size="lg" selected={place === x.id} onClick={() => setPlace(x.id)}>{x.label} · {x.minutes} min</Chip>)}</Group>
+        {type !== "ask" && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="own-situation" className="text-label font-semibold text-ink-2">Anything specific? <span className="font-normal text-ink-3">(optional)</span></label>
+            <input id="own-situation" value={situation} onChange={(e) => setSituation(e.target.value)} placeholder="e.g. happy with what she prescribes" aria-describedby="own-note"
+              className="squircle h-12 rounded-control border border-hair-2 bg-card px-3.5 text-body-lg outline-none transition-colors placeholder:text-ink-4 focus:border-brand" />
+            <Text id="own-note" size="caption" tone={own ? "brand-deep" : "subtle"} weight={own ? "semibold" : undefined}>{own ? `They'll raise this first: “${own.line}”` : "Describe the situation. Don't name real doctors or patients."}</Text>
+          </div>
+        )}
+        <BottomBar><Button size="lg" fullWidth onClick={start}><Mic className="size-4" aria-hidden="true" />{type === "ask" ? "Start the conversation" : "Start the roleplay"}</Button></BottomBar>
+      </>)}
     </div>
   );
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="flex flex-col gap-2"><Text size="label" weight="semibold" tone="muted">{label}</Text><div className="flex flex-wrap gap-2">{children}</div></div>;
+function Group({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return <div className="flex flex-col gap-2"><Text size="label" weight="semibold" tone="muted">{label}</Text><div className="flex flex-wrap gap-2" role="group" aria-label={label}>{children}</div>{hint && <Text size="caption" tone="subtle">{hint}</Text>}</div>;
 }
 
 /** A situation from one of your trainings, practised: the same person and moments, kept privately, not scored for the record. */
@@ -350,7 +315,7 @@ export function LibraryCall() {
   const retried = s.practice.find((x) => x.id === search.get("retry") && x.userId === me.id && x.setup?.scenarioId === sc.id);
   /* Otherwise, on a level each call is different: what comes up depends on how often this situation has been practised. Fixed as the call opens. */
   const [raises] = useState(() => retried?.setup?.objectionIds ?? (course && ob ? practiceQueue(sc, coverageOf(course, me.id, [sc], s.practice).round) : undefined));
-  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(back)} objectionIds={raises} assisted skipPrep={!!(course && ob)}
+  return <CallScreen scenario={sc} mode="practice" voiceAllowed={!!s.voiceConsent[me.id]} objectionIds={raises} assisted
     onComplete={(r, meta) => {
       const id = s.addPractice({ userId: me.id, at: nowIso(), kind: "roleplay", title: sc.title, setup: { specialty: sc.persona.specialty, traits: sc.persona.traits, objectionIds: raises ?? sc.objectionIds, callType: sc.context, assisted: meta.assisted, role: sc.character, persona: sc.persona.name, minutes: sc.durationMin, source: "training", courseId: course?.id ?? sc.courseId, scenarioId: sc.id }, result: { transcript: r.transcript, criteria: r.criteria, flags: r.flags, score: r.score, typed: r.typed, durationSec: r.durationSec } });
       s.touchStreak(me.id);
@@ -376,7 +341,7 @@ export function PracticeSessionView() {
   const st = x.setup;
   const who = st?.persona ?? x.title.split(" · ")[0];
   const course = st?.courseId ? s.courses.find((c) => c.id === st.courseId) : undefined;
-  const verdict = view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : (course ? "Keep practising" : "Keep rehearsing")) : course ? "Practised" : "Rehearsed";
+  const verdict = !isScored(x) ? "Not scored" : view === "band" ? BAND_LABEL[bandOf(r.score)] : view === "numeric" ? (r.score >= 75 ? "Strong call" : r.score >= 60 ? "Getting there" : (course ? "Keep practising" : "Try it again")) : course ? "Practised" : "Done";
   /* From a training's objective: where it stands now, and the next situation to practise. */
   const back = search.get("back");
   const obj = course?.objectives?.find((o) => o.id === (allScenarios().find((y) => y.id === st?.scenarioId)?.objectiveId ?? st?.scenarioId?.replace(`sc-ob-${course?.id}-`, "")));
@@ -405,8 +370,8 @@ export function PracticeSessionView() {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-caption font-semibold text-ink-3"><Lock className="size-3" aria-hidden="true" />Private · deletes in {Math.max(0, daysFromToday(x.deletesAt))} days</span>
           <Text as="h1" size="display" weight="extrabold" tracking="tight" className="leading-tight">{x.title}</Text>
-          <Text size="caption" tone="subtle">{dayLabel(x.at)}, {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · {st?.assisted ? "assisted" : "unassisted"}{course ? ` · from ${course.title}` : ""}</Text>
-          <Text size="caption" weight="bold" className={view === "coverage" || view === "hidden" ? "text-ok" : r.score >= 75 ? "text-ok" : r.score >= 60 ? "text-warn" : "text-danger"}>{verdict}</Text>
+          <Text size="caption" tone="subtle">{dayLabel(x.at)}, {new Date(x.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} · {course ? (st?.assisted ? "Assisted" : "Unassisted") : CALL_TYPES.find((y) => y.id === callTypeOf(st))!.label}{course ? ` · from ${course.title}` : ""}</Text>
+          <Text size="caption" weight="bold" className={!isScored(x) ? "text-ink-3" : view === "coverage" || view === "hidden" ? "text-ok" : r.score >= 75 ? "text-ok" : r.score >= 60 ? "text-warn" : "text-danger"}>{verdict}</Text>
         </div>
       </div>
 
@@ -441,7 +406,7 @@ export function PracticeSessionView() {
         ) : (
           <>
             <Button size="lg" fullWidth onClick={() => router.push(retry)}><RotateCcw className="size-4" aria-hidden="true" />Try again</Button>
-            {st && st.source !== "training" && <Button variant="ghost" fullWidth onClick={() => router.push(`/rep/practice/prep?from=${x.id}&harder=1`)}>Make it harder</Button>}
+            {st && st.source !== "training" && isScored(x) && moodOf(st) !== "hostile" && <Button variant="ghost" fullWidth onClick={() => router.push(`/rep/practice/prep?from=${x.id}&harder=1`)}>Make it harder</Button>}
           </>
         )}
       </BottomBar>
@@ -472,13 +437,13 @@ export function QuickQuiz() {
         <Text tone="muted" size="body-lg">Just for you. Nobody else sees this.</Text>
         <BottomBar inset={6} className="self-stretch">
           <Button size="lg" fullWidth onClick={() => { setRound(round + 1); setI(0); setPicked(null); setScore(0); setDone(false); }}>Another 5</Button>
-          <Link href="/rep/practice" className="py-2 text-center text-body-lg font-semibold text-ink-2">Back to Rehearse</Link>
+          <Link href="/rep/practice" className="py-2 text-center text-body-lg font-semibold text-ink-2">Back to Roleplay</Link>
         </BottomBar>
       </div>
     );
   return (
     <div className="flex flex-col gap-5 px-5 pb-8 pt-5">
-      <div className="flex items-center justify-between"><Link href="/rep/practice" className="text-body font-semibold text-ink-3">← Rehearse</Link><Text size="caption" tone="subtle">{i + 1} of {pool.length}</Text></div>
+      <div className="flex items-center justify-between"><Link href="/rep/practice" className="text-body font-semibold text-ink-3">← Roleplay</Link><Text size="caption" tone="subtle">{i + 1} of {pool.length}</Text></div>
       <Chip size="sm" className="self-start">{competency(q.competency)?.name}</Chip>
       <Text as="h1" size="display" weight="bold" className="leading-snug">{q.question}</Text>
       <div className="flex flex-col gap-2.5">
@@ -507,7 +472,7 @@ export function Flashcards() {
   const cards = s.courses.filter((c) => ids.includes(c.id)).flatMap((c) => c.modules.flatMap((m) => m.blocks.filter((b) => b.type === "flashcards").map((b) => ({ b, c }))));
   return (
     <div className="flex flex-col gap-5 px-4 pb-8 pt-5">
-      <Link href="/rep/practice" className="self-start text-body font-semibold text-ink-3">← Rehearse</Link>
+      <Link href="/rep/practice" className="self-start text-body font-semibold text-ink-3">← Roleplay</Link>
       <Text as="h1" size="hero" weight="extrabold" tracking="tight">Flashcards</Text>
       {cards.map(({ b, c }) => (
         <section key={b.id} className="flex flex-col gap-2"><Text size="body-lg" weight="bold">{b.title}</Text><BlockView block={b} sourceIds={c.sourceIds} interactive /></section>

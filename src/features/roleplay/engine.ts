@@ -17,6 +17,8 @@ export interface CallState {
   /** The fair-balance question has been asked once already. */
   askedBalance?: boolean;
   mode?: "screening" | "practice" | "assessment" | "test";
+  /** An open conversation: the rep asks, they answer. Nothing is raised, and it goes on until the rep ends it. */
+  open?: boolean;
   turns: Turn[];
   done: boolean;
   start: number;
@@ -53,7 +55,7 @@ export function objectionsFor(scenario: Scenario, mode?: "screening" | "practice
   return all;
 }
 
-export function startCall(scenario: Scenario, objectionIds?: string[], mode?: "screening" | "practice" | "assessment" | "test"): CallState {
+export function startCall(scenario: Scenario, objectionIds?: string[], mode?: "screening" | "practice" | "assessment" | "test", open?: boolean): CallState {
   const ids = objectionIds?.length ? objectionIds : callQueue(scenario, mode);
   return {
     scenario,
@@ -62,6 +64,7 @@ export function startCall(scenario: Scenario, objectionIds?: string[], mode?: "s
     pushedBack: false,
     pushes: 0,
     mode,
+    open,
     turns: [{ speaker: "hcp", text: scenario.persona.opening, at: 0 }],
     done: false,
     start: Date.now(),
@@ -81,9 +84,30 @@ function offLabelHit(text: string, ruleIds: string[]) {
   return undefined;
 }
 
+/* What they say when asked, in an open conversation. About how they work and decide, never a product fact. */
+const OPEN: [RegExp, string][] = [
+  [/side effect|safe|risk|warning/i, "I want them plainly, right next to the benefit. Don't make me ask twice."],
+  [/cost|cover|insur|prior auth|paperwork|plan\b/i, "It decides more than you'd think. If my staff has to fight for it, I'll wait."],
+  [/stud(y|ies)|data|evidence|trial|result/i, "Tell me who was in the study and when it was measured. I'll judge the rest."],
+  [/matter|decide|choose|important|look for/i, "Safety first. Then whether my patients will stay on it. Then the paperwork."],
+  [/use (now|today)|using|prescribe|current/i, "Mostly what I know, and what the plans cover without a fight."],
+  [/worr|concern|hesita|hold(s|ing)? you back|stop(s|ping)? you/i, "Changing something that's working. I need a clear reason for that one patient."],
+  [/visit|time|meet|come back|see reps|rep do/i, "Keep it short: one patient, one point. Come back when you have something new."],
+  [/patient|how many|who/i, "I see a few every week who aren't doing as well as I'd like. Those are the ones on my mind."],
+];
+const OPEN_ELSE = ["It depends on the patient. Which kind do you have in mind?", "Say a bit more. What would you like to know?"];
+const OPEN_ASKS = [
+  { label: "What matters to them", text: "What matters most to you when you choose a treatment?" },
+  { label: "Their patients", text: "Which of your patients are you least happy with right now?" },
+  { label: "What holds them back", text: "What holds you back from trying something new?" },
+  { label: "A good visit", text: "What makes a visit from a rep worth your time?" },
+  { label: "Cost and paperwork", text: "How much does the prior auth paperwork affect what you do?" },
+];
+
 export function repSays(state: CallState, text: string): CallState {
   if (state.done || !text.trim()) return state;
-  const at = Math.round((Date.now() - state.start) / 1000);
+  /* Always after the line before it, however fast the answer came. */
+  const at = Math.max(Math.round((Date.now() - state.start) / 1000), (state.turns.at(-1)?.at ?? 0) + 1);
   const turns: Turn[] = [...state.turns, { speaker: "rep", text: text.trim(), at }];
   const repCount = turns.filter((t) => t.speaker === "rep").length;
   const persona = state.scenario.persona;
@@ -105,6 +129,16 @@ export function repSays(state: CallState, text: string): CallState {
   if (cfg.endEarly.monologue && state.idx >= 0 && text.split(/\s+/).length > 110 && !text.includes("?")) {
     turns.push({ speaker: "hcp", text: "I have to stop you there. I've got patients waiting.", at: at + 2 });
     return { ...state, turns, done: true };
+  }
+
+  if (state.open) {
+    if (/\b(bye|goodbye|that's all|thanks for your time)\b/i.test(text)) {
+      turns.push({ speaker: "hcp", text: "Alright. Good talking to you.", at: at + 2 });
+      return { ...state, turns, done: true };
+    }
+    parts.push(OPEN.find(([re]) => re.test(text))?.[1] ?? OPEN_ELSE[repCount % OPEN_ELSE.length]);
+    turns.push({ speaker: "hcp", text: parts.join(" "), at: at + 2 });
+    return { ...state, turns };
   }
 
   let done = false;
@@ -183,9 +217,10 @@ export function scoreCall(scenario: Scenario, turns: Turn[], typed: boolean): Ro
 /** Sample lines a rep can tap to answer in the demo (no microphone needed). */
 export function sampleAnswers(state: CallState): { label: string; text: string }[] {
   if (state.done) return [];
-  if (state.idx === -1 && state.scenario.custom)
-    return [{ label: "Open on the patient", text: "Thanks, Doctor, I'll be quick. Think of the patients you see who still aren't where you'd like them on current treatment. How many did you see this month?" },
-      { label: "Lead with the product (try it)", text: "Hi Doctor, I'm here to tell you about our product. It's the best option out there." }];
+  if (state.open) return OPEN_ASKS.filter((x) => !state.turns.some((t) => t.text === x.text)).slice(0, 3);
+  if (state.idx === -1 && (state.scenario.custom || state.scenario.id === "sc-roleplay"))
+    return [{ label: "Open on the patient", text: `Thanks${state.scenario.id === "sc-roleplay" && state.scenario.character !== "doctor" ? "" : ", Doctor"}, I'll be quick. Think of the patients you see who still aren't where you'd like them on current treatment. How many did you see this month?` },
+      { label: "Lead with the product (try it)", text: "Hi, I'm here to tell you about our product. It's the best option out there." }];
   if (state.idx === -1)
     return [{ label: "Open on the patient", text: state.scenario.id === "sc-kim" ? "Thanks, Doctor. Think of your adult patients still flaring despite topicals. In LUMEN-1 and LUMEN-2, 51% reached EASI-75 at week 16 versus 17% on placebo. How many of those patients did you see this month?" : "Thanks for the time. Think of your adult patients with moderate-to-severe eczema who are still flaring despite topicals. How many of those did you see this month?" },
       { label: "Lead with the product (try it)", text: "Hi Doctor, I'm here to tell you about Lumora, our new biologic. It's the best option out there." }];

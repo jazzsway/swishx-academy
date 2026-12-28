@@ -120,7 +120,6 @@ function Session({ courseId }: { courseId: string }) {
   return (
     <CallScreen scenario={chain.sc} objectionIds={chain.objectionIds} parts={call.items.map((x) => x.sc)} mode="assessment" voiceAllowed={!!s.voiceConsent[me.id]} hints={st.finalNoHints === false}
       covers={call.items.length > 1 ? call.items.map((x) => ({ objective: x.ob?.title ?? x.sc.title, situation: x.sc.title })) : undefined}
-      onExit={() => router.push(only ? `${back}?ob=${only}` : back)}
       onComplete={(r, meta) => {
         /* Each situation on the call is scored on its own criteria, so a slip on one only fails its objective. */
         let ok = 0;

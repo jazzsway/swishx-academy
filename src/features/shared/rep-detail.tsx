@@ -69,9 +69,9 @@ export function RepDetail({ userId, viewer }: { userId: string; viewer: "trainer
   const activity = mine.flatMap((x) => events(x, users, mode).map((e) => ({ ...e, course: s.courses.find((c) => c.id === x.courseId)?.title ?? "" })))
     .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
   const practiceCard = (
-            <Card tone="subtle" padded title="Rehearsals">
+            <Card tone="subtle" padded title="Roleplays">
       <div className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden="true" />
-        <Text size="body" tone="muted">Rehearsals are private. You only see the ones {u.first} chooses to share.</Text></div>
+        <Text size="body" tone="muted">Roleplays are private. You only see the ones {u.first} chooses to share.</Text></div>
       {viewer === "manager" && shared.map((x) => (
         <Link key={x.id} href={`/manager/shared/${x.id}`} className="squircle flex items-center gap-3 rounded-panel border border-hair bg-card px-3.5 py-3 hover:bg-tint">
           <Mic className="size-4 text-brand-deep" aria-hidden="true" />

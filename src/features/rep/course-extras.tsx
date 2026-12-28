@@ -404,7 +404,7 @@ export function DirectJourney({ c, p, sheets }: { c: Course; p: Progress; /** On
         )}
 
         {plan.objectives.length > 0 && (
-          <Stage n={++n} title="Practise and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} level${plan.objectives.length === 1 ? "" : "s"} · rehearse, then the final`}
+          <Stage n={++n} title="Practise and complete" done={done} current={!callsLocked && !done} locked={callsLocked} summary={`${plan.objectives.length} level${plan.objectives.length === 1 ? "" : "s"} · practise, then the final`}
             status={callsLocked ? <Pill_ tone="muted">{optionalMaterial || !needed.length ? "After screening" : "After the materials"}</Pill_> : <Pill_ tone={done ? "ok" : "muted"}><span className="tabular-nums" aria-label={`${passedObs} of ${plan.objectives.length} levels complete`}>{passedObs}/{plan.objectives.length}</span></Pill_>}>
             {/* The rules, as chips rather than a sentence. */}
             <div className="flex flex-wrap gap-1.5">
@@ -482,7 +482,10 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
      sheets portal into the device's overlay layer, which only exists on the client. */
   useEffect(() => { if (startOpen) setOpen(true); }, [startOpen]);
   /* Past practice opens in its own drawer: the list of calls, or one call. */
-  const [hist, setHist] = useState<string | null>(null);
+  const [hist, setHistory] = useState<string | null>(null);
+  /* A citation in that call's summary: the same drawer shows the conversation at this line. */
+  const [line, setLine] = useState<number | null>(null);
+  const setHist = (x: string | null) => { setHistory(x); setLine(null); };
   const practice = useApp((x) => x.practice);
   const base = `/rep/course/${c.id}`;
   const st = c.settings;
@@ -581,8 +584,8 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
       {/* Past practice sessions: a drawer of its own, the same height for the list and for one call. */}
       <Sheet open={open && !!hist} onClose={close} className="h-[88%]" label="Past practice calls"
         title={<span className="flex flex-col gap-1">
-          <button type="button" onClick={() => setHist(hist === "list" ? null : "list")} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{hist === "list" ? `Level ${i + 1}` : "Past practice calls"}</button>
-          <span className="text-title font-extrabold leading-snug text-ink">{session ? (allScenarios().find((x) => x.id === session.setup?.scenarioId)?.title ?? session.title) : "Past practice calls"}</span>
+          <button type="button" onClick={() => { if (line !== null) setLine(null); else setHist(hist === "list" ? null : "list"); }} className="flex items-center gap-1 self-start text-caption font-bold text-ink-3 hover:text-ink"><ChevronLeft className="size-3.5" aria-hidden="true" />{line !== null ? "Back to summary" : hist === "list" ? `Level ${i + 1}` : "Past practice calls"}</button>
+          <span className="text-title font-extrabold leading-snug text-ink">{line !== null ? "Conversation" : session ? (allScenarios().find((x) => x.id === session.setup?.scenarioId)?.title ?? session.title) : "Past practice calls"}</span>
         </span>}>
         {hist === "list" && (
           <ul className="flex flex-col gap-2 pb-2">
@@ -612,8 +615,8 @@ function ObjectiveTile({ c, p, o, i, total, locked, lockNote, startOpen, ctl }: 
 
         {session?.result && (
           <div className="flex flex-col gap-3 pb-2">
-            <span className="text-caption text-ink-3">{day(session.at)} · {session.result.transcript.some((t) => t.speaker === "rep") ? `coverage ${cov.after.get(session.id) ?? 0}% after this call` : "nothing said, doesn't count"}</span>
-            <PracticeCallTabs x={session} />
+            {line === null && <span className="text-caption text-ink-3">{day(session.at)} · {session.result.transcript.some((t) => t.speaker === "rep") ? `coverage ${cov.after.get(session.id) ?? 0}% after this call` : "nothing said, doesn't count"}</span>}
+            <PracticeCallTabs x={session} host={{ line, show: setLine }} />
           </div>
         )}
       </Sheet>

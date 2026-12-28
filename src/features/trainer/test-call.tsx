@@ -163,8 +163,8 @@ function SingleTest({ embedded }: { embedded?: boolean }) {
         {top}
         <div className="grid gap-5 @[680px]:grid-cols-[minmax(0,1fr)_320px] @[900px]:grid-cols-[minmax(0,1fr)_360px]">
           <div className={cn("min-h-[520px] overflow-hidden rounded-card shadow-float", embedded ? "h-[calc(100dvh-170px)]" : "h-[calc(100dvh-210px)]")}>
-            <CallScreen key={run} scenario={sc} mode="test" voiceAllowed={useMic} skipPrep showSamples={hints}
-              onChange={onChange} onExit={() => (embedded ? router.push(back) : setStage("brief"))} onComplete={(r) => { setResult(r); setStage("result"); }} />
+            <CallScreen key={run} scenario={sc} mode="test" voiceAllowed={useMic} showSamples={hints}
+              onChange={onChange} onComplete={(r) => { setResult(r); setStage("result"); }} />
           </div>
           <LivePanel live={live} sc={sc} />
         </div>

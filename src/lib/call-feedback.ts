@@ -2,14 +2,13 @@ import type { RoleplayResult, Scenario } from "@/data/types";
 import { competency } from "@/data/org";
 
 /*
- * The feedback on a finished call: a summary, what to improve, what went well, then one scorecard per
- * criterion (what it's worth, the points it earned, what went well and what didn't). Shaped like the
- * real scorer's output. The words are written here from what was said on the call, so the prototype
- * reads true; `[n]` points at line n of the transcript. No text mentions a score: the screen decides
- * whether numbers show.
+ * The feedback on a finished call: a summary, then one scorecard per criterion (what it's worth, the
+ * points it earned, what went well and what didn't). Shaped like the real scorer's output. The words are
+ * written here from what was said on the call, so the prototype reads true. `[n]` is a citation: it sits
+ * inside the sentence, right after the words it backs up, and points at line n of the transcript. A point
+ * with no matching line has none. No text mentions a score: the screen decides whether numbers show.
  */
 
-export interface FeedbackLine { title: string; text: string }
 export interface Area {
   id: string; name: string;
   /** What good looks like on this criterion. */
@@ -18,7 +17,7 @@ export interface Area {
   worth: number; points: number; pct: number; met: boolean;
   well: string; gap: string;
 }
-export interface CallFeedback { summary: string; improve: FeedbackLine[]; well: FeedbackLine[]; areas: Area[]; overall: number }
+export interface CallFeedback { summary: string; areas: Area[]; overall: number }
 
 const COPY: Record<string, { about: string; good: string; more: string; miss: string; say: string }> = {
   "c-opening": {
@@ -84,6 +83,18 @@ const COPY: Record<string, { about: string; good: string; more: string; miss: st
 };
 const FALLBACK = COPY["c-objections"];
 
+/** What the other person says when a criterion comes up: the line a missed one points to. */
+const RAISED: Record<string, RegExp> = {
+  "c-objections": /but |cost|expensive|happy with|why change|not sure|think about/i,
+  "c-safety": /safe|side effect|risk|infection|worr/i,
+  "c-access": /cost|prior auth|paperwork|coverage|insur|afford|plans?\b/i,
+  "c-compliance": /side effect|reaction|off-label|rash|happened to/i,
+  "c-efficacy": /data|results?\b|study|studies|how well|does it work|evidence|which patients/i,
+  "c-dosing": /dos(e|ing)|how often|inject|schedule|store/i,
+  "c-moa": /how does it work|mechanism/i,
+  "c-competitive": /happy with|already (use|prescribe)|what i prescribe|why change|different from/i,
+};
+
 /** For older calls whose criteria were written by hand: the criterion each line belongs to. */
 function guess(label: string) {
   const l = label.toLowerCase();
@@ -96,7 +107,8 @@ function guess(label: string) {
   return "c-opening";
 }
 
-const clip = (t: string, n = 130) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t);
+const clip = (t: string, n = 130) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t.replace(/\.$/, ""));
+const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -125,6 +137,11 @@ export function callFeedback({ result, scenarios, scores, overall, who, minutes 
   const said = turns.filter((t) => t.speaker === "rep").length;
   const crit = result?.criteria ?? [];
   const name = who.replace(/,.*$/, "");
+  const first = turns.findIndex((t) => t.speaker === "rep");
+  /* A citation to a line, or nothing when there's no line to show. */
+  const cite = (i: number) => (i >= 0 ? ` [${i + 1}]` : "");
+  /* The line each criterion rests on, for the summary. */
+  const lineOf = new Map<string, number>();
 
   /* What each criterion is worth and earned, from the trainer's weights. */
   const by = new Map<string, { worth: number; got: number; ids: string[] }>();
@@ -157,11 +174,18 @@ export function callFeedback({ result, scenarios, scores, overall, who, minutes 
     const at = hit ? turns.findIndex((t) => t.speaker === "rep" && t.text.includes(hit.quote!)) : -1;
     const met = scores?.[id] !== undefined && !mine.length ? scores[id] >= 70 : mine.some((c) => c.met);
     const flag = id === "c-compliance" ? result?.flags.find((f) => f.critical) ?? result?.flags[0] : undefined;
+    const flagAt = flag ? turns.findIndex((t) => t.speaker === "rep" && t.text.includes(flag.quote)) : -1;
+    const raised = RAISED[id] ? turns.findIndex((t) => t.speaker !== "rep" && RAISED[id].test(t.text)) : -1;
+    lineOf.set(id, met ? at : flagAt >= 0 ? flagAt : id === "c-opening" ? first : raised);
     const well = met
-      ? hit ? `“${clip(hit.quote!)}”${at >= 0 ? ` [${at + 1}]` : ""} ${copy.good}` : copy.good
+      ? hit ? `When you said “${clip(hit.quote!)}”${cite(at)}, ${lower(copy.good)}` : copy.good
       : !said && turns.length ? "Nothing was said on this call, so there's nothing to credit yet."
       : "Nothing to credit here yet: it didn't come through in what you said.";
-    const gap = flag ? `${flag.quote === "(no answer)" ? "It came up and went unanswered." : `“${clip(flag.quote)}”`} ${flag.explanation}` : met ? copy.more : `${said ? `${copy.miss} ` : ""}Try: “${copy.say}”`;
+    const missed = id === "c-opening" && first >= 0 ? `You opened with “${clip(turns[first].text, 90)}”${cite(first)}, but ${lower(copy.miss)}`
+      : raised >= 0 ? `After “${clip(turns[raised].text, 90)}”${cite(raised)}, ${lower(copy.miss)}` : copy.miss;
+    const gap = flag ? `${flag.quote === "(no answer)" ? `It came up${cite(raised)} and went unanswered.` : `You said “${clip(flag.quote)}”${cite(flagAt)}, and that needs fixing.`} ${flag.explanation}`
+      : met ? (at >= 0 ? `Take that answer${cite(at)} one step further and ${lower(copy.more)}` : copy.more)
+      : `${said ? `${missed.replace("the call ended", `the call ended${cite(turns.length - 1)}`)} ` : ""}Try: “${copy.say}”`;
     return { id, name: competency(id)?.name ?? id, about: copy.about, worth: worths[i], points: points[i], pct: worths[i] ? Math.round((points[i] / worths[i]) * 100) : 0, met, well, gap };
   });
 
@@ -169,25 +193,17 @@ export function callFeedback({ result, scenarios, scores, overall, who, minutes 
   /* A critical flag comes first, whatever its weight: it fails a final on its own. */
   const urgent = (a: Area) => a.id === "c-compliance" && !!result?.flags.some((f) => f.critical);
   const weak = areas.filter((a) => !a.met).sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || b.worth - a.worth);
-  const low = (a: Area) => a.name.toLowerCase();
-  const first = turns.findIndex((t) => t.speaker === "rep");
+  /* Named in the summary with its citation, so it sits in the middle of the sentence. */
+  const low = (a: Area) => `${a.name.toLowerCase()}${cite(lineOf.get(a.id) ?? -1)}`;
   const left = minutes && result ? minutes * 60 - result.durationSec : 0;
   const summary = result && !said ? "You didn't say anything on this call, so there's no feedback yet. Start it again and answer in your own words: even a short try gives you something to work with."
     : [
-      result ? `A ${said < 3 ? "short" : "steady"} call with ${name}: ${said} answer${said === 1 ? "" : "s"} in ${mmss(result.durationSec)}${good.some((a) => a.id === "c-opening") ? `, with an opening that started from the patient [${first + 1}]` : ""}.` : "From the questions you answered.",
+      result ? `A ${said < 3 ? "short" : "steady"} call with ${name}: ${said} answer${said === 1 ? "" : "s"} in ${mmss(result.durationSec)}.` : "From the questions you answered.",
       good.length ? `You were strongest on ${list(good.slice(0, 2).map(low))}.` : "None of the criteria came through clearly yet.",
-      weak.length ? `The call fell down on ${list(weak.slice(0, 3).map(low))}: ${(COPY[weak[0].id] ?? FALLBACK).miss.charAt(0).toLowerCase()}${(COPY[weak[0].id] ?? FALLBACK).miss.slice(1)}` : "Everything it's scored on came up, so what's left is polish.",
+      weak.length ? `The call fell down on ${list(weak.slice(0, 3).map(low))}: ${lower((COPY[weak[0].id] ?? FALLBACK).miss)}` : "Everything it's scored on came up, so what's left is polish.",
       result?.flags.some((f) => f.critical) ? "A compliance point came up too. Look at that first." : "",
       weak.length && left > 60 ? `You ended with ${mmss(left)} left on the clock, so there was time to fit it in.` : "",
     ].filter(Boolean).join(" ");
 
-  const improve: FeedbackLine[] = (weak.length ? weak : areas).slice(0, 3).map((a) => ({ title: a.name, text: a.gap }));
-  if (said && weak.length) improve.push({ title: "Next time", text: `Go in with one aim: ${low(weak[0])}. Say it early, check it landed, and finish by asking for a next step.` });
-  const quote = turns.filter((t) => t.speaker === "rep" && crit.some((c) => c.met && c.quote && t.text.includes(c.quote))).sort((a, b) => b.text.length - a.text.length)[0];
-  const well: FeedbackLine[] = [
-    ...(quote ? [{ title: "Strong moment", text: `“${clip(quote.text, 190)}” [${turns.indexOf(quote) + 1}]` }] : []),
-    /* The strong moment already has the quote, so its criterion says only why it worked. */
-    ...good.map((a) => ({ title: a.name, text: quote && a.well.includes(clip(quote.text)) ? (COPY[a.id] ?? FALLBACK).good : a.well })),
-  ];
-  return { summary, improve, well, areas, overall: Math.round(overall) };
+  return { summary, areas, overall: Math.round(overall) };
 }

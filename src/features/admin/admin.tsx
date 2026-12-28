@@ -369,7 +369,7 @@ function ScoringModeCard() {
   const pick = (m: ScoringMode) => { s.updateOrgSettings({ scoringMode: m }); showToast(`Scoring mode: ${modeLabel(m)}. Every practice uses it now.`); };
   return (
     <Card title="Scoring mode" eyebrow="For every practice">
-      <Text size="body" tone="subtle" className="max-w-[70ch]">Reps rehearse more when they don&apos;t feel watched. Pick how much they see. Scores are still worked out underneath for pass marks, and gates fail a call in every mode. Change it any time.</Text>
+      <Text size="body" tone="subtle" className="max-w-[70ch]">Reps do more roleplays when they don&apos;t feel watched. Pick how much they see. Scores are still worked out underneath for pass marks, and gates fail a call in every mode. Change it any time.</Text>
       <div role="radiogroup" aria-label="Scoring mode" className="grid gap-3 sm:grid-cols-3">
         {SCORING_MODES.map((m) => {
           const on = m.id === mode;
@@ -442,7 +442,7 @@ export function AdminSettings() {
     <div className="flex max-w-[960px] flex-col gap-6">
       <Intro description="What happens to recordings, and what reps agree to before their first voice session." />
       <Card title="Privacy & retention">
-        <SettingRow label="Rehearsal recordings delete after" hint="Rehearsals are visible only to the rep."><Num v={st.practiceRetentionDays} on={(n) => set({ practiceRetentionDays: n })} suffix="days" /></SettingRow>
+        <SettingRow label="Roleplay recordings delete after" hint="Roleplays are visible only to the rep."><Num v={st.practiceRetentionDays} on={(n) => set({ practiceRetentionDays: n })} suffix="days" /></SettingRow>
         <SettingRow label="Assessment recordings kept"><select aria-label="Recording retention" value={st.recordingRetention} onChange={(e) => set({ recordingRetention: e.target.value })} className="h-10 rounded-control border border-hair-2 bg-card px-3 text-body-lg"><option>Check-in validity + 1 year</option><option>Check-in validity</option><option>3 years</option></select></SettingRow>
         <Field label="Voice consent notice (shown before the first voice session)" multiline rows={4} value={st.consentText} onChange={(e) => set({ consentText: (e.target as unknown as HTMLTextAreaElement).value })} />
       </Card>

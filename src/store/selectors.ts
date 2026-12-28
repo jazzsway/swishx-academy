@@ -139,7 +139,7 @@ export function badgesFor(s: AppState, userId: string): Badge[] {
     { id: "first-cert", name: "First check-in", description: "Checked in on any practice.", earned: certs.length > 0 },
     { id: "launch-ready", name: "Launch ready", description: "Checked in on Lumora before the campaign due date.", earned: lum?.state === "certified" },
     { id: "first-try", name: "First-try pass", description: "Passed an assessment on the first attempt.", earned: mine.some((p) => p.attempts[0]?.passed) },
-    { id: "objections", name: "Objection handler", description: "10 rehearsal calls.", earned: roleplays >= 10, progress: `${Math.min(roleplays, 10)}/10` },
+    { id: "objections", name: "Objection handler", description: "10 roleplays.", earned: roleplays >= 10, progress: `${Math.min(roleplays, 10)}/10` },
     { id: "streak7", name: "7-day streak", description: "Learned 7 days in a row.", earned: streak >= 7, progress: `${Math.min(streak, 7)}/7` },
     { id: "streak30", name: "30-day streak", description: "Learned 30 days in a row.", earned: streak >= 30, progress: `${Math.min(streak, 30)}/30` },
     { id: "comeback", name: "Comeback", description: "Passed after a remediation path.", earned: mine.some((p) => p.attempts.some((a) => !a.passed) && p.attempts.some((a) => a.passed)) },

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, ShieldAlert, Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { PracticeSession, RoleplayResult } from "@/data/types";
 import { photoFor } from "./hero-visuals";
 import { scrollNear } from "@/lib/scroll";
 import { useApp } from "@/store/app-store";
-import { allScenarios, objection } from "@/data/scenarios";
+import { allScenarios } from "@/data/scenarios";
+import { CALL_TYPES, PLACES, callTypeOf, isScored, pushbackLabel } from "@/lib/roleplay-setup";
 import { callFeedback } from "@/lib/call-feedback";
 import { product, PRODUCTS } from "@/data/org";
-import { CallReview } from "./call-review";
+import { CallReview, type CiteHost } from "./call-review";
 
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 
@@ -20,8 +21,10 @@ const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).
  * Tap a line to jump to it.
  */
 export function SessionReplay({ r, who, line: jump }: { r: RoleplayResult; who: string; /** Open at this line (1 is the first). */ line?: number }) {
-  const dur = Math.max(1, r.durationSec);
-  const [t, setT] = useState(() => (jump ? r.transcript[jump - 1]?.at ?? 0 : 0));
+  /* When each line starts. Calls saved earlier can have times that clash or run backwards; each one here comes after the last. */
+  const times = useMemo(() => r.transcript.reduce<number[]>((a, x, i) => [...a, i ? Math.max(x.at, a[i - 1] + 1) : x.at], []), [r]);
+  const dur = Math.max(1, r.durationSec, times.at(-1) ?? 0);
+  const [t, setT] = useState(() => (jump ? times[jump - 1] ?? 0 : 0));
   const [playing, setPlaying] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -30,7 +33,7 @@ export function SessionReplay({ r, who, line: jump }: { r: RoleplayResult; who: 
     return () => window.clearInterval(id);
   }, [playing, dur]);
   useEffect(() => { if (jump) scrollNear(list.current?.children[jump - 1], 220, "auto"); }, [jump]);
-  const cur = r.transcript.reduce((k, line, i) => (line.at <= t ? i : k), -1);
+  const cur = times.reduce((k, at, i) => (at <= t ? i : k), -1);
   useEffect(() => { if (playing && cur >= 0) list.current?.children[cur]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [cur, playing]);
   const seek = (sec: number) => { setT(Math.max(0, Math.min(dur, sec))); };
 
@@ -59,7 +62,7 @@ export function SessionReplay({ r, who, line: jump }: { r: RoleplayResult; who: 
           const hit = rep ? r.criteria.filter((c) => c.met && c.quote && line.text.includes(c.quote)) : [];
           return (
             <li key={i} className={cn("flex flex-col gap-1", rep ? "items-end" : "items-start")}>
-              <button type="button" onClick={() => seek(line.at)} className="px-1 text-[11px] font-bold text-ink-4 hover:text-ink-2">{rep ? "You" : who} · {mmss(line.at)}</button>
+              <button type="button" onClick={() => seek(times[i])} className="px-1 text-[11px] font-bold text-ink-4 hover:text-ink-2">{rep ? "You" : who} · {mmss(times[i])}</button>
               <span className={cn("max-w-[88%] rounded-[18px] px-3 py-2 text-body leading-relaxed transition-colors",
                 rep ? "rounded-br-[6px]" : "rounded-bl-[6px]",
                 i === cur ? (rep ? "bg-cta text-white ring-2 ring-brand/50" : "bg-tint text-ink ring-2 ring-brand/40") : rep ? "bg-ink/85 text-white" : "bg-subtle text-ink",
@@ -78,24 +81,26 @@ export function SessionReplay({ r, who, line: jump }: { r: RoleplayResult; who: 
  * One past practice call, the same wherever it opens (the Practice tab's call page, a level's past calls).
  * A level's call has no Setup: its sheet showed who it was with before the call.
  */
-export function PracticeCallTabs({ x }: { x: PracticeSession }) {
+export function PracticeCallTabs({ x, host }: { x: PracticeSession; host?: CiteHost }) {
   const courses = useApp((s) => s.courses);
   const r = x.result!;
   const st = x.setup;
   const who = (st?.persona ?? x.title.split(" · ")[0]).replace(/,.*$/, "");
   const course = st?.courseId ? courses.find((c) => c.id === st.courseId) : undefined;
-  /* Rehearsals run on the base doctor's criteria. */
+  /* Roleplays run on the base doctor's criteria. */
   const sc = allScenarios().find((y) => y.id === (st?.scenarioId ?? "sc-kim"));
-  const feedback = callFeedback({ result: r, scenarios: sc ? [sc] : [], overall: r.score, who, minutes: st?.minutes });
+  const type = CALL_TYPES.find((y) => y.id === callTypeOf(st))!;
+  const feedback = !isScored(x) ? undefined : callFeedback({ result: r, scenarios: sc ? [sc] : [], overall: r.score, who, minutes: st?.minutes });
   return (
-    <CallReview result={r} feedback={feedback} who={who} setup={st?.source === "training" ? undefined : <SetupCard who={who} role={st?.specialty} rows={[
+    <CallReview host={host} result={r} feedback={feedback} who={who} setup={st?.source === "training" ? undefined : <SetupCard who={who} role={st?.specialty} rows={[
       ["Product", PRODUCTS.find((p) => p.id === st?.productId)?.brand ?? (course ? product(course.productId)?.brand ?? "—" : "—")],
-      ["Call", st?.callType ?? "—"],
+      ["Call purpose", st?.callType ?? "—"],
+      ["Call type", type.label],
+      ...(st?.place ? [["Where", PLACES.find((y) => y.id === st.place)!.label] as [string, string]] : []),
       ["Their mood", st?.traits.join(", ") || "—"],
-      ["Pushed back on", (st?.objectionIds ?? []).map((o) => objection(o)?.label).filter(Boolean).join(", ") || "—"],
+      ...(type.id === "ask" ? [] : [["Pushed back on", (st?.objectionIds ?? []).map(pushbackLabel).filter(Boolean).join(", ") || "—"] as [string, string]]),
       ...(st?.situation ? [["Your situation", st.situation] as [string, string]] : []),
       ["Length", st?.minutes ? `${st.minutes} min set · ${mmss(r.durationSec)} taken` : mmss(r.durationSec)],
-      ["Help", st?.assisted ? "Assisted: prompts while talking" : "Unassisted"],
     ]} />} />
   );
 }

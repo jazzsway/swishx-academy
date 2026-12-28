@@ -132,7 +132,7 @@ export function DesignSystem() {
           </div>
         </Section>
 
-        <Section n="08" title="Roleplay scorecard" note="One scorecard for rehearsals (coaching), assessment (pass/fail) and manager verification.">
+        <Section n="08" title="Roleplay scorecard" note="One scorecard for roleplays (coaching), assessment (pass/fail) and manager verification.">
           <Card><Scorecard result={call} mode="practice" /></Card>
         </Section>
 
@@ -141,7 +141,7 @@ export function DesignSystem() {
             <li>· One screen, one decision, one primary action (orange). Everything else is secondary or ghost.</li>
             <li>· Trainer opens on analytics. Reps open on one mission. Managers open on their queue.</li>
             <li>· Every number clicks through to the people or items behind it.</li>
-            <li>· Rehearsals are never shown per rep outside the rep's own screens. Aggregates need 5+ people.</li>
+            <li>· Roleplays are never shown per rep outside the rep's own screens. Aggregates need 5+ people.</li>
             <li>· No XP, confetti or badges on attestation, safety or compliance screens.</li>
             <li>· Every rep-facing record shows the version and document number.</li>
             <li>· Phone-first for reps (44px targets, thumb-reach primary button); desktop-first for trainers and managers.</li>

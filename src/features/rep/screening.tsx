@@ -107,7 +107,7 @@ export function Screening() {
   if (phase === "call" && running?.length) {
     const chain = chainedScenario(running.map((sc) => ({ sc })));
     const one: Scenario = { ...chain.sc, title: "Screening call", durationMin: screeningMinutes(running.length) };
-    return <CallScreen scenario={one} objectionIds={chain.objectionIds} parts={running} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)}
+    return <CallScreen scenario={one} objectionIds={chain.objectionIds} parts={running} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]}
       onComplete={(r) => {
         const each = running.map((x) => { const o = scoreCall(x, r.transcript, r.typed); s.saveScreeningPart(p.id, x.id, o); return o; });
         finish(answers, combineOutcomes([...part.map((d) => d.result), ...each]));
@@ -115,7 +115,7 @@ export function Screening() {
   }
 
   if (phase === "call" && sc)
-    return <CallScreen scenario={sc} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onExit={() => router.push(`/rep/course/${c.id}`)} onComplete={(r) => finish(answers, r)} />;
+    return <CallScreen scenario={sc} mode="screening" voiceAllowed={!!s.voiceConsent[me.id]} onComplete={(r) => finish(answers, r)} />;
 
   /* The start screen: what the call is, why, and what it covers. */
   const people = screenRun.length ? screenRun : sc ? [sc] : [];

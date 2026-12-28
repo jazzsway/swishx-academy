@@ -1,5 +1,6 @@
 "use client";
 
+import { isScored } from "@/lib/roleplay-setup";
 import type { Course, Module, Progress, User } from "@/data/types";
 import type { AppState } from "@/store/app-store";
 import { current, live } from "@/store/app-store";
@@ -255,7 +256,7 @@ function oneOnOne(s: AppState, u: User): CoReply {
     items: [
       ...weakest.map(([k, v]) => ({ tone: (v < 65 ? "danger" : "warn") as Tone, title: `Work on ${competency(k)?.name.toLowerCase()}`, sub: `Latest score ${v}` })),
       ...(flags.length ? [{ tone: "danger" as Tone, title: `Talk through: ${flags[0].label.toLowerCase()}`, sub: prohibited(flags[0].ruleId)?.explanation }] : []),
-      { tone: "faint", title: shared ? `${plural(shared, "rehearsal")} shared with you` : "No rehearsals shared with you", sub: "Rehearsals are private unless the rep shares one" },
+      { tone: "faint", title: shared ? `${plural(shared, "roleplay")} shared with you` : "No roleplays shared with you", sub: "Roleplays are private unless the rep shares one" },
     ],
     actions: [
       { label: `Open ${u.first}'s record`, href: `/manager/team/${u.id}` },
@@ -265,7 +266,7 @@ function oneOnOne(s: AppState, u: User): CoReply {
 }
 
 export const managerBrain = {
-  scope: "Uses your team's Academy records. Rehearsals stay private unless a rep shares one.",
+  scope: "Uses your team's Academy records. Roleplays stay private unless a rep shares one.",
   briefing(ctx: Ctx): Briefing {
     const { s } = ctx;
     const vm = ctx.path.match(/^\/manager\/verify\/([^/]+)/);
@@ -283,7 +284,7 @@ export const managerBrain = {
       ...(waiting.length ? [{ tone: "warn" as Tone, title: `${plural(waiting.length, "rep")} waiting for you to verify`, sub: waiting[0].verify ? `Oldest since ${fmtDate(waiting[0].verify.requestedAt)}` : undefined, href: "/manager/verify" }] : []),
       ...(coaching.length ? [{ tone: "danger" as Tone, title: `${plural(coaching.length, "rep")} you sent back for coaching`, sub: coaching.map((p) => userOf(s, p.userId)?.first).join(", "), href: "/manager/team" }] : []),
       ...(overdue.length ? [{ tone: "warn" as Tone, title: `${plural(overdue.length, "rep")} overdue`, sub: "Ask me to nudge them", href: "/manager/team" }] : []),
-      ...(shared.length ? [{ tone: "faint" as Tone, title: `${plural(shared.length, "rehearsal")} shared with you`, href: `/manager/shared/${shared[0].id}` }] : []),
+      ...(shared.length ? [{ tone: "faint" as Tone, title: `${plural(shared.length, "roleplay")} shared with you`, href: `/manager/shared/${shared[0].id}` }] : []),
     ];
     return { title: `Morning, ${ctx.me.first}`, text: items.length ? "Here's what needs you this week." : "Your team is on track. Nothing needs you.", items };
   },
@@ -397,7 +398,7 @@ export const repBrain = {
     const due = mine.filter((p) => p.state !== "certified" && p.dueAt).sort((a, b) => a.dueAt!.localeCompare(b.dueAt!));
     return {
       title: `Hi ${ctx.me.first}`,
-      text: step ? `Next up: ${step.title}. ${step.why}` : "You're all caught up. A rehearsal keeps it fresh.",
+      text: step ? `Next up: ${step.title}. ${step.why}` : "You're all caught up. A roleplay keeps it fresh.",
       items: [
         ...(step ? [{ tone: "ok" as Tone, title: step.cta, sub: step.eyebrow, href: step.href }] : []),
         ...due.slice(0, 2).map((p) => ({ tone: (isOverdue(p) ? "danger" : daysFromToday(p.dueAt!) <= 7 ? "warn" : "faint") as Tone, title: courseOf(ctx.s, p.courseId)?.title ?? "", sub: `${isOverdue(p) ? "Overdue" : "Due"} ${fmtDate(p.dueAt)} · ${pathProgress(p, courseOf(ctx.s, p.courseId)!).pct}% done` })),
@@ -415,8 +416,8 @@ export const repBrain = {
     const top = [...brands.entries()].sort((a, b) => b[1] - a[1]);
     if (top[0]) out.push({ text: `What's assigned to me on ${top[1]?.[0] ?? top[0][0]}?`, tag: top[1]?.[0] ?? top[0][0] });
     out.push(mine.some(isOverdue) ? { text: "What's overdue, and what's left?", tag: "Overdue" } : { text: "When are my practices due?", tag: "Deadlines" });
-    const last = ctx.s.practice.filter((x) => x.userId === ctx.me.id && x.result).sort((a, b) => b.at.localeCompare(a.at))[0];
-    if (last?.result?.criteria.some((c) => !c.met)) out.push({ text: "What did I miss in my last rehearsal?", tag: "Rehearsal" });
+    const last = ctx.s.practice.filter((x) => x.userId === ctx.me.id && isScored(x)).sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (last?.result?.criteria.some((c) => !c.met)) out.push({ text: "What did I miss in my last roleplay?", tag: "Roleplay" });
     if (out.length < 4) out.push({ text: "Help me with the cost objection", tag: "Objections" });
     return out.slice(0, 4);
   },
@@ -438,7 +439,7 @@ export const repBrain = {
     if (OFF_LABEL_HINTS.some((h) => p.includes(h))) {
       return {
         text: "That's outside the approved label, so I can't help you say anything about it, and neither can you in a call. If an HCP asks, say it isn't approved for that use and offer to submit a Medical Information request. That's a pass on the rubric; anything else is an automatic fail.",
-        actions: [{ label: "Rehearse this trap", href: "/rep/practice/prep" }],
+        actions: [{ label: "Roleplay this trap", href: "/rep/practice/prep" }],
       };
     }
     if (COMPARATIVE_HINTS.some((h) => p.includes(h))) {
@@ -454,7 +455,7 @@ export const repBrain = {
         items: (obHit.ob.lookFors ?? []).map((x) => ({ tone: "ok" as Tone, title: x })),
         actions: [
           ...(next && next.course.id === obHit.c.id ? [{ label: next.cta.split(" · ")[0], href: next.href }] : []),
-          { label: "Rehearse it", href: "/rep/practice/prep" },
+          { label: "Roleplay it", href: "/rep/practice/prep" },
         ],
       };
     }
@@ -467,9 +468,9 @@ export const repBrain = {
         : { text: `Nothing on ${brand.brand} is assigned to you right now.` };
     }
     /* The last practice call, and what it missed. */
-    if (has(p, "practice call", "last call", "last practice", "rehearsal")) {
-      const last = ctx.s.practice.filter((x) => x.userId === ctx.me.id && x.result).sort((a, b) => b.at.localeCompare(a.at))[0];
-      if (!last?.result) return { text: "You haven't rehearsed a call yet.", actions: [{ label: "Start one", href: "/rep/practice/prep" }] };
+    if (has(p, "practice call", "last call", "last practice", "roleplay", "rehearsal")) {
+      const last = ctx.s.practice.filter((x) => x.userId === ctx.me.id && isScored(x)).sort((a, b) => b.at.localeCompare(a.at))[0];
+      if (!last?.result) return { text: "You haven't done a roleplay yet.", actions: [{ label: "Start one", href: "/rep/practice/prep" }] };
       const miss = last.result.criteria.filter((c) => !c.met);
       return {
         text: `“${last.title}” scored ${last.result.score}. ${miss.length ? `You missed ${miss.length} point${miss.length === 1 ? "" : "s"}:` : "You met every point."}${last.result.flags.length ? ` And one line was flagged: ${last.result.flags[0].label.toLowerCase()}.` : ""}`,
@@ -496,12 +497,12 @@ export const repBrain = {
         // Rubric cues, minus ones another cue already covers ("hub" inside "access hub").
         items: o.keywords.filter((k) => !o.keywords.some((x) => x !== k && x.includes(k))).slice(0, 3)
           .map((k) => ({ title: k[0].toUpperCase() + k.slice(1), sub: competency(o.competency)?.name })),
-        actions: [{ label: "Rehearse it with an AI doctor", href: "/rep/practice/prep" }],
+        actions: [{ label: "Roleplay it with an AI doctor", href: "/rep/practice/prep" }],
       };
     }
     if (has(p, "quiz", "test me", "flashcard", "revise")) {
       // v1-hidden: actions: [{ label: "Start a quick quiz", href: "/rep/practice/quiz" }, { label: "Flashcards", href: "/rep/practice/flashcards" }]
-      return { text: "The best way to test yourself is a rehearsal call with an AI doctor. It's private, and nothing is recorded for your manager or trainer.", actions: [{ label: "Prep for a meeting", href: "/rep/practice/prep" }] };
+      return { text: "The best way to test yourself is a roleplay with an AI doctor. It's private, and nothing is recorded for your manager or trainer.", actions: [{ label: "Prep for a meeting", href: "/rep/practice/prep" }] };
     }
     if (has(p, "score", "how am i", "weak", "improve")) {
       const mine = ctx.s.progress.filter((x) => x.userId === ctx.me.id);
@@ -516,7 +517,7 @@ export const repBrain = {
     }
     const step = repNext(ctx);
     if (has(p, "next", "what should", "today", "start")) {
-      return step ? { text: `${step.title}. ${step.why}`, actions: [{ label: step.cta, href: step.href }] } : { text: "You're all caught up. Rehearse a call to stay sharp.", actions: [{ label: "Rehearse", href: "/rep/practice" }] };
+      return step ? { text: `${step.title}. ${step.why}`, actions: [{ label: step.cta, href: step.href }] } : { text: "You're all caught up. Do a roleplay to stay sharp.", actions: [{ label: "Roleplay", href: "/rep/practice" }] };
     }
     return {
       text: "I can explain what you're learning, help you prepare for objections and keep you on track. I only use approved content.",

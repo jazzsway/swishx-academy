@@ -303,10 +303,10 @@ export function TrainerAnalytics() {
             <ChevronRight className="mt-1 size-4 text-ink-4 group-hover:text-ink" aria-hidden="true" />
           </Link>
         </Card>
-        <Card title="Rehearsals" eyebrow="Private calls, as a group">
-          <div className="flex flex-wrap gap-6"><Stat label="Rehearsals this week" value={PRACTICE_AGGREGATE.sessionsThisWeek} /><Stat label="Reps rehearsing" value={PRACTICE_AGGREGATE.practisingReps} /><Stat label="Assisted" value={`${PRACTICE_AGGREGATE.assistedShare}%`} sub="of calls used prompts" /></div>
+        <Card title="Roleplays" eyebrow="Private calls, as a group">
+          <div className="flex flex-wrap gap-6"><Stat label="Roleplays this week" value={PRACTICE_AGGREGATE.sessionsThisWeek} /><Stat label="Reps doing roleplays" value={PRACTICE_AGGREGATE.practisingReps} /><Stat label="Assisted" value={`${PRACTICE_AGGREGATE.assistedShare}%`} sub="of calls used prompts" /></div>
           <div className="flex flex-col gap-2.5">
-            <Text size="caption" weight="semibold" tone="subtle">Most missed on rehearsal calls</Text>
+            <Text size="caption" weight="semibold" tone="subtle">Most missed on roleplays</Text>
             {PRACTICE_AGGREGATE.missed.slice(0, 3).map((m) => (
               <div key={m.criterion} className="flex flex-col gap-1">
                 <div className="flex justify-between gap-3 text-body"><span className="truncate">{m.criterion}</span><strong className="tabular-nums">{m.hit}%</strong></div>

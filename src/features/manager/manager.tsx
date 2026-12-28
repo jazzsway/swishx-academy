@@ -118,10 +118,10 @@ export function ManagerHome() {
               );
             })}
           </Card>
-          <Card title="Team rehearsal pulse" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Anonymous</span>}>
+          <Card title="Team roleplay pulse" actions={<span className="flex items-center gap-1 text-caption text-ink-2"><Lock className="size-3.5" aria-hidden="true" />Anonymous</span>}>
             {team.length >= 5 ? (
               <>
-                <Text size="body-lg"><strong>31</strong> rehearsal calls this week across the team, up from 19.</Text>
+                <Text size="body-lg"><strong>31</strong> roleplays this week across the team, up from 19.</Text>
                 <Text size="body" tone="muted">Most missed: <strong className="text-ink">handling the cost &amp; access objection</strong> (hit in 44% of calls). A good topic for Monday&apos;s huddle.</Text>
               </>
             ) : <Text tone="subtle">Not enough people to keep this anonymous.</Text>}
@@ -145,7 +145,7 @@ export function ManagerTeam() {
   const behind = rows.filter((r) => r.urgent.state !== "certified").length;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a practice still open` : "everyone checked in"}. Open someone to see each practice step by step. Rehearsals are private and never shown here.`} />
+      <PageHeading title="Team" description={`${rows.length} people · ${behind ? `${behind} with a practice still open` : "everyone checked in"}. Open someone to see each practice step by step. Roleplays are private and never shown here.`} />
       <PeopleTable s={s} rows={rows} onOpen={(r) => router.push(`/manager/team/${r.u.id}`)} sub={(u) => u.territory ?? ""} />
     </div>
   );
@@ -191,7 +191,7 @@ export function SharedPractice() {
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5">
       <Link href={`/manager/team/${u.id}`} className="self-start text-body font-semibold text-ink-3">← {u.name}</Link>
-      <PageHeading eyebrow={`Shared by ${u.first} for coaching`} title={x.title} description={`Rehearsal · ${fmtDate(x.at)}. Only this rehearsal was shared; everything else stays private.`} />
+      <PageHeading eyebrow={`Shared by ${u.first} for coaching`} title={x.title} description={`Roleplay · ${fmtDate(x.at)}. Only this roleplay was shared; everything else stays private.`} />
       <Card><Scorecard result={x.result} mode="practice" /></Card>
     </div>
   );

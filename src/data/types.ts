@@ -208,7 +208,7 @@ export interface Objection {
   keywords: string[];
   /** What a good answer sounds like: tap-to-answer lines and assisted practice use it. */
   answer?: string;
-  /** Held back for the final call, so reps can't rehearse it in screening or practice. */
+  /** Held back for the final call, so reps can't meet it in screening or practice. */
   finalOnly?: boolean;
   /** A pharma moment the rep must handle, not an objection: missing it is a critical flag. */
   moment?: "ae" | "offlabel";
@@ -542,9 +542,11 @@ export interface PracticeSession {
   title: string;
   setup?: {
     specialty: string; traits: string[]; objectionIds: string[]; callType: string; assisted?: boolean; situation?: string;
-    /** Who the rep rehearsed with, the product, and how long the call was set for. */
+    /** Who the call was with, the product, and how long it was set for. */
     role?: Character; productId?: string; minutes?: number; persona?: string;
-    /** A rehearsal the rep set up, or a situation from one of their trainings (practised, not scored for the record). */
+    /** What the rep picked on the setup screen. Older calls don't have these. */
+    mood?: "friendly" | "neutral" | "skeptical" | "hostile"; mode?: "ask" | "assist" | "roleplay"; place?: "office" | "phone";
+    /** A roleplay the rep set up ("rehearsal", as saved), or a situation from one of their trainings (practised, not scored for the record). */
     source?: "rehearsal" | "training"; courseId?: string; scenarioId?: string;
   };
   result?: RoleplayResult;

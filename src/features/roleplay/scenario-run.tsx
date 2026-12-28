@@ -92,7 +92,7 @@ export function ScenarioRun({ scenarios, mode, voiceAllowed, onScenarioDone, onF
   }
 
   return (
-    <CallScreen key={sc.id} scenario={sc} mode={mode} voiceAllowed={voiceAllowed} skipPrep={i > 0} showSamples={showSamples} hints={hints} onExit={i > 0 ? () => onFinish(i) : onExit}
+    <CallScreen key={sc.id} scenario={sc} mode={mode} voiceAllowed={voiceAllowed} showSamples={showSamples} hints={hints}
       run={n > 1 ? { label: `Call ${i + 1} of ${n}`, next: next ? `Next: ${next.persona.name} joins` : "Finish the call" } : undefined}
       onComplete={(r, meta) => { setLast(onScenarioDone(sc, r, { hints: meta.hints }) ?? null); if (next) setBetween(true); else onFinish(n); }} />
   );

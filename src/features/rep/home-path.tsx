@@ -1112,8 +1112,8 @@ export function WeekStreak({ days }: { days: number }) {
   );
 }
 
-/** Nothing assigned: today is for rehearsing, asking and browsing. No empty path. */
-/** The two things a rep can always do: ask the AI expert, or rehearse privately. Same tiles, near the top, on every Home case. */
+/** Nothing assigned: today is for roleplays, asking and browsing. No empty path. */
+/** The two things a rep can always do: ask the AI expert, or do a private roleplay. Same tiles, near the top, on every Home case. */
 export function HelpTiles() {
   const launch = useCopilot((x) => x.launch);
   const asks = ["What's new on Lumora?", "The cost objection"];
@@ -1137,7 +1137,7 @@ export function HelpTiles() {
           </span>
         </span>
       </div>
-      {/* Rehearse: someone on the line, voice alive */}
+      {/* Roleplay: someone on the line, voice alive */}
       <Link href="/rep/practice" className="relative flex min-h-[200px] flex-col justify-between gap-3 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#5C3D29] to-[#3C271A] p-3.5 text-white shadow-soft transition-transform active:scale-[0.98]">
         <span className="pointer-events-none absolute -right-12 -top-14 size-40 rounded-full bg-[radial-gradient(circle,rgba(232,98,44,.55),rgba(232,98,44,0)_68%)]" aria-hidden="true" />
         <span className="relative flex items-center gap-2.5" aria-hidden="true">
@@ -1150,7 +1150,7 @@ export function HelpTiles() {
           <span className="flex flex-col"><span className="text-micro font-extrabold">Nurse Obi</span><span className="flex items-end gap-[2px] pt-1">{[6, 10, 7, 12, 5, 9].map((h, k) => <span key={k} className="w-[3px] rounded-full bg-[#FF9A6E]" style={{ height: h }} />)}</span></span>
         </span>
         <span className="relative flex flex-col gap-1.5">
-          <span className="flex flex-col"><span className="text-body-lg font-extrabold leading-tight">Private rehearsals</span><span className="text-micro font-semibold text-white/80">Rehearse a call before the real one</span></span>
+          <span className="flex flex-col"><span className="text-body-lg font-extrabold leading-tight">Private roleplays</span><span className="text-micro font-semibold text-white/80">Try a call before the real one</span></span>
           <span className="flex h-7 items-center gap-1 self-start rounded-full bg-white px-2.5 text-[10px] font-extrabold text-ink"><Mic className="size-3" aria-hidden="true" />Start a call</span>
         </span>
       </Link>

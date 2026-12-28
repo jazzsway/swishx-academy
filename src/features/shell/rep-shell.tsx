@@ -15,12 +15,12 @@ import { DeviceFrame } from "./device-frame";
 import { useOffscreen } from "./screen-chrome";
 import { useCopilot } from "@/features/copilot/copilot-store";
 
-/* Five tabs, all alike: Home, Practice, Ask SwishX in the middle (marked with its emblem), Rehearse (private calls), You.
+/* Five tabs, all alike: Home, Practice, Ask SwishX in the middle (marked with its emblem), Roleplay (private calls), You.
    Voice lives inside the chat; alerts sit behind the bell at the top right. The Library is reached from Trainings. */
 const TABS = [
   { label: "Home", href: "/rep", icon: Home, exact: true },
   { label: "Practice", href: "/rep/learn", icon: AudioLines },
-  { label: "Rehearse", href: "/rep/practice", icon: Drama },
+  { label: "Roleplay", href: "/rep/practice", icon: Drama },
   // v1-hidden: { label: "Alerts", href: "/rep/notifications", icon: Bell }, (the bell at the top right instead)
   { label: "You", href: "/rep/me", icon: UserRound },
 ];
@@ -73,7 +73,7 @@ function detailOf(pathname: string, from: string, opener: string | null) {
   if (course) return from === "/rep" ? { back: "/rep", label: "Home" } : { back: "/rep/learn", label: "Practice" };
   if (pathname.startsWith("/rep/me/")) return { back: "/rep/me", label: "You" };
   if (pathname === "/rep/leaderboard") return { back: "/rep/me", label: "You" };
-  if (pathname.startsWith("/rep/practice/")) return { back: "/rep/practice", label: "Rehearse" };
+  if (pathname.startsWith("/rep/practice/")) return { back: "/rep/practice", label: "Roleplay" };
   if (/^\/rep\/library\/.+/.test(pathname)) return { back: "/rep/library", label: "Library" };
   return { back: "/rep", label: "Home" };
 }
@@ -221,7 +221,7 @@ export function RepShell({ children }: { children: ReactNode }) {
                   const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
                   return (
                     <Fragment key={t.href}>
-                      {/* Chat with SwishX, in the middle (Home · Practice · Ask · Rehearse · You). v1-hidden: a Voice tab beside it (<AgentTab label="Voice" icon={AudioLines} … />); voice is a button inside the chat. */}
+                      {/* Chat with SwishX, in the middle (Home · Practice · Ask · Roleplay · You). v1-hidden: a Voice tab beside it (<AgentTab label="Voice" icon={AudioLines} … />); voice is a button inside the chat. */}
                       {i === 2 && !mini && <AgentTab label="Ask" icon={MessageCircle} onOpen={() => launch({ mode: "chat" })} disabled={!copilot} open={copilotOpen} />}
                       {(!mini || active) && <Tab t={t} active={active} mini={mini} />}
                     </Fragment>

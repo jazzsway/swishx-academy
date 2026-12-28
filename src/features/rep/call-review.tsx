@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronRight, ThumbsUp, TrendingUp } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ThumbsUp, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { scrollNear } from "@/lib/scroll";
+import { scrollerOf, scrollNear } from "@/lib/scroll";
 import { BAND_LABEL, bandOf } from "@/lib/learning";
 import { noScore, type ScoreView } from "@/lib/scoring";
 import type { RoleplayResult } from "@/data/types";
-import type { Area, CallFeedback, FeedbackLine } from "@/lib/call-feedback";
+import type { Area, CallFeedback } from "@/lib/call-feedback";
 import { useRepView } from "@/components/patterns/score";
 import { Ring } from "@/components/patterns/academy";
 import { Segmented, SegmentedButton } from "@/components/patterns/segmented";
@@ -19,67 +19,82 @@ import { SessionReplay } from "./session-replay";
 
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 
+export interface CiteHost {
+  /** The cited line on show, if any. The host puts "Back to summary" in its header. */
+  line: number | null;
+  show: (line: number) => void;
+}
+
 /**
  * Any finished call, looked back on: the Summary (feedback, scorecards and how the score was made), the
- * Transcript with its recording, and the Setup where the rep hasn't seen it already (rehearsals and the
- * screening call; a level's sheet shows it before the call).
+ * Transcript with its recording, and the Setup where the rep hasn't seen it already (roleplays and the
+ * screening call; a level's sheet shows it before the call). A citation in the feedback opens the
+ * conversation at that line, and coming back leaves the rep where they were reading. On a page it's a sheet
+ * over the summary. In a sheet already, that sheet turns into the conversation (`host`): never two at once.
  */
-export function CallReview({ result, feedback, who, setup, overall = true, lessons }: {
-  result?: RoleplayResult; feedback: CallFeedback; who: string; setup?: ReactNode;
+export function CallReview({ result, feedback, who, setup, overall = true, lessons, host }: {
+  result?: RoleplayResult; /** None for an open conversation: there's no Summary, only what was said. */ feedback?: CallFeedback; who: string; setup?: ReactNode;
   /** The result card and flags. Off where the page already leads with its own result. */
   overall?: boolean;
   /** Where each criterion is covered in the material, by criterion. */
   lessons?: Record<string, { title: string; href: string }>;
+  /** Set when this sits in a sheet. */
+  host?: CiteHost;
 }) {
-  const [tab, setTab] = useState<"summary" | "transcript" | "setup">("summary");
-  const [line, setLine] = useState<number>();
-  const tabs = [["summary", "Summary"], ...(result?.transcript.length ? [["transcript", "Transcript"]] : []), ...(setup ? [["setup", "Setup"]] : [])] as [typeof tab, string][];
-  const go = (n: number) => { setLine(n); setTab("transcript"); };
-  return (
-    <div className="flex flex-col gap-4">
+  const [tab, setTab] = useState<"summary" | "transcript" | "setup">(feedback ? "summary" : "transcript");
+  const root = useRef<HTMLDivElement>(null);
+  const [cited, setCited] = useState<number | null>(null);
+  const close = useCallback(() => setCited(null), []);
+  const tabs = [...(feedback ? [["summary", "Summary"]] : []), ...(result?.transcript.length ? [["transcript", "Transcript"]] : []), ...(setup ? [["setup", "Setup"]] : [])] as [typeof tab, string][];
+  /* In a sheet the summary and the conversation share one scroller, so keep the summary's place. */
+  const place = useRef<number | null>(null);
+  const go = (line: number) => {
+    if (!host) return setCited(line);
+    place.current = root.current && scrollerOf(root.current).scrollTop;
+    host.show(line);
+  };
+  const line = host?.line ?? null;
+  useLayoutEffect(() => {
+    if (line !== null || place.current === null || !root.current) return;
+    scrollerOf(root.current).scrollTop = place.current;
+    place.current = null;
+  }, [line]);
+  return (<>
+    {line !== null && result && <SessionReplay key={line} r={result} who={who} line={line} />}
+    <div ref={root} className={cn("flex-col gap-4", line === null ? "flex" : "hidden")}>
       {tabs.length > 1 && (
         <Segmented role="tablist" aria-label="Call" className="self-stretch">
           {tabs.map(([k, l]) => (
-            <SegmentedButton key={k} active={tab === k} role="tab" aria-pressed={undefined} aria-selected={tab === k} onClick={() => { setLine(undefined); setTab(k); }} className="flex-1">{l}</SegmentedButton>
+            <SegmentedButton key={k} active={tab === k} role="tab" aria-pressed={undefined} aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1">{l}</SegmentedButton>
           ))}
         </Segmented>
       )}
-      {tab === "summary" && <Summary result={result} f={feedback} overall={overall} lessons={lessons} onLine={result?.transcript.length ? go : undefined} />}
-      {tab === "transcript" && result && <SessionReplay r={result} who={who} line={line} />}
+      {tab === "summary" && feedback && <Summary result={result} f={feedback} overall={overall} lessons={lessons} onLine={result?.transcript.length ? go : undefined} />}
+      {tab === "transcript" && result && <SessionReplay r={result} who={who} />}
       {tab === "setup" && setup}
+      {result && !host && (
+        <Sheet open={cited !== null} onClose={close} title="Conversation" description={`With ${who}`} className="h-[88%]">
+          {cited !== null && <SessionReplay r={result} who={who} line={cited} />}
+        </Sheet>
+      )}
     </div>
-  );
+  </>);
 }
 
 function Summary({ result, f, overall, lessons, onLine }: { result?: RoleplayResult; f: CallFeedback; overall: boolean; lessons?: Record<string, { title: string; href: string }>; onLine?: (n: number) => void }) {
   const view = useRepView();
-  const [more, setMore] = useState<"summary" | "improve" | "well" | null>(null);
   const [picked, setPicked] = useState(f.areas[0]?.id);
   const cards = useRef<HTMLDivElement>(null);
-  const sheet = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (more) scrollNear(sheet.current?.querySelector(`[data-part="${more}"]`), 8, "auto"); }, [more]);
   const area = f.areas.find((a) => a.id === picked) ?? f.areas[0];
-  const plain = (t: string) => t.replace(/\s?\[\d+\]/g, "");
-  const tiles = [
-    { key: "summary" as const, title: "Summary", text: plain(f.summary) },
-    { key: "improve" as const, title: "What to improve", text: f.improve.map((x) => `${x.title}: ${plain(x.text)}`).join(" ") },
-    { key: "well" as const, title: "What went well", text: f.well.map((x) => `${x.title}: ${plain(x.text)}`).join(" ") || "Nothing to credit yet. Your next call will fill this in." },
-  ];
   return (
     <div className="flex flex-col gap-4">
       {overall && result && <Overall result={result} score={f.overall} view={view} />}
       {overall && result && <CallFlags result={result} mode="practice" />}
 
-      {/* The feedback, two or three lines each; the sheet has all of it. */}
-      <div className="flex flex-col gap-2.5">
-        {tiles.map((t) => (
-          <button key={t.key} type="button" onClick={() => setMore(t.key)} aria-haspopup="dialog" className="focus-ring flex flex-col gap-1 rounded-[20px] bg-card px-4 py-3.5 text-left shadow-hair">
-            <span className="text-body font-extrabold text-ink">{t.title}</span>
-            <span className={cn("text-body leading-relaxed text-ink-2", t.key === "summary" ? "line-clamp-3" : "line-clamp-2")}>{t.text}</span>
-            <span className="flex items-center gap-0.5 text-caption font-bold text-brand-deep">Show more<ChevronRight className="size-3.5" aria-hidden="true" /></span>
-          </button>
-        ))}
-      </div>
+      <section className="flex flex-col gap-1 rounded-[20px] bg-card px-4 py-3.5 shadow-hair" aria-labelledby="summary-h">
+        <h2 id="summary-h" className="text-body font-extrabold text-ink">Summary</h2>
+        <LongText text={f.summary} onLine={onLine} />
+      </section>
 
       {/* The scorecards: pick one, here or in the table, to see how it went. */}
       {area && (
@@ -131,14 +146,6 @@ function Summary({ result, f, overall, lessons, onLine }: { result?: RoleplayRes
           </table>
         </section>
       )}
-
-      <Sheet open={!!more} onClose={() => setMore(null)} title="Feedback" className="h-[88%]">
-        <div ref={sheet} className="flex flex-col gap-6 pb-3">
-          <section data-part="summary" className="flex flex-col gap-2"><PartTitle>Summary</PartTitle><p className="text-body-lg leading-relaxed text-ink-2"><Rich text={f.summary} onLine={onLine} /></p></section>
-          <section data-part="improve" className="flex flex-col gap-3"><PartTitle>What to improve</PartTitle><Lines items={f.improve} onLine={onLine} /></section>
-          <section data-part="well" className="flex flex-col gap-3"><PartTitle>What went well</PartTitle>{f.well.length ? <Lines items={f.well} onLine={onLine} /> : <p className="text-body-lg text-ink-3">Nothing to credit yet. Your next call will fill this in.</p>}</section>
-        </div>
-      </Sheet>
     </div>
   );
 }
@@ -175,16 +182,39 @@ function Side({ tone, title, children }: { tone: "ok" | "warn"; title: string; c
   );
 }
 
-const PartTitle = ({ children }: { children: ReactNode }) => <h3 className="text-caption font-bold uppercase tracking-wider text-ink-3">{children}</h3>;
-
-function Lines({ items, onLine }: { items: FeedbackLine[]; onLine?: (n: number) => void }) {
-  return <>{items.map((x, i) => <p key={i} className="text-body-lg leading-relaxed text-ink-2"><strong className="font-bold text-ink">{x.title}</strong> <Rich text={x.text} onLine={onLine} /></p>)}</>;
+/**
+ * The summary: four lines, then Show more opens the rest in place. No sheet, so a citation is one step away
+ * and coming back finds it still open. A summary that fits has no button.
+ */
+function LongText({ text, onLine }: { text: string; onLine?: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const p = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = p.current;
+    if (!el || open) return;
+    /* No height means it's out of view behind the conversation: keep what we know. */
+    const measure = () => { if (el.clientHeight) setLong(el.scrollHeight > el.clientHeight + 2); };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [text, open]);
+  return (<>
+    <p ref={p} id="summary-text" className={cn("text-body leading-relaxed text-ink-2", !open && "line-clamp-4")}><Rich text={text} onLine={onLine} /></p>
+    {long && (
+      <button type="button" aria-expanded={open} aria-controls="summary-text" onClick={() => setOpen(!open)} className="focus-ring -mb-1.5 flex min-h-9 items-center gap-0.5 self-start text-caption font-bold text-brand-deep hover:underline">
+        {open ? "Show less" : "Show more"}<ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+    )}
+  </>);
 }
 
-/** Feedback text, with each [n] a way to that line of the transcript. */
+/** Feedback text, with each [n] a tap away from that line of the conversation. */
 function Rich({ text, onLine }: { text: string; onLine?: (n: number) => void }) {
   return <span>{text.split(/(\[\d+\])/).map((x, i) => {
     const n = x.match(/^\[(\d+)\]$/)?.[1];
-    return !n ? x : onLine ? <button key={i} type="button" aria-label={`Go to line ${n} of the transcript`} onClick={() => onLine(Number(n))} className="font-bold text-brand-deep hover:underline">{x}</button> : null;
+    return !n ? x : onLine ? <button key={i} type="button" aria-label={`See line ${n} in the conversation`} aria-haspopup="dialog" onClick={() => onLine(Number(n))}
+      className="focus-ring relative mx-px inline-grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand/15 px-1 align-[1px] text-[11px] font-bold leading-none tabular-nums text-brand-deep transition-colors after:absolute after:-inset-2 hover:bg-brand/25">{n}</button> : null;
   })}</span>;
 }

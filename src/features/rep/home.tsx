@@ -61,7 +61,7 @@ export function RepHome() {
   const library = libraryCourses(s, me).filter((c) => !onList.has(c.id)).slice(0, 8);
   const streak = s.streaks[me.id]?.days ?? 0;
 
-  /* Nothing on the list: no empty road. A day for rehearsing, asking and the Library; or, all done, the road behind you. */
+  /* Nothing on the list: no empty road. A day for roleplays, asking and the Library; or, all done, the road behind you. */
   if (!shown)
     return (
       <div className="flex flex-col gap-7 px-4 pb-4 pt-3">
@@ -180,7 +180,7 @@ function PractiseCard({ last }: { last?: { id: string; score: number; title: str
   const view = useRepView();
   return (
     <Link href="/rep/practice" className="focus-ring relative flex min-h-[176px] flex-col justify-between overflow-hidden rounded-card bg-lilac p-4 text-white shadow-soft transition-transform active:scale-[0.98]">
-      <span className="flex items-center gap-1.5 text-body font-bold"><Mic className="size-4" aria-hidden="true" />Rehearse</span>
+      <span className="flex items-center gap-1.5 text-body font-bold"><Mic className="size-4" aria-hidden="true" />Roleplay</span>
       <VoiceWave bars={14} className="h-12 justify-start" barClass="bg-white/80" />
       <span className="flex flex-col">
         <span className={cn("font-extrabold leading-none", last && view === "band" ? "text-title" : "text-display-lg")}>{!last ? "Start" : view === "numeric" ? last.score : view === "band" ? BAND_LABEL[bandOf(last.score)] : "Done ✓"}</span>

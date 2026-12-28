@@ -96,7 +96,7 @@ export function CallPreviewClassic() {
       <span className="drift pointer-events-none absolute -left-10 top-10 size-52 rounded-full bg-brand/45 blur-[40px]" />
       <span className="drift pointer-events-none absolute -right-12 top-28 size-56 rounded-full bg-lilac/35 blur-[40px]" style={{ animationDelay: "-6s" }} />
       <div className="absolute inset-x-5 top-5 flex items-center gap-2">
-        <span className="flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><span className="size-[7px] rounded-full bg-[#FF6B4A] shadow-[0_0_0_3px_rgba(255,107,74,.25)]" />Live rehearsal</span>
+        <span className="flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><span className="size-[7px] rounded-full bg-[#FF6B4A] shadow-[0_0_0_3px_rgba(255,107,74,.25)]" />Live roleplay</span>
         <span className="text-caption font-extrabold tabular-nums text-white/60">01:24</span>
         <span className="ml-auto flex h-7 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-extrabold"><Lock className="size-3" />Only you</span>
       </div>

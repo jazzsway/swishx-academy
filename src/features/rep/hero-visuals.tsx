@@ -62,7 +62,7 @@ export function JourneySteps({ steps }: { steps: JourneyStep[] }) {
 }
 
 /* Placeholder portraits for the fictional people reps talk to, steady per name. */
-const MEN = /\b(Marcus|Owen|Daniel|Tom|Luis|Sam|Jon|Mark|Rivera|Daniel)\b/;
+const MEN = /\b(Marcus|Owen|Daniel|Tom|Luis|Sam|Jon|Mark|Rivera|Jonah|Victor|Peter|Raymond|Neil|Grant|Samuel|Leon|Adrian|Karl|Theo|Walter)\b/;
 export function photoFor(name: string): string {
   const n = [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7);
   return `https://randomuser.me/api/portraits/${MEN.test(name) ? "men" : "women"}/${(n % 70) + 10}.jpg`;
@@ -126,7 +126,7 @@ export function PracticeHeroClassic({ initials }: { initials: string }) {
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-caption font-bold text-white/80">
               <span className="relative grid size-2 place-items-center"><span className="pulse-ring absolute inset-0 rounded-full bg-danger" /><span className="size-2 rounded-full bg-danger" /></span>
-              Rehearsal call
+              Roleplay
             </span>
             <span className="text-caption font-bold tabular-nums text-white/60">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}</span>
           </div>
@@ -150,7 +150,7 @@ export function PracticeHeroClassic({ initials }: { initials: string }) {
         </div>
 
         <div className="flex flex-col gap-1">
-          <Text size="display" weight="extrabold" tone="inverse" tracking="tight" className="leading-tight">Rehearse the real call</Text>
+          <Text size="display" weight="extrabold" tone="inverse" tracking="tight" className="leading-tight">Roleplay the real call</Text>
           <Text size="body" tone="inverse" className="opacity-75">Talk it out loud with someone who pushes back. A coach shows what you did well. Nothing is graded.</Text>
         </div>
 
@@ -282,7 +282,7 @@ export function LiveCall({ initials }: { initials: string }) {
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-2 text-caption font-bold text-white/85">
               <span className="relative grid size-2 place-items-center"><span className="pulse-ring absolute inset-0 rounded-full bg-[#FF6B4A]" /><span className="size-2 rounded-full bg-[#FF6B4A]" /></span>
-              Live rehearsal
+              Live roleplay
             </span>
             <span className="flex flex-1 gap-1">
               {SCENES.map((x, i) => (

@@ -1,7 +1,7 @@
 import type { PracticeSession, RoleplayResult, Turn } from "./types";
 
 /*
- * Priya's past practice calls: a few rehearsals she set up and one situation from a training, each with
+ * Priya's past practice calls: a few roleplays she set up and one situation from a training, each with
  * its full transcript, what it met and missed, and (once) a compliance flag. Private to her.
  */
 

@@ -48,7 +48,7 @@ const DEFAULT_SETTINGS: OrgSettings = {
   practiceRetentionDays: 30,
   recordingRetention: "Check-in validity + 1 year",
   consentText:
-    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your check-in period plus one year. Rehearsal recordings are visible only to you and delete after 30 days. No voiceprint is created.",
+    "Voice sessions are recorded and analysed by AI to score your conversation. Assessment recordings can be heard by you, your manager and your trainer, and are kept for your check-in period plus one year. Roleplay recordings are visible only to you and delete after 30 days. No voiceprint is created.",
 };
 
 type Seeded = ReturnType<typeof seed>;
@@ -661,7 +661,7 @@ export const useApp = create<AppState>()(
         const deletesAt = addDays(nowIso(), get().settings.practiceRetentionDays);
         set((s) => ({ practice: [{ ...sess, id, deletesAt }, ...s.practice] }));
         /* Points only: what happened in the session stays private to the rep. */
-        get().earn(sess.userId, "practice", sess.kind === "roleplay" ? "Rehearsal call" : "Rehearsal quiz", { points: sess.kind === "roleplay" ? 15 : 10, key: `ps-${id}` });
+        get().earn(sess.userId, "practice", sess.kind === "roleplay" ? "Roleplay" : "Roleplay quiz", { points: sess.kind === "roleplay" ? 15 : 10, key: `ps-${id}` });
         return id;
       },
       setPracticeShared: (id, shared) => {
@@ -669,7 +669,7 @@ export const useApp = create<AppState>()(
         const ps = s.practice.find((x) => x.id === id)!;
         set((st) => ({ practice: st.practice.map((x) => (x.id === id ? { ...x, shared: shared ? { at: nowIso(), seen: false } : undefined } : x)) }));
         const user = s.users.find((u) => u.id === ps.userId);
-        if (shared && user?.managerId) get().notify({ userId: user.managerId, title: "A rehearsal was shared with you", body: `${user.name} shared "${ps.title}" for coaching.`, href: `/manager/team/${user.id}` });
+        if (shared && user?.managerId) get().notify({ userId: user.managerId, title: "A roleplay was shared with you", body: `${user.name} shared "${ps.title}" for coaching.`, href: `/manager/team/${user.id}` });
       },
       deletePractice: (id) => set((s) => ({ practice: s.practice.filter((x) => x.id !== id) })),
       markPracticeSeen: (id) => set((s) => ({ practice: s.practice.map((x) => (x.id === id && x.shared ? { ...x, shared: { ...x.shared, seen: true } } : x)) })),
@@ -757,11 +757,11 @@ export const useApp = create<AppState>()(
     {
       name: "swishx-academy-v1",
       /* Bump when seed content changes shape; older demo state is replaced with a fresh seed. */
-      version: 51,
+      version: 52,
       /* From v29: keep everything a trainer made. To v33: give the field kit its objectives, the practice manager and assisted mode.
          To v35: the people in situations speak in their own voice: an opening written for the situation, a patient's own side-effect line, no "our product". */
       migrate: (persisted, from) => {
-        if (from < 29 || from > 50) return initial() as unknown as AppState;
+        if (from < 29 || from > 51) return initial() as unknown as AppState;
         let st = persisted as AppState;
         if (from <= 32) {
           const scenarios = [...st.scenarios.filter((x) => x.courseId !== FIELD_KIT_ID), FIELD_KIT_SCREENER, FIELD_KIT_SCENARIO, FIELD_KIT_MANAGER, FIELD_KIT_SAFETY];
@@ -829,7 +829,7 @@ export const useApp = create<AppState>()(
           st = { ...st, courses: st.courses.map((c) => !c.objectives?.some((o) => RENAME[o.id]?.[0] === o.title) ? c
             : { ...c, objectives: c.objectives.map((o) => (RENAME[o.id]?.[0] === o.title ? { ...o, title: RENAME[o.id][1] } : o)) }) };
         }
-        /* v46: Priya hasn't started Lumora call check (overdue, screening still to do); her rehearsal no longer counts toward it. */
+        /* v46: Priya hasn't started Lumora call check (overdue, screening still to do); her roleplay no longer counts toward it. */
         if (from <= 45) {
           const seed = initial() as unknown as AppState;
           const fresh = seed.progress.find((p) => p.userId === "u-priya" && p.courseId === CALL_CHECK_ID);
@@ -872,6 +872,11 @@ export const useApp = create<AppState>()(
         if (from <= 49) st = { ...st, courses: st.courses.map((c) => (DEMO_TAGS[c.id] && !c.tags?.length ? { ...c, tags: DEMO_TAGS[c.id] } : c)) };
         /* v51: no more certificates; saved notifications, campaign names and settings say check-in. */
         if (from <= 50) st = JSON.parse(CHECK_IN_WORDS.reduce((j, [a, b]) => j.split(a).join(b), JSON.stringify(st))) as AppState;
+        /* v52: rehearsals are roleplays, in saved points and notifications too. */
+        if (from <= 51) {
+          const say = (t: string) => t.replace(/Rehearsal call/g, "Roleplay").replace(/rehearsal call/g, "roleplay").replace(/Rehearsal/g, "Roleplay").replace(/rehearsal/g, "roleplay");
+          st = { ...st, points: st.points.map((x) => ({ ...x, label: say(x.label) })), notifications: st.notifications.map((n) => ({ ...n, title: say(n.title), body: n.body && say(n.body) })) };
+        }
         return { ...st, scenarios: st.scenarios.map((sc) => ownVoice(sc, st.courses)) };
       },
       storage: createJSONStorage(() => localStorage),
